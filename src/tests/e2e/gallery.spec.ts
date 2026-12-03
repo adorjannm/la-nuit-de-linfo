@@ -5,7 +5,7 @@ test('Planet records station visits, confirms a strategy and restores progress',
   await page.goto(galleryRoute('planet'));
   const progress = page.getByRole('status').filter({ hasText: 'stations visited' });
   const dialog = page.getByRole('dialog');
-  const past = page.getByRole('button', { name: /Past · 2006–2025/ });
+  const past = page.getByRole('button', { name: /Past · 2010–2019/ });
   const present = page.getByRole('button', { name: /Present · 2026/ });
   const future = page.getByRole('button', { name: /Future · 2046/ });
 
@@ -13,7 +13,7 @@ test('Planet records station visits, confirms a strategy and restores progress',
   await expect(past).toBeEnabled();
   await past.focus();
   await page.keyboard.press('Enter');
-  await expect(dialog.getByRole('heading', { name: 'The rise of solar energy' })).toBeFocused();
+  await expect(dialog.getByRole('heading', { name: 'The Rise of Solar Energy' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(past).toBeFocused();
@@ -46,7 +46,7 @@ test('Planet records station visits, confirms a strategy and restores progress',
   await expect(progress).toContainText('3 of 3 stations visited');
   await expect(progress).toContainText('Gallery complete');
   await future.click();
-  await expect(dialog.getByRole('heading', { name: 'A nuclear renaissance' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'The Nuclear Renaissance' })).toBeVisible();
 });
 
 test('Planet remains playable when browser storage is blocked', async ({ page }) => {
@@ -59,7 +59,7 @@ test('Planet remains playable when browser storage is blocked', async ({ page })
   });
   await page.goto(galleryRoute('planet'));
   await expect(page.getByText('Saving is unavailable.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: /Past · 2006–2025/ }).click();
+  await page.getByRole('button', { name: /Past · 2010–2019/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText('1 of 3 stations visited')).toBeVisible();
 });

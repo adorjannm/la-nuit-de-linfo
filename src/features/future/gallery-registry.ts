@@ -1,13 +1,28 @@
 /**
- * The gallery content the Hall of Tomorrow and the letter read from.
- * Single switch point: replace the demo import with the real registry from
- * `src/content/galleries/` (D5/D6) and set `USES_DEMO_CONTENT` to false.
+ * The gallery content the Hall of Tomorrow, the letter and the Council read from.
+ * Published galleries from `src/content/galleries/` (D5/D6) override the labelled demo
+ * stand-ins; add each new gallery to `PUBLISHED_GALLERIES` as it lands. Once all six are
+ * listed, delete `demo-galleries.ts`.
  */
+import { planetGallery } from '@/content/galleries/planet';
+import { GALLERY_IDS } from '@/domain/constants';
 import type { Gallery, GalleryId, InvestmentTier, StrategyId } from '@/domain/types';
 import { DEMO_GALLERIES } from './demo-galleries';
 
-export const HALL_GALLERIES: Partial<Record<GalleryId, Gallery>> = DEMO_GALLERIES;
-export const USES_DEMO_CONTENT = true;
+const PUBLISHED_GALLERIES: Partial<Record<GalleryId, Gallery>> = {
+  planet: planetGallery,
+};
+
+export const HALL_GALLERIES: Record<GalleryId, Gallery> = {
+  ...DEMO_GALLERIES,
+  ...PUBLISHED_GALLERIES,
+};
+
+/** Galleries still shown with demo placeholder text, in Hall order. */
+export const DEMO_GALLERY_IDS: readonly GalleryId[] = GALLERY_IDS.filter(
+  (id) => !PUBLISHED_GALLERIES[id],
+);
+export const USES_DEMO_CONTENT = DEMO_GALLERY_IDS.length > 0;
 
 const FALLBACK_TITLES: Record<GalleryId, string> = {
   planet: 'The Planet',
