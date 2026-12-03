@@ -57,8 +57,12 @@ describe('published museum sources', () => {
     expect(index.missing).toEqual([]);
   });
 
-  it('every registered source is cited by a published exhibit', () => {
-    expect(index.uncited.map((s) => s.id)).toEqual([]);
+  it('lists every registered source exactly once, cited or not', () => {
+    const shown = [
+      ...new Set(index.groups.flatMap((g) => g.entries.map((e) => e.source.id))),
+      ...index.uncited.map((s) => s.id),
+    ];
+    expect(shown.sort()).toEqual(Object.keys(sources).sort());
   });
 
   it('covers every exhibit of every published gallery', () => {

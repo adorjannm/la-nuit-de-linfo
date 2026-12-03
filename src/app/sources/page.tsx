@@ -9,7 +9,8 @@ import { buildSourceIndex, formatSourceDate, type SourceEntry } from '@/features
 export const metadata: Metadata = { title: 'Sources' };
 
 const index = buildSourceIndex(PUBLISHED_GALLERIES, sources);
-const total = new Set(index.groups.flatMap((g) => g.entries.map((e) => e.source.id))).size;
+const total =
+  new Set(index.groups.flatMap((g) => g.entries.map((e) => e.source.id))).size + index.uncited.length;
 
 function SourceItem({ entry }: { entry: SourceEntry }) {
   const { source, citedBy } = entry;
@@ -27,15 +28,17 @@ function SourceItem({ entry }: { entry: SourceEntry }) {
         {published ? ` · published ${published}` : ''}
         {accessed ? ` · accessed ${accessed}` : ''}
       </p>
-      <p className="mt-2 text-sm text-ink-muted">
-        Cited in:{' '}
-        {citedBy.map((c, i) => (
-          <span key={c.exhibitId}>
-            {i > 0 ? '; ' : ''}
-            {c.title} ({c.kind === 'fact' ? c.yearLabel : `${c.yearLabel} scenario`})
-          </span>
-        ))}
-      </p>
+      {citedBy.length > 0 && (
+        <p className="mt-2 text-sm text-ink-muted">
+          Cited in:{' '}
+          {citedBy.map((c, i) => (
+            <span key={c.exhibitId}>
+              {i > 0 ? '; ' : ''}
+              {c.title} ({c.kind === 'fact' ? c.yearLabel : `${c.yearLabel} scenario`})
+            </span>
+          ))}
+        </p>
+      )}
     </li>
   );
 }
@@ -105,6 +108,21 @@ export default function Page() {
             </ul>
           </section>
         ))}
+        {index.uncited.length > 0 && (
+          <section aria-labelledby="room-other" className="mt-8">
+            <h3 id="room-other" className="font-serif text-xl">
+              Other references
+            </h3>
+            <p className="mt-1 text-sm text-ink-muted">
+              Sources for rooms that are not yet open in this list.
+            </p>
+            <ul className="mt-3">
+              {index.uncited.map((source) => (
+                <SourceItem key={source.id} entry={{ source, citedBy: [] }} />
+              ))}
+            </ul>
+          </section>
+        )}
       </section>
 
       <nav aria-label="Related" className="mt-16">

@@ -16,11 +16,13 @@ test('sources page links every cited source to its exact URL', async ({ page }) 
   expect(index.groups.length).toBeGreaterThan(0);
   for (const group of index.groups) {
     await expect(page.getByRole('heading', { level: 3, name: group.galleryTitle })).toBeVisible();
-    for (const { source } of group.entries) {
-      const item = page.locator(`#source-${source.id}`);
-      await expect(item.getByRole('link', { name: source.title, exact: true })).toHaveAttribute('href', source.url);
-      await expect(item).toContainText(source.publisher);
-    }
+  }
+  // Every registered source appears once, whether a listed room cites it or not.
+  await expect(page.locator('li[id^="source-"]')).toHaveCount(Object.keys(sources).length);
+  for (const source of Object.values(sources)) {
+    const item = page.locator(`#source-${source.id}`);
+    await expect(item.getByRole('link', { name: source.title, exact: true })).toHaveAttribute('href', source.url);
+    await expect(item).toContainText(source.publisher);
   }
 });
 
