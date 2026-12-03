@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useState, type FormEvent } from 'react';
 import { useIsHydrated } from '@/state/hydration';
 import { selectStorageAvailable, useVisitorStore } from '@/state/visitor-store';
@@ -12,6 +13,7 @@ import {
   type Analysis,
   type DecisionChoice,
 } from './calculation';
+import { ARCHIVE_INTAKE_HREF } from './intake-record';
 
 const ANALYSIS = analyse(DATASET_V1) as Analysis;
 const DUPLICATE_OF = new Map(ANALYSIS.findings.map((f) => [f.duplicateId, f.originalId]));
@@ -86,7 +88,7 @@ export function EvidenceInspector() {
     setAnnouncement(
       choice === 'accepted'
         ? `Correction accepted. The renewable share is now ${pct(corrected.percent)}.`
-        : `Correction rejected. The original ${pct(original.percent)} is kept and flagged.`,
+        : `Correction rejected. The original ${pct(original.percent)} is kept and flagged for verification.`,
     );
   }
 
@@ -255,9 +257,28 @@ export function EvidenceInspector() {
             Record decision
           </button>
         </form>
-        <p role="status" aria-live="polite" className="sr-only">
+        {/* Always mounted so the live region announces; visible once a decision is recorded. */}
+        <p
+          role="status"
+          aria-live="polite"
+          className={
+            announcement
+              ? 'mt-6 max-w-xl rounded-sm border border-forest/40 bg-white/60 px-4 py-3'
+              : 'sr-only'
+          }
+        >
           {announcement}
         </p>
+        {announcement && (
+          <p className="mt-3">
+            <Link
+              href={ARCHIVE_INTAKE_HREF}
+              className="font-semibold text-forest underline underline-offset-4"
+            >
+              Back to the figure in The Planet
+            </Link>
+          </p>
+        )}
       </section>
 
       <section aria-labelledby="ev-audit">
