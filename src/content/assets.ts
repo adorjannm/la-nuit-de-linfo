@@ -10,4 +10,17 @@ import type { AssetCredit } from '@/domain/types';
  *
  * Original code, interface geometry and SVG drawn by the team are not listed here.
  */
-export const assets: Record<string, AssetCredit> = {};
+export const assets: Record<string, AssetCredit> = {
+  'cormorant-garamond-medium-latin': {
+    id: 'cormorant-garamond-medium-latin',
+    path: '/assets/fonts/cormorant-garamond-medium-latin.woff2',
+    kind: 'font',
+    title: 'Cormorant Garamond Medium v4.001',
+    author: 'Christian Thalmann (Catharsis Fonts) and the Cormorant Project Authors',
+    sourceUrl: 'https://github.com/CatharsisFonts/Cormorant/blob/6d210fd3550b7358ca62d6ba3e354ec1ec940813/fonts/variable/CormorantGaramond%5Bwght%5D.ttf',
+    license: 'SIL Open Font License 1.1',
+    licenseUrl: 'https://github.com/CatharsisFonts/Cormorant/blob/6d210fd3550b7358ca62d6ba3e354ec1ec940813/OFL.txt',
+    modifications: 'Instantiated weight 500, retained the source’s Latin letters, combining marks, and common characters, and converted to WOFF2 using FontTools 4.69.1.',
+    alt: '',
+  },
+};
