@@ -1,0 +1,91 @@
+'use client';
+
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+
+/**
+ * Accessible modal dialog built on the native `<dialog>` element (D2).
+ *
+ * - `showModal()` makes the rest of the page inert, so focus stays inside.
+ * - Escape and a click on the backdrop call `onClose`.
+ * - On open, focus moves to the element marked `data-autofocus` (else the first control);
+ *   on close, focus returns to the element that was focused before opening, if still present.
+ * - Controlled: the parent owns `open` and must set it to false in `onClose`.
+ */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const returnFocusTo = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      returnFocusTo.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  // Never leave a modal open (and the page inert) after unmount.
+  useEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
+
+  const restoreFocus = () => {
+    const target = returnFocusTo.current;
+    returnFocusTo.current = null;
+    if (target?.isConnected) target.focus();
+  };
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      onCancel={(event) => {
+        // Escape: keep the parent in control of `open`.
+        event.preventDefault();
+        onClose();
+      }}
+      onClose={() => {
+        restoreFocus();
+        if (open) onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[3px] border-t-4 border-brass bg-ivory p-0 text-charcoal shadow-[0_24px_64px_-24px_rgb(25_28_27/0.55)] backdrop:bg-charcoal/60"
+    >
+      <div className="p-6 sm:p-8">
+        <h2 id={titleId} className="text-2xl">
+          {title}
+        </h2>
+        {description ? (
+          <div id={descriptionId} className="mt-3 text-ink-muted">
+            {description}
+          </div>
+        ) : null}
+        <div className="mt-6">{children}</div>
+      </div>
+    </dialog>
+  );
+}

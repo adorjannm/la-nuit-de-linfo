@@ -1,16 +1,36 @@
 @import "tailwindcss";
 
 /*
- * Shared design tokens (TECHNICAL_SPEC.md §6). D2 owns this file and refines it.
- * Brass is decorative: do not use it for small body text (contrast).
- * Fonts: system stacks until local, openly licensed fonts land in public/assets/fonts.
+ * Shared design tokens (TECHNICAL_SPEC.md §6). D2 owns this file.
+ *
+ * Contrast (WCAG 2.x, measured on ivory #f5f2ea unless noted):
+ *   charcoal 15.4:1 · ink-muted 6.5:1 (5.8:1 on limestone) · forest 8.8:1 (ivory on forest 8.8:1)
+ *   brass-deep 5.3:1 (4.7:1 on limestone) · line 3.5:1 (UI boundaries only)
+ *   brass 2.7:1: decorative only, never for text or the only boundary of a control.
+ *   Gallery accents all reach >= 4.5:1 against ivory and may carry ivory text.
+ *
+ * Fonts: system stacks (no font files shipped). The serif stack prefers old-style
+ * book faces that most platforms carry; the sans stack is the platform UI face.
  */
 :root {
   --museum-ivory: #f5f2ea;
+  --museum-limestone: #ebe4d6;
   --museum-stone: #d8cbb7;
   --museum-brass: #ab9270;
+  --museum-brass-deep: #76603f;
   --museum-forest: #35483d;
+  --museum-forest-deep: #283830;
   --museum-charcoal: #191c1b;
+  --museum-ink-muted: #5a564c;
+  --museum-line: #8a7f6c;
+
+  /* Gallery accents (atmospheres from PRODUCT_SPEC.md §3). Room themes may refine these. */
+  --gallery-planet: #3f6b4a;
+  --gallery-human-body: #24716d;
+  --gallery-human-mind: #34509a;
+  --gallery-beyond-earth: #2a2f4a;
+  --gallery-living-together: #9a4e30;
+  --gallery-essentials: #666b34;
 
   --background: var(--museum-ivory);
   --foreground: var(--museum-charcoal);
@@ -18,25 +38,87 @@
 
 @theme inline {
   --color-ivory: var(--museum-ivory);
+  --color-limestone: var(--museum-limestone);
   --color-stone: var(--museum-stone);
   --color-brass: var(--museum-brass);
+  --color-brass-deep: var(--museum-brass-deep);
   --color-forest: var(--museum-forest);
+  --color-forest-deep: var(--museum-forest-deep);
   --color-charcoal: var(--museum-charcoal);
+  --color-ink-muted: var(--museum-ink-muted);
+  --color-line: var(--museum-line);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L",
+    P052, Georgia, Cambria, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--museum-stone);
+    color: var(--museum-charcoal);
+  }
 }
 
+/* Visible focus everywhere; dark surfaces switch the ring to ivory. */
 :focus-visible {
   outline: 3px solid var(--museum-forest);
   outline-offset: 2px;
+}
+
+.surface-dark :focus-visible {
+  outline-color: var(--museum-ivory);
+}
+
+/* Carved inscription: the museum name on the entrance frieze. */
+.inscription {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  /* Optical centring: letter-spacing adds trailing space after the last glyph. */
+  margin-inline-end: -0.16em;
+}
+
+/* Serif reading text gets a little more leading than sans labels. */
+.prose-serif {
+  font-family: var(--font-serif);
+  line-height: 1.6;
+}
+
+/* The single orchestrated motion on the entrance: the doorway light comes up once. */
+@keyframes doorway-light {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.doorway-light {
+  animation: doorway-light 2.4s ease-out 0.3s both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -44,6 +126,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

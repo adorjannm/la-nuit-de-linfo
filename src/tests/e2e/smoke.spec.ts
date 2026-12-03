@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
+import { GALLERY_DIRECTORY } from '../../features/atrium/gallery-directory';
 
 // Smoke tests against the static export (`out/`). Feature owners add journey specs beside this.
 
@@ -28,8 +29,9 @@ test.describe('static export', () => {
 
   test('atrium links reach every gallery', async ({ page }) => {
     await page.goto(ROUTES.museum);
-    for (const id of GALLERY_IDS) {
-      await expect(page.getByRole('link', { name: id, exact: true })).toHaveAttribute(
+    const list = page.getByRole('navigation', { name: 'All galleries' });
+    for (const { id, name } of GALLERY_DIRECTORY) {
+      await expect(list.getByRole('link', { name, exact: true })).toHaveAttribute(
         'href',
         galleryRoute(id),
       );
