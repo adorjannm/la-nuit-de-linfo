@@ -1,14 +1,17 @@
 import type { Metadata } from 'next';
-import { RoutePlaceholder } from '@/components/route-placeholder';
+import { CouncilBoard } from '@/features/council/council-board';
 
 export const metadata: Metadata = { title: 'Council' };
 
-export default function Page() {
+export default function CouncilPage() {
   return (
-    <RoutePlaceholder
-      title="Council"
-      owner="D7"
-      purpose="Budget and strategy review: spent and remaining credits across the six galleries."
-    />
+    <main
+      id="main"
+      className="w-full flex-1 bg-[radial-gradient(ellipse_at_top,_#fffdf7_0%,_var(--museum-ivory)_55%,_#ece3d2_100%)] px-6 py-16"
+    >
+      <div className="mx-auto max-w-6xl">
+        <CouncilBoard />
+      </div>
+    </main>
   );
 }

@@ -1,0 +1,246 @@
+'use client';
+
+/**
+ * Council (`/council`): review and reallocate the shared 100-credit budget across the six
+ * galleries. All budget rules live in `@/domain/decisions` and the store actions; this view
+ * only calls them and reports rejections. Not gated: it is useful at any point of the visit.
+ */
+import Link from 'next/link';
+import { useState } from 'react';
+import { canEnterFuture, getCompletedCount, isGalleryComplete } from '@/domain/completion';
+import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
+import { getInvestmentTier, getRemaining, getSpent } from '@/domain/decisions';
+import type { GalleryId, GalleryProgress } from '@/domain/types';
+import { galleryTitle, strategyLabel, TIER_LABELS, TIER_LEVEL } from '@/features/future/gallery-registry';
+import { useIsHydrated } from '@/state/hydration';
+import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
+
+function TierMeter({ amount }: { amount: number }) {
+  const level = TIER_LEVEL[getInvestmentTier(amount)];
+  return (
+    <span aria-hidden="true" className="flex gap-0.5">
+      {[1, 2, 3].map((step) => (
+        <span
+          key={step}
+          className={`h-2 w-2 rounded-full border border-forest ${step <= level ? 'bg-forest' : ''}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+function GalleryRow({
+  id,
+  progress,
+  rejected,
+  onChange,
+}: {
+  id: GalleryId;
+  progress: GalleryProgress;
+  rejected: boolean;
+  onChange: (id: GalleryId, amount: number) => void;
+}) {
+  const title = galleryTitle(id);
+  const amount = progress.investment;
+  const tier = getInvestmentTier(amount);
+  const complete = isGalleryComplete(progress);
+  const amountId = `council-amount-${id}`;
+
+  return (
+    <li className="grid gap-3 py-5 sm:grid-cols-[1fr_auto_10rem] sm:items-center sm:gap-6">
+      <div>
+        <h3 className="font-serif text-xl">{title}</h3>
+        <p className="text-sm text-charcoal/70">
+          {progress.strategy ? `Path: ${strategyLabel(id, progress.strategy)}` : 'Choice pending'}
+        </p>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => onChange(id, amount - BUDGET_STEP)}
+          disabled={amount <= 0}
+          aria-describedby={amountId}
+          className="h-10 w-12 rounded-full border border-forest font-medium text-forest hover:bg-forest hover:text-ivory disabled:cursor-not-allowed disabled:border-stone disabled:text-stone disabled:hover:bg-transparent"
+        >
+          −{BUDGET_STEP}
+          <span className="sr-only"> credits from {title}</span>
+        </button>
+        <p id={amountId} className="w-24 text-center">
+          <span className="font-serif text-2xl">{amount}</span>
+          <span className="text-sm text-charcoal/70"> credits</span>
+        </p>
+        <button
+          type="button"
+          onClick={() => onChange(id, amount + BUDGET_STEP)}
+          disabled={amount >= BUDGET_TOTAL}
+          aria-describedby={amountId}
+          className="h-10 w-12 rounded-full border border-forest font-medium text-forest hover:bg-forest hover:text-ivory disabled:cursor-not-allowed disabled:border-stone disabled:text-stone disabled:hover:bg-transparent"
+        >
+          +{BUDGET_STEP}
+          <span className="sr-only"> credits to {title}</span>
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
+        <span className="flex items-center gap-2 text-sm">
+          {TIER_LABELS[tier]}
+          <TierMeter amount={amount} />
+        </span>
+        {complete ? (
+          <span className="text-sm font-medium text-forest">✓ Complete</span>
+        ) : (
+          <Link href={galleryRoute(id)} className="text-sm font-medium underline underline-offset-4">
+            Visit<span className="sr-only"> {title}</span> to complete
+          </Link>
+        )}
+      </div>
+
+      {rejected ? (
+        <p role="alert" className="text-sm font-medium text-[#8a2c1d] sm:col-span-3">
+          Not enough credits. Lower another gallery first to free some up.
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+export function CouncilBoard() {
+  const hydrated = useIsHydrated();
+  const galleries = useVisitorStore(selectGalleries);
+  const setInvestment = useVisitorStore((s) => s.setInvestment);
+  const setInvestments = useVisitorStore((s) => s.setInvestments);
+  const [rejectedGallery, setRejectedGallery] = useState<GalleryId | null>(null);
+
+  if (!hydrated) {
+    return (
+      <p role="status" className="py-24 text-center font-serif text-xl text-charcoal/60">
+        Opening the Council…
+      </p>
+    );
+  }
+
+  const spent = getSpent({ galleries });
+  const remaining = getRemaining({ galleries });
+  const completed = getCompletedCount({ galleries });
+  const unlocked = canEnterFuture({ galleries });
+
+  function change(id: GalleryId, amount: number) {
+    const accepted = setInvestment(id, amount);
+    // TODO(D4): emitCuratorEvent({ type: 'insufficient-credits', galleryId: id }) when rejected.
+    setRejectedGallery(accepted ? null : id);
+  }
+
+  function clearAll() {
+    setInvestments(Object.fromEntries(GALLERY_IDS.map((id) => [id, 0])));
+    setRejectedGallery(null);
+  }
+
+  return (
+    <div>
+      <header className="text-center">
+        <p className="text-sm uppercase tracking-[0.3em] text-brass">MUSEUM 2046</p>
+        <h1 className="mt-2 font-serif text-5xl">The Council</h1>
+        <p className="mx-auto mt-4 max-w-2xl text-lg text-charcoal/80">
+          You hold {BUDGET_TOTAL} fictional credits for the whole museum. Move them in steps of{' '}
+          {BUDGET_STEP} to decide which futures grow strongest. Unspent credits are allowed.
+        </p>
+      </header>
+
+      <section
+        aria-labelledby="budget-heading"
+        className="mx-auto mt-10 max-w-xl rounded border border-brass/50 bg-white/60 p-6"
+      >
+        <h2 id="budget-heading" className="sr-only">
+          Budget
+        </h2>
+        <div aria-live="polite" className="grid grid-cols-2 gap-4 text-center">
+          <p>
+            <span className="block text-xs uppercase tracking-widest text-charcoal/60">Spent</span>
+            <span className="font-serif text-4xl">{spent}</span>
+          </p>
+          <p>
+            <span className="block text-xs uppercase tracking-widest text-charcoal/60">
+              Remaining
+            </span>
+            <span className="font-serif text-4xl">{remaining}</span>
+            <span className="text-charcoal/60"> / {BUDGET_TOTAL}</span>
+          </p>
+        </div>
+        <div
+          role="meter"
+          aria-label="Credits spent"
+          aria-valuemin={0}
+          aria-valuemax={BUDGET_TOTAL}
+          aria-valuenow={spent}
+          className="mt-3 h-3 overflow-hidden rounded-full bg-stone"
+        >
+          <div
+            className="h-full rounded-full bg-forest transition-[width] duration-500"
+            style={{ width: `${(spent / BUDGET_TOTAL) * 100}%` }}
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="galleries-heading" className="mx-auto mt-12 max-w-4xl">
+        <div className="flex items-baseline justify-between">
+          <h2 id="galleries-heading" className="font-serif text-3xl">
+            Your six galleries
+          </h2>
+          <p className="text-sm text-charcoal/70">
+            {completed} of {GALLERY_IDS.length} complete
+          </p>
+        </div>
+        <ul className="mt-4 divide-y divide-stone border-y border-stone">
+          {GALLERY_IDS.map((id) => (
+            <GalleryRow
+              key={id}
+              id={id}
+              progress={galleries[id]}
+              rejected={rejectedGallery === id}
+              onChange={change}
+            />
+          ))}
+        </ul>
+        <div className="mt-4 text-right">
+          <button
+            type="button"
+            onClick={clearAll}
+            disabled={spent === 0}
+            className="text-sm underline underline-offset-4 disabled:cursor-not-allowed disabled:text-charcoal/40 disabled:no-underline"
+          >
+            Clear all allocations
+          </button>
+        </div>
+      </section>
+
+      <nav
+        aria-label="Council"
+        className="mt-14 flex flex-col items-center justify-center gap-4 sm:flex-row"
+      >
+        {unlocked ? (
+          <>
+            <Link
+              href={ROUTES.future}
+              className="rounded-full bg-forest px-6 py-3 font-medium text-ivory hover:bg-charcoal"
+            >
+              Enter the Hall of Tomorrow
+            </Link>
+            <Link href={ROUTES.letter} className="underline underline-offset-4">
+              Read your letter
+            </Link>
+          </>
+        ) : (
+          <p className="text-charcoal/70">
+            Complete {GALLERY_IDS.length - completed} more{' '}
+            {GALLERY_IDS.length - completed === 1 ? 'gallery' : 'galleries'} to open the Hall of
+            Tomorrow.
+          </p>
+        )}
+        <Link href={ROUTES.museum} className="underline underline-offset-4">
+          Back to the atrium
+        </Link>
+      </nav>
+    </div>
+  );
+}

@@ -1,10 +1,18 @@
 /**
- * Pure budget derivation (TECHNICAL_SPEC.md §5). No React or Zustand imports.
- * D7 owns this module going forward and adds `getOutcome` / `getAllOutcomes` here.
+ * Pure budget and outcome derivation (TECHNICAL_SPEC.md §5). No React or Zustand imports.
+ * Owned by D7. Outcomes are derived on demand from stored inputs and never persisted.
  */
 import { BUDGET_TOTAL, GALLERY_IDS, TIER_THRESHOLDS } from './constants';
-import { isGalleryId, isValidInvestmentAmount } from './guards';
-import type { GalleryId, InvestmentTier, VisitorState } from './types';
+import { isGalleryId, isStrategyId, isValidInvestmentAmount } from './guards';
+import type {
+  FutureScenario,
+  Gallery,
+  GalleryId,
+  GalleryProgress,
+  InvestmentTier,
+  Outcome,
+  VisitorState,
+} from './types';
 
 type BudgetState = Pick<VisitorState, 'galleries'>;
 
@@ -47,4 +55,48 @@ export function canAllocateAll(state: BudgetState, allocations: Record<string, u
     return sum + amount;
   }, 0);
   return total <= BUDGET_TOTAL;
+}
+
+/**
+ * The future a visitor has built in one gallery: the submitted strategy picks the scenario,
+ * the current allocation picks the description tier. Returns `null` before a strategy is
+ * submitted. Deterministic: the same gallery and progress always give an equal outcome.
+ * An invalid stored amount is reported as 0 credits (tier `none`).
+ */
+export function getOutcome(gallery: Gallery, progress: GalleryProgress): Outcome | null {
+  if (!isStrategyId(progress.strategy)) return null;
+  const scenario = gallery.future[progress.strategy];
+  const investment = isValidInvestmentAmount(progress.investment) ? progress.investment : 0;
+  const tier = getInvestmentTier(investment);
+  return {
+    galleryId: gallery.id,
+    scenario,
+    investment,
+    tier,
+    description: scenario.byInvestment[tier],
+  };
+}
+
+/**
+ * Outcomes for every gallery with a submitted strategy, in `GALLERY_IDS` (Hall) order.
+ * Galleries without a strategy, or missing from the registry while content is in progress,
+ * are skipped. The Hall itself is gated separately by `canEnterFuture`.
+ */
+export function getAllOutcomes(
+  state: Pick<VisitorState, 'galleries'>,
+  galleries: Partial<Record<GalleryId, Gallery>>,
+): Outcome[] {
+  return GALLERY_IDS.flatMap((id) => {
+    const gallery = galleries[id];
+    const outcome = gallery ? getOutcome(gallery, state.galleries[id]) : null;
+    return outcome ? [outcome] : [];
+  });
+}
+
+/**
+ * Scenario shown in a gallery before the visitor submits a strategy. Always strategy A;
+ * the UI must label it as a preview and must not call `setStrategy` for it.
+ */
+export function getPreviewScenario(gallery: Gallery): FutureScenario {
+  return gallery.future.a;
 }
