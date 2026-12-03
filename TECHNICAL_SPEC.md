@@ -355,7 +355,7 @@ Unit: all budget boundary cases (negative, fractional, nonfinite, over-limit, ex
 | D6 Content | other four gallery files, conditional archive; other owners help sources/assets |
 | D7 Future | features/council/future, domain decisions/completion/letter, Hall gate |
 
-D1 and D7 agree domain/state interface first; D2 and D3 agree shell/theme; D3 and D4 agree event API; D5/D6 agree content schema and split assets/sources registry via separate files or coordinated edits. D1 owns lockfile changes. Keep branches small, merge working vertical slices early. Hour 3 fallback decision, hour 8 integrated primary functionality, hour 10 freeze, hours 10–14 test/deploy/submission. No broad refactors during freeze. Document actual challenge requirements before claiming satisfaction; status of Bug dans la matrice remains unverified.
+D1 and D7 agree domain/state interface first; D2 and D3 agree shell/theme; D3 and D4 agree event API; D5/D6 agree content schema and split assets/sources registry via separate files or coordinated edits. D1 owns lockfile changes. Keep branches small, merge working vertical slices early. Hour 3 fallback decision, hour 8 integrated primary functionality, hour 10 freeze, hours 10–14 test/deploy/submission. No broad refactors during freeze. Document actual challenge requirements before claiming satisfaction; registration for all five challenges, Bug dans la matrice included, was confirmed on 2026-12-03 (#10).
 
 ## 11. Technical assumptions and open decisions
 
