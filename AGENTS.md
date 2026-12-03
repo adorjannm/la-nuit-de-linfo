@@ -54,7 +54,13 @@ If an MCP server fails to connect, tell your supervising dev and continue withou
 
 Before editing: inspect `git status`, relevant files, task owner and interfaces. Read only the sections relevant to the task. State a brief plan and identify integration dependencies; resolve them yourself where possible (see "Autonomy"). Implement the smallest complete vertical slice, then polish. Use existing components/tokens and real typed data. Avoid unrelated formatting, dependency churn, broad refactors and duplicate state. Add focused tests for changed logic. Run available checks; report what passed, failed or was not run. Never fake execution, benchmark numbers, citations, asset licenses or completion.
 
-Use branch `feat/<owner>-<short-task>` from current main (or assigned worktree). Never overwrite someone else's changes, force push, reset shared branches, auto-merge unresolved conflicts, or commit secrets. Prefer not to edit another owner's files; when a small edit there is the simplest unblocker, get your supervising dev's OK, keep it minimal and call it out in the PR so the owner can review asynchronously. D1 owns root config, dependencies/lockfile and shared store; contract changes still need D1 (and D7 for domain) review before merge, but you may open the PR without waiting. Commit small, reviewable changes and merge early through PRs. Integrator resolves cross-feature changes. No destructive commands or external publication without team authorization.
+PR flow for every task:
+1. Start a new branch `feat/<owner>-<short-task>` from the latest `origin/main` (or assigned worktree). Never commit directly to `main`.
+2. Push early and open a **draft** PR (`gh pr create --draft`) as soon as there is a first commit; keep pushing small commits to it.
+3. When the task is complete and checks pass (`verification-before-completion`), fill in the PR description with the handoff report, then mark it ready (`gh pr ready`).
+4. Request merge from `adorjannm` (`gh pr edit --add-reviewer adorjannm`). Do not merge your own PR or enable auto-merge; `adorjannm` merges.
+
+Never overwrite someone else's changes, force push, reset shared branches, auto-merge unresolved conflicts, or commit secrets. Prefer not to edit another owner's files; when a small edit there is the simplest unblocker, get your supervising dev's OK, keep it minimal and call it out in the PR so the owner can review asynchronously. D1 owns root config, dependencies/lockfile and shared store; contract changes still need D1 (and D7 for domain) review before merge, but you may open the PR without waiting. Commit small, reviewable changes and get them merged early. Integrator resolves cross-feature changes. No destructive commands or external publication without team authorization.
 
 ## Workstreams
 
