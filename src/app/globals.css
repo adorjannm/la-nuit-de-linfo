@@ -9,8 +9,7 @@
  *   brass 2.7:1: decorative only, never for text or the only boundary of a control.
  *   Gallery accents all reach >= 4.5:1 against ivory and may carry ivory text.
  *
- * Fonts: system stacks (no font files shipped). The serif stack prefers old-style
- * book faces that most platforms carry; the sans stack is the platform UI face.
+ * The display serif is loaded locally in the root layout. Body copy uses the platform UI face.
  */
 :root {
   --museum-ivory: #f5f2ea;
@@ -49,8 +48,7 @@
   --color-line: var(--museum-line);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L",
-    P052, Georgia, Cambria, serif;
+  --font-serif: var(--font-museum-serif);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
 }
@@ -94,17 +92,12 @@
 /* Carved inscription: the museum name on the entrance frieze. */
 .inscription {
   font-family: var(--font-serif);
-  font-weight: 400;
-  letter-spacing: 0.16em;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0.14em;
   line-height: 1;
   /* Optical centring: letter-spacing adds trailing space after the last glyph. */
-  margin-inline-end: -0.16em;
-}
-
-/* Serif reading text gets a little more leading than sans labels. */
-.prose-serif {
-  font-family: var(--font-serif);
-  line-height: 1.6;
+  margin-inline-end: -0.14em;
 }
 
 /* The single orchestrated motion on the entrance: the doorway light comes up once. */
