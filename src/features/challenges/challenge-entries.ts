@@ -105,7 +105,9 @@ const ctrlAltLab: ChallengeEntry = {
   demos: [],
   evidenceUrl: null,
   status: 'in-progress',
-  statusNote: 'Under review in pull request #32. Its demo and jury notes appear here once it is merged.',
+  statusNote:
+    'Not on the site yet: it is still in pull request #32. Its demo and jury notes appear here ' +
+    'once it is merged.',
 };
 
 // Bug dans la matrice: anomalies hidden in the museum (D6, #41). No spoilers on this page: the
