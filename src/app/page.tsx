@@ -1,72 +1,100 @@
 import Link from 'next/link';
-import { SiteFooter } from '@/components/navigation/site-footer';
 import { StorageNotice } from '@/components/ui/storage-notice';
 import { ROUTES } from '@/domain/constants';
-import { Portico } from '@/features/entrance/portico';
+import { FACADE, FRIEZE, Portico } from '@/features/entrance/portico';
 import { VisitPanel } from '@/features/entrance/visit-panel';
 
-const textLink = 'text-charcoal underline decoration-line underline-offset-4 hover:decoration-charcoal';
+const pct = (value: number, of: number) => `${(value / of) * 100}%`;
+
+const STEPS = [
+  {
+    title: 'Walk the six galleries',
+    body: 'Each one starts with a breakthrough from 2006 to 2025, shows where that work stands in 2026, then opens onto three possible versions of 2046. Energy, medicine, artificial intelligence, space, society and food.',
+  },
+  {
+    title: 'Choose and invest',
+    body: 'In every gallery, pick the strategy you believe in and decide how many of your 100 credits it receives. You can rebalance in the Council at any time.',
+  },
+  {
+    title: 'Enter the Hall of Tomorrow',
+    body: 'Once all six galleries are complete, the Hall opens on the world your choices describe, and a letter from 2046 is waiting for you.',
+  },
+] as const;
 
 export default function EntrancePage() {
   return (
-    <>
-      <main id="main" className="flex-1">
-        <header>
-          {/* Attic and frieze: the museum name is carved into the facade. */}
-          <div className="bg-limestone px-5 pb-6 pt-10 text-center sm:pb-8 sm:pt-12">
-            <h1 className="inscription text-[clamp(1.9rem,min(8vw,12vh),6rem)] text-charcoal">
-              MUSEUM 2046
-            </h1>
-            <p className="prose-serif mt-3 text-lg text-ink-muted sm:text-xl">
-              Twenty years back, twenty years ahead.
-            </p>
-          </div>
-          <div aria-hidden="true" className="h-2.5 bg-stone" />
-          <div aria-hidden="true" className="h-1 bg-line" />
-          <Portico className="block h-[clamp(150px,24vh,240px)] w-full sm:h-[clamp(160px,25vh,300px)]" />
-        </header>
-
-        <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-10 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-20">
-          <div className="flex flex-col gap-6 lg:col-start-2 lg:row-start-1">
-            <VisitPanel />
-            <StorageNotice />
-          </div>
-
-          <section
-            aria-labelledby="story-heading"
-            className="max-w-[62ch] lg:col-start-1 lg:row-start-1"
+    <main id="main" className="surface-night flex-1">
+      <header className="night-sky relative overflow-hidden pt-[clamp(1.5rem,7vh,4.5rem)]">
+        {/*
+          The facade keeps its drawing's aspect ratio so the inscription lines up with the frieze.
+          Below 36rem it stays 36rem wide and crops its outer columns instead of shrinking.
+        */}
+        <div
+          className="@container relative left-1/2 -translate-x-1/2"
+          style={{
+            width: `max(36rem, min(100%, 78rem, calc(62svh * ${FACADE.width / FACADE.height})))`,
+            aspectRatio: `${FACADE.width} / ${FACADE.height}`,
+          }}
+        >
+          <Portico className="absolute inset-0 h-full w-full" />
+          <div
+            className="absolute flex items-center justify-center"
+            style={{
+              left: pct(FRIEZE.x, FACADE.width),
+              width: pct(FRIEZE.w, FACADE.width),
+              top: pct(FRIEZE.y, FACADE.height),
+              height: pct(FRIEZE.h, FACADE.height),
+            }}
           >
-            <h2 id="story-heading" className="text-3xl">
-              How the visit works
-            </h2>
-            <div className="prose-serif mt-5 space-y-4 text-lg">
-              <p>
-                Each gallery begins with a breakthrough from 2006 to 2025, shows where that work
-                stands in 2026, then opens onto three possible versions of 2046. Six galleries
-                cover energy, medicine, artificial intelligence, space, society and food.
-              </p>
-              <p>
-                You have 100 credits to invest across them. In each gallery, choose one strategy
-                and decide how much to fund it. When all six are complete, the Hall of Tomorrow
-                shows the world your choices describe, and a letter from 2046 is waiting for you.
-              </p>
-            </div>
-            <p className="mt-6 text-ink-muted">
-              The 2046 rooms are imagined scenarios, not predictions.{' '}
-              <Link href={ROUTES.sources} className={textLink}>
-                How the scenarios are made
-              </Link>
-              . Your visit is saved only in this browser.{' '}
-              <Link href={ROUTES.privacy} className={textLink}>
-                Privacy
-              </Link>
-              .
-            </p>
-          </section>
-
+            <h1 className="inscription carved floodlight text-[4.3cqi]">MUSEUM 2046</h1>
+          </div>
         </div>
-      </main>
-      <SiteFooter />
-    </>
+      </header>
+
+      <section aria-label="Your visit" className="px-5 pb-16 pt-4 sm:px-8">
+        <p className="prose-serif text-center text-xl italic text-ink-soft sm:text-2xl">
+          Twenty years back, twenty years ahead.
+        </p>
+        <div className="mx-auto mt-10 flex max-w-md flex-col gap-6">
+          <VisitPanel />
+          <StorageNotice />
+        </div>
+      </section>
+
+      <section aria-labelledby="story-heading" className="border-t border-rule bg-surface-sunken">
+        <div className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
+          <h2 id="story-heading" className="text-3xl sm:text-4xl">
+            How the visit works
+          </h2>
+          <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-12">
+            {STEPS.map((step, index) => (
+              <li key={step.title} className="flex gap-5 md:flex-col md:gap-4">
+                <span
+                  aria-hidden="true"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full border border-highlight font-serif text-xl text-highlight"
+                >
+                  {index + 1}
+                </span>
+                <div>
+                  <h3 className="text-2xl">{step.title}</h3>
+                  <p className="prose-serif mt-2 max-w-[38ch] text-lg text-ink-soft">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-12 max-w-[70ch] text-ink-soft">
+            The 2046 rooms are imagined scenarios, not predictions.{' '}
+            <Link href={ROUTES.sources} className="text-link">
+              How the scenarios are made
+            </Link>
+            . Your visit is saved only in this browser.{' '}
+            <Link href={ROUTES.privacy} className="text-link">
+              Privacy
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
+    </main>
   );
 }

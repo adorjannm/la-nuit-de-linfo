@@ -3,16 +3,32 @@
 /*
  * Shared design tokens (TECHNICAL_SPEC.md §6). D2 owns this file.
  *
- * Contrast (WCAG 2.x, measured on ivory #f5f2ea unless noted):
- *   charcoal 15.4:1 · ink-muted 6.5:1 (5.8:1 on limestone) · forest 8.8:1 (ivory on forest 8.8:1)
- *   brass-deep 5.3:1 (4.7:1 on limestone) · line 3.5:1 (UI boundaries only)
- *   brass 2.7:1: decorative only, never for text or the only boundary of a control.
- *   Gallery accents all reach >= 4.5:1 against ivory and may carry ivory text.
+ * Direction: the museum after dark. Stone halls in shadow, each gallery a room painted its own
+ * deep colour, exhibits picked out by warm light, and one bright room at the end (the Hall of
+ * Tomorrow). Light is the only accent: brass and lamp tones mark what matters.
  *
- * Fonts: system stacks (no font files shipped). The serif stack prefers old-style
- * book faces that most platforms carry; the sans stack is the platform UI face.
+ * Surfaces. Components use the semantic colours (`text-ink`, `bg-surface`, `border-rule`,
+ * `bg-accent`...), which every surface class redefines:
+ *   (default)       paper: ivory reading pages, sources, privacy, the letter.
+ *   .surface-night  stone hall in shadow: entrance, atrium, Council, sealed Hall.
+ *   .surface-room   a gallery wall; colours come from [data-gallery] below.
+ *   .surface-hall   the Hall of Tomorrow: ivory and gold.
+ *   .surface-paper  back to paper inside a dark surface (dialogs, exhibit cards).
+ * The literal palette names (`text-charcoal`, `bg-ivory`, `border-stone`...) stay available and
+ * never change meaning, so existing components keep working on paper.
+ *
+ * Contrast (WCAG 2.x), checked with a script, not by eye:
+ *   paper:  charcoal 15.4:1 · ink-muted 6.5:1 · forest 8.8:1 · brass-deep 5.3:1 · gold-deep 5.6:1
+ *   night:  night-ink 14.2:1 · night-soft 7.6:1 · brass-light 8.1:1 (dark text on brass-light 8.1:1)
+ *   rooms:  night-ink >= 10.7:1 · night-soft >= 5.7:1 · brass-light >= 6.1:1 on every wall
+ *   Plain brass (#ab9270) is decorative on paper (2.7:1) and below 4.5:1 on the teal wall:
+ *   never use it for text there. Rules on dark walls are UI boundaries only.
+ *
+ * Type: Brygada 1918 (serif: headings, wall labels, reading text) and Archivo (sans: wayfinding,
+ * controls, data), both SIL OFL 1.1, self-hosted from public/assets/fonts (see ASSET_CREDITS.md).
  */
 :root {
+  /* Spec tokens */
   --museum-ivory: #f5f2ea;
   --museum-limestone: #ebe4d6;
   --museum-stone: #d8cbb7;
@@ -24,7 +40,23 @@
   --museum-ink-muted: #5a564c;
   --museum-line: #8a7f6c;
 
-  /* Gallery accents (atmospheres from PRODUCT_SPEC.md §3). Room themes may refine these. */
+  /* After dark */
+  --museum-night-sky: #141b2a;
+  --museum-night-horizon: #243044;
+  --museum-night-stone: #1e1d19;
+  --museum-night-raised: #29271f;
+  --museum-night-rule: #4a4538;
+  --museum-night-rule-strong: #7d735f;
+  --museum-night-ink: #f1ebdd;
+  --museum-night-soft: #b8ad98;
+  --museum-brass-light: #cdb083;
+  --museum-lamp: #ffe1a8;
+
+  /* Hall of Tomorrow */
+  --museum-gold: #b8963f;
+  --museum-gold-deep: #7a5c1a;
+
+  /* Gallery accents (atmospheres from PRODUCT_SPEC.md §3), used on paper and in the plan. */
   --gallery-planet: #3f6b4a;
   --gallery-human-body: #24716d;
   --gallery-human-mind: #34509a;
@@ -32,8 +64,104 @@
   --gallery-living-together: #9a4e30;
   --gallery-essentials: #666b34;
 
-  --background: var(--museum-ivory);
-  --foreground: var(--museum-charcoal);
+  /* Gallery walls: the same hues, deep enough to light exhibits against. */
+  --wall-planet: #1f3326;
+  --wall-human-body: #143836;
+  --wall-human-mind: #1b2448;
+  --wall-beyond-earth: #11141f;
+  --wall-living-together: #3f1d14;
+  --wall-essentials: #2c2e15;
+
+  /* Semantic roles: paper by default */
+  --surface: var(--museum-ivory);
+  --surface-raised: #fbf9f3;
+  --surface-sunken: var(--museum-limestone);
+  --ink: var(--museum-charcoal);
+  --ink-soft: var(--museum-ink-muted);
+  --rule: var(--museum-stone);
+  --rule-strong: var(--museum-line);
+  --accent: var(--museum-forest);
+  --accent-hover: var(--museum-forest-deep);
+  --accent-ink: var(--museum-ivory);
+  --highlight: var(--museum-brass-deep);
+  --focus: var(--museum-forest);
+  --alert: #8a2c1d;
+
+  --background: var(--surface);
+  --foreground: var(--ink);
+}
+
+.surface-night,
+.surface-room {
+  --surface: var(--museum-night-stone);
+  --surface-raised: var(--museum-night-raised);
+  --surface-sunken: #161512;
+  --ink: var(--museum-night-ink);
+  --ink-soft: var(--museum-night-soft);
+  --rule: var(--museum-night-rule);
+  --rule-strong: var(--museum-night-rule-strong);
+  --accent: var(--museum-brass-light);
+  --accent-hover: var(--museum-lamp);
+  --accent-ink: var(--museum-night-stone);
+  --highlight: var(--museum-brass-light);
+  --focus: var(--museum-lamp);
+  --alert: #f3a58f;
+  background-color: var(--surface);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+.surface-room {
+  --surface: var(--room-wall, var(--museum-night-stone));
+  --surface-raised: color-mix(in oklab, var(--surface) 82%, white 6%);
+  --surface-sunken: color-mix(in oklab, var(--surface) 70%, black);
+  --rule: color-mix(in oklab, var(--museum-night-ink) 22%, var(--surface));
+  --rule-strong: color-mix(in oklab, var(--museum-night-ink) 45%, var(--surface));
+}
+
+.surface-paper {
+  --surface: var(--museum-ivory);
+  --surface-raised: #fbf9f3;
+  --surface-sunken: var(--museum-limestone);
+  --ink: var(--museum-charcoal);
+  --ink-soft: var(--museum-ink-muted);
+  --rule: var(--museum-stone);
+  --rule-strong: var(--museum-line);
+  --accent: var(--museum-forest);
+  --accent-hover: var(--museum-forest-deep);
+  --accent-ink: var(--museum-ivory);
+  --highlight: var(--museum-brass-deep);
+  --focus: var(--museum-forest);
+  --alert: #8a2c1d;
+  background-color: var(--surface);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+[data-gallery='planet'] { --room-wall: var(--wall-planet); }
+[data-gallery='human-body'] { --room-wall: var(--wall-human-body); }
+[data-gallery='human-mind'] { --room-wall: var(--wall-human-mind); }
+[data-gallery='beyond-earth'] { --room-wall: var(--wall-beyond-earth); }
+[data-gallery='living-together'] { --room-wall: var(--wall-living-together); }
+[data-gallery='essentials'] { --room-wall: var(--wall-essentials); }
+
+/* The Hall page is dark while sealed and lights up once the exhibition inside is open. */
+.surface-hall,
+main:has(.hall-open) {
+  --surface: var(--museum-ivory);
+  --surface-raised: #fffdf7;
+  --surface-sunken: #efe6d2;
+  --ink: var(--museum-charcoal);
+  --ink-soft: var(--museum-ink-muted);
+  --rule: #e0d2b2;
+  --rule-strong: var(--museum-gold);
+  --accent: var(--museum-gold-deep);
+  --accent-hover: #5e4512;
+  --accent-ink: var(--museum-ivory);
+  --highlight: var(--museum-gold-deep);
+  --focus: var(--museum-gold-deep);
+  background-color: var(--surface);
+  color: var(--ink);
 }
 
 @theme inline {
@@ -42,24 +170,54 @@
   --color-stone: var(--museum-stone);
   --color-brass: var(--museum-brass);
   --color-brass-deep: var(--museum-brass-deep);
+  --color-brass-light: var(--museum-brass-light);
   --color-forest: var(--museum-forest);
   --color-forest-deep: var(--museum-forest-deep);
   --color-charcoal: var(--museum-charcoal);
   --color-ink-muted: var(--museum-ink-muted);
   --color-line: var(--museum-line);
+  --color-lamp: var(--museum-lamp);
+  --color-gold: var(--museum-gold);
+  --color-gold-deep: var(--museum-gold-deep);
+  --color-night: var(--museum-night-stone);
+
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-highlight: var(--highlight);
+  --color-alert: var(--alert);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L",
-    P052, Georgia, Cambria, serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    sans-serif;
+  --font-serif: var(--font-brygada), "Iowan Old Style", "Palatino Linotype", Palatino,
+    "Book Antiqua", Georgia, serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
 }
 
 @layer base {
+  /*
+   * The building itself is dark (header, footer, the space AURA reserves on small screens);
+   * each page's <main> brings its own surface, paper unless it opts into another.
+   */
   body {
-    background: var(--background);
+    background: var(--museum-night-stone);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  body > main {
+    background-color: var(--surface);
+    color: var(--ink);
   }
 
   h1,
@@ -67,7 +225,7 @@
   h3 {
     font-family: var(--font-serif);
     font-weight: 500;
-    line-height: 1.15;
+    line-height: 1.12;
     text-wrap: balance;
   }
 
@@ -76,29 +234,30 @@
   }
 
   ::selection {
-    background: var(--museum-stone);
+    background: var(--museum-lamp);
     color: var(--museum-charcoal);
   }
 }
 
-/* Visible focus everywhere; dark surfaces switch the ring to ivory. */
+/* Visible focus everywhere, in the colour that reads on the current surface. */
 :focus-visible {
-  outline: 3px solid var(--museum-forest);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
-.surface-dark :focus-visible {
-  outline-color: var(--museum-ivory);
+/* Kept for components written before the surface classes. */
+.surface-dark {
+  --focus: var(--museum-ivory);
 }
 
-/* Carved inscription: the museum name on the entrance frieze. */
+/* Carved inscription: the museum name cut into the frieze, and the small logotype. */
 .inscription {
   font-family: var(--font-serif);
-  font-weight: 400;
-  letter-spacing: 0.16em;
+  font-weight: 500;
+  letter-spacing: 0.18em;
   line-height: 1;
   /* Optical centring: letter-spacing adds trailing space after the last glyph. */
-  margin-inline-end: -0.16em;
+  margin-inline-end: -0.18em;
 }
 
 /* Serif reading text gets a little more leading than sans labels. */
@@ -107,18 +266,74 @@
   line-height: 1.6;
 }
 
-/* The single orchestrated motion on the entrance: the doorway light comes up once. */
-@keyframes doorway-light {
+/* Wayfinding signage: Archivo narrowed, medium weight, sentence case. */
+.signage {
+  font-family: var(--font-sans);
+  font-stretch: 88%;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+}
+
+/* Text link that reads on every surface. */
+.text-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+.text-link:hover {
+  text-decoration-color: var(--highlight);
+  text-decoration-thickness: 2px;
+}
+
+/*
+ * The single orchestrated motion on the entrance: the floodlights come up once, then the
+ * doorway. Everything else moves only in answer to the visitor.
+ */
+@keyframes floodlight {
   from {
-    opacity: 0.35;
+    opacity: 0;
   }
   to {
     opacity: 1;
   }
 }
 
+.floodlight {
+  animation: floodlight 1.8s cubic-bezier(0.3, 0, 0.2, 1) 0.15s both;
+}
+
 .doorway-light {
-  animation: doorway-light 2.4s ease-out 0.3s both;
+  animation: floodlight 1.6s ease-out 1.1s both;
+}
+
+@keyframes nightfall-veil {
+  from {
+    opacity: 0.82;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.nightfall-veil {
+  animation: nightfall-veil 1.8s cubic-bezier(0.3, 0, 0.2, 1) 0.15s both;
+  pointer-events: none;
+}
+
+/* Night sky over the entrance: deep at the zenith, a little city glow at the horizon. */
+.night-sky {
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 92%, #2e3a52 0%, rgb(46 58 82 / 0) 70%),
+    linear-gradient(180deg, #0c111b 0%, var(--museum-night-sky) 45%, var(--museum-night-horizon) 100%);
+}
+
+/* The carved inscription: dark in the cut, with the lower lip catching the floodlight. */
+.carved {
+  color: #3a3226;
+  text-shadow: 0 1px 0 rgb(255 248 230 / 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -130,5 +345,12 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: white;
+    color: black;
   }
 }

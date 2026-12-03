@@ -50,24 +50,24 @@ export function VisitPanel() {
 
   if (!hydrated) {
     return (
-      <div aria-busy="true" className="min-h-64">
-        <p className="text-ink-muted">Opening the doors…</p>
+      <div aria-busy="true" className="min-h-52 text-center">
+        <p className="text-ink-soft">Opening the doors…</p>
       </div>
     );
   }
 
   if (started) {
     return (
-      <section aria-labelledby="resume-heading">
+      <section aria-labelledby="resume-heading" className="text-center">
         <h2 id="resume-heading" className="text-3xl">
           Welcome back
         </h2>
-        <p className="mt-3 text-ink-muted">
+        <p className="mt-3 text-ink-soft">
           You have completed {completed} of {GALLERY_IDS.length} galleries on your{' '}
           {tour === 'guided' ? 'guided tour' : 'free visit'}. Your progress is saved in this
           browser.
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           <ButtonLink href={ROUTES.museum}>Resume visit</ButtonLink>
           <Button variant="secondary" onClick={() => setConfirmOpen(true)}>
             Start a new visit
@@ -105,7 +105,7 @@ export function VisitPanel() {
 
   return (
     <section aria-labelledby="begin-heading">
-      <h2 id="begin-heading" ref={choicesHeading} tabIndex={-1} className="text-3xl">
+      <h2 id="begin-heading" ref={choicesHeading} tabIndex={-1} className="text-center text-3xl">
         Begin your visit
       </h2>
       <ul className="mt-5 flex flex-col gap-3">
@@ -116,10 +116,10 @@ export function VisitPanel() {
               onClick={() => begin(choice.tour)}
               aria-labelledby={`tour-${choice.tour}-label`}
               aria-describedby={`tour-${choice.tour}-description`}
-              className={`group flex w-full flex-col items-start gap-1 rounded-[3px] px-5 py-4 text-start transition-colors ${
+              className={`group flex w-full flex-col items-start gap-1 rounded-[2px] px-5 py-4 text-start transition-colors ${
                 choice.tour === 'guided'
-                  ? 'bg-forest text-ivory hover:bg-forest-deep'
-                  : 'border border-line text-charcoal hover:border-charcoal hover:bg-limestone'
+                  ? 'bg-accent text-accent-ink hover:bg-accent-hover'
+                  : 'border border-rule-strong text-ink hover:border-ink hover:bg-surface-raised'
               }`}
             >
               <span id={`tour-${choice.tour}-label`} className="font-serif text-xl">
@@ -127,7 +127,7 @@ export function VisitPanel() {
               </span>
               <span
                 id={`tour-${choice.tour}-description`}
-                className={`text-sm ${choice.tour === 'guided' ? 'text-ivory/85' : 'text-ink-muted'}`}
+                className={`text-sm ${choice.tour === 'guided' ? 'text-accent-ink/80' : 'text-ink-soft'}`}
               >
                 {choice.description}
               </span>
