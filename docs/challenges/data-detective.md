@@ -1,7 +1,7 @@
 # Data Detective — Scientific Evidence Inspector
 
 **Where the figure is displayed:** The Planet gallery, `/museum/planet/`, in the **Archive intake** record below the decision chamber (direct link: `/museum/planet/#archive-intake`).
-**Where it is checked:** `/challenges/data-detective/`, opened from the record with **Inspect this figure** (static page, no account, works offline once loaded).
+**Where it is checked:** `/challenges/data-detective/` (static page, no account, works offline once loaded). Open it from the record with **Inspect this figure**, or from the Data Detective card on the jury hub, `/challenges/`.
 **Code:** `src/features/challenges/evidence/`:
 - `calculation.ts`: pure logic (formula, duplicate detection, decisions, figure in use);
 - `evidence-inspector.tsx`: the inspector UI;
@@ -105,4 +105,3 @@ Decisions are stored only in this browser (`localStorage` key `museum2046:visito
 
 - **Reset:** the global "reset visit" also clears the audit trail, which returns the gallery record to *Unreviewed*. A separate sandbox reset has been requested from D1 (see #7). Until it exists, the inspector has no reset button of its own, so it cannot wipe museum progress by accident.
 - The record is the only place in the museum that displays this figure; the other galleries do not show it.
-- Linking the inspector from `/challenges` is up to the owner of that page (#18).

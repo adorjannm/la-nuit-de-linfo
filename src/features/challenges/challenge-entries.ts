@@ -90,24 +90,22 @@ const mascot: ChallengeEntry = {
   status: 'ready',
 };
 
-// Ctrl+Alt+Lab: GAIA-46 (D5, #7). Its page belongs to PR #32, so nothing is linked before it
-// merges. Then `demos` gets '/challenges/gaia-46/' (no ROUTES entry), `evidenceUrl` gets
-// docs/challenges/ctrl-alt-lab.md and `status` becomes 'ready'.
+// Ctrl+Alt+Lab: GAIA-46 (D5, #7; brief alignment #48). The Planet gallery shows a card that leads
+// to the sensor page; the jury notes map the brief's scoring grid to the evidence.
 const ctrlAltLab: ChallengeEntry = {
   id: 'ctrl-alt-lab',
   officialName: 'Ctrl+Alt+Lab',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a21de8-b424-7777-ba0f-f255a4769b1a',
-  feature: 'GAIA-46, a simulated city sensor',
+  feature: 'GAIA-46, a simulated street sensor',
   demonstrates:
-    'A fictional sensor for urban heat and air quality. Its clearly simulated readings change ' +
-    'over time on a live chart, and the page reacts visibly when the temperature crosses an ' +
-    'illustrative threshold.',
-  demos: [],
-  evidenceUrl: null,
-  status: 'in-progress',
-  statusNote:
-    'Not on the site yet: it is still in pull request #32. Its demo and jury notes appear here ' +
-    'once it is merged.',
+    'A fictional sensor from 2046, reached from The Planet gallery, that tracks heat, humidity ' +
+    'and fine particles in a city square. Its clearly simulated readings follow a compressed ' +
+    'summer day on live charts: a temperature cycle, humidity that falls as the air warms and ' +
+    'rush-hour peaks of fine particles. A test button pushes the temperature over an ' +
+    'illustrative threshold at once, and the page raises an alert.',
+  demos: [{ href: ROUTES.gaia46, label: 'Open the GAIA-46 sensor' }],
+  evidenceUrl: mainBlobUrl('docs/challenges/ctrl-alt-lab.md'),
+  status: 'ready',
 };
 
 // Bug dans la matrice: anomalies hidden in the museum (D6, #41). No spoilers on this page: the
