@@ -1,18 +1,27 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useRef, useState } from 'react';
 import { isGalleryComplete } from '@/domain/completion';
 import { STATIONS, STRATEGY_IDS } from '@/domain/constants';
 import { getInvestmentTier } from '@/domain/decisions';
 import type { Exhibit, Gallery, GalleryProgress, Station, StrategyId } from '@/domain/types';
+import { emitCuratorEvent } from '@/features/aura/events';
 import { ArchiveIntake } from '@/features/challenges/evidence/archive-intake';
 import { useIsHydrated } from '@/state/hydration';
 import { selectStorageAvailable, useVisitorStore, visitorStore } from '@/state/visitor-store';
 import { GaiaSensorEntry } from '@/features/challenges/gaia/sensor-entry';
 import { ExhibitDetails, FutureContext, GalleryPanel, StrategyForm } from './gallery-panel';
+import { roomLabels, type RoomLook, type RoomTarget } from './room-view';
+import { SpatialRoomBoundary } from './spatial-room-boundary';
 import styles from './gallery.module.css';
 
-const stationLabels: Record<Station, string> = { past: 'Past', present: 'Present', future: 'Future' };
+const SpatialRoom = dynamic(() => import('./spatial-room'), {
+  ssr: false,
+  loading: () => <p role="status">Loading the spatial view…</p>,
+});
+
+type RoomPanel = Station | 'decision';
 
 interface AccessibleRoomProps {
   exhibits: Record<Station, Exhibit>;
@@ -20,9 +29,10 @@ interface AccessibleRoomProps {
   ready: boolean;
   onOpenStation: (station: Station, opener: HTMLButtonElement) => void;
   onOpenDilemma: (opener: HTMLButtonElement) => void;
+  registerControl: (panel: RoomPanel, control: HTMLButtonElement | null) => void;
 }
 
-function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemma }: AccessibleRoomProps) {
+function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemma, registerControl }: AccessibleRoomProps) {
   return (
     <>
       <section aria-labelledby="gallery-stations">
@@ -31,6 +41,7 @@ function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemm
           {STATIONS.map((station) => (
             <li key={station}>
               <button
+                ref={(control) => registerControl(station, control)}
                 type="button"
                 className={styles.station}
                 aria-haspopup="dialog"
@@ -45,7 +56,7 @@ function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemm
                 <span className={styles.label}>
                   {/* The hidden separator keeps "Past · 2006–2025" apart for screen readers. */}
                   <span className={styles.period}>
-                    {stationLabels[station]}
+                    {roomLabels[station]}
                     <span className="sr-only"> · </span>
                     <span className={styles.year}>{exhibits[station].yearLabel}</span>
                   </span>
@@ -70,6 +81,7 @@ function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemm
           <p>Choose the strategy that shapes your future exhibit.</p>
         </div>
         <button
+          ref={(control) => registerControl('decision', control)}
           type="button"
           className={styles.primary}
           aria-haspopup="dialog"
@@ -86,26 +98,59 @@ function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemm
 export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; preview?: boolean }) {
   const ready = useIsHydrated();
   const storageAvailable = useVisitorStore(selectStorageAvailable);
+  const navigation = useVisitorStore((state) => state.preferences.navigation);
+  const setNavigation = useVisitorStore((state) => state.setNavigation);
   const progress = useVisitorStore((state) => state.galleries[gallery.id]);
-  const [activePanel, setActivePanel] = useState<Station | 'decision' | null>(null);
+  const [roomTarget, setRoomTarget] = useState<RoomTarget>('entrance');
+  const lookRef = useRef<RoomLook>({ yaw: 0, pitch: 0 });
+  const [activePanel, setActivePanel] = useState<RoomPanel | null>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
+  const accessibleControlsRef = useRef<Partial<Record<RoomPanel, HTMLButtonElement | null>>>({});
   const future = gallery.future[progress.strategy ?? STRATEGY_IDS[0]];
   const exhibits = { past: gallery.past, present: gallery.present, future: future.exhibit };
   const selectedExhibit = activePanel && activePanel !== 'decision' ? exhibits[activePanel] : null;
   const strategy = gallery.dilemma.options.find((option) => option.id === progress.strategy);
 
-  function openPanel(panel: Station | 'decision', opener: HTMLButtonElement) {
+  function moveInRoom(target: RoomTarget) {
+    lookRef.current = { yaw: 0, pitch: 0 };
+    setRoomTarget(target);
+  }
+
+  function turnInRoom(dx: number, dy: number) {
+    const look = lookRef.current;
+    look.yaw = Math.max(-0.57, Math.min(0.57, look.yaw - dx * 0.005));
+    look.pitch = Math.max(-0.32, Math.min(0.32, look.pitch - dy * 0.005));
+  }
+
+  function registerAccessibleControl(panel: RoomPanel, control: HTMLButtonElement | null) {
+    accessibleControlsRef.current[panel] = control;
+  }
+
+  function openPanel(panel: RoomPanel, opener: HTMLButtonElement) {
     openerRef.current = opener;
     setActivePanel(panel);
   }
 
   function closePanel() {
     setActivePanel(null);
-    openerRef.current?.focus();
+    const opener = openerRef.current;
+    if (opener?.isConnected) opener.focus();
+    else if (activePanel) accessibleControlsRef.current[activePanel]?.focus();
   }
 
   function confirmStrategy(strategyId: StrategyId) {
     visitorStore.getState().setStrategy(gallery.id, strategyId);
+  }
+
+  function recordOpenedStation(station: Station) {
+    const previous = visitorStore.getState();
+    previous.markVisited(gallery.id, station);
+    const current = visitorStore.getState();
+    const completedNow = !isGalleryComplete(previous.galleries[gallery.id])
+      && isGalleryComplete(current.galleries[gallery.id]);
+
+    // AURA already publishes the completion message for this visit.
+    if (!completedNow) emitCuratorEvent({ type: 'exhibit-open', galleryId: gallery.id, station });
   }
 
   return (
@@ -138,12 +183,36 @@ export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; p
         </p>
       )}
 
+      <div className={styles.modeSwitch} role="group" aria-label="Gallery view">
+        <button type="button" className={styles.secondary} aria-pressed={navigation === 'immersive'} disabled={!ready}
+          onClick={() => setNavigation('immersive')}>
+          Spatial view
+        </button>
+        <button type="button" className={styles.secondary} aria-pressed={navigation === 'accessible'} disabled={!ready}
+          onClick={() => setNavigation('accessible')}>
+          Accessible view
+        </button>
+      </div>
+      {ready && navigation === 'immersive' && (
+        <SpatialRoomBoundary>
+          <SpatialRoom
+            theme={gallery.theme}
+            target={roomTarget}
+            look={lookRef}
+            onMove={moveInRoom}
+            onTurn={turnInRoom}
+            onOpenStation={openPanel}
+            onOpenDilemma={(opener) => openPanel('decision', opener)}
+          />
+        </SpatialRoomBoundary>
+      )}
       <AccessibleRoom
         exhibits={exhibits}
         progress={progress}
         ready={ready}
         onOpenStation={openPanel}
         onOpenDilemma={(opener) => openPanel('decision', opener)}
+        registerControl={registerAccessibleControl}
       />
       {/* Data Detective (D5): synthetic record, Planet only, apart from stations and decision. */}
       <ArchiveIntake galleryId={gallery.id} />
@@ -151,11 +220,12 @@ export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; p
       <GaiaSensorEntry galleryId={gallery.id} />
       {selectedExhibit && (
         <GalleryPanel
+          key={selectedExhibit.period}
           title={selectedExhibit.title}
           period={activePanel === 'future'
             ? (strategy ? 'Possible 2046 scenario' : 'Possible 2046 scenario · strategy preview')
             : selectedExhibit.yearLabel}
-          onOpened={() => visitorStore.getState().markVisited(gallery.id, selectedExhibit.period)}
+          onOpened={() => recordOpenedStation(selectedExhibit.period)}
           onClose={closePanel}
         >
           <ExhibitDetails exhibit={selectedExhibit} />

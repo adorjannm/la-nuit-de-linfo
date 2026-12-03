@@ -1,0 +1,69 @@
+.room,
+.unavailable {
+  margin-block-end: 2rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--surface-sunken);
+}
+
+.header,
+.controls,
+.unavailable {
+  padding: clamp(.85rem, 3vw, 1.3rem);
+}
+
+.header h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  line-height: 1.15;
+}
+
+.header p {
+  margin-block-start: .25rem;
+  color: var(--ink-soft);
+  font-size: .9rem;
+}
+
+.viewport {
+  height: clamp(17rem, 47vw, 30rem);
+  background: #302f28;
+  cursor: grab;
+  touch-action: none;
+}
+
+.viewport:active { cursor: grabbing; }
+
+.controls,
+.positions,
+.location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+}
+
+.controls { justify-content: space-between; }
+.location { color: var(--ink-soft); font-size: .875rem; }
+
+.positions button,
+.open {
+  min-height: 2.75rem;
+  padding: .5rem .72rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.positions button:hover { background: var(--surface-raised); }
+
+.positions button[aria-pressed='true'],
+.open {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.open:hover { background: var(--accent-hover); }

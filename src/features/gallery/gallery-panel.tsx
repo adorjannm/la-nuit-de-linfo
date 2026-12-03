@@ -13,11 +13,13 @@ interface GalleryPanelProps {
 export function GalleryPanel({ title, period, onOpened, onClose, children }: GalleryPanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const openedRef = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (dialog && !dialog.open) {
+    if (dialog && !openedRef.current) {
       dialog.showModal();
+      openedRef.current = true;
       titleRef.current?.focus();
       onOpened?.();
     }
@@ -28,7 +30,9 @@ export function GalleryPanel({ title, period, onOpened, onClose, children }: Gal
       ref={dialogRef}
       className={`surface-paper ${styles.panel}`}
       aria-labelledby="gallery-panel-title"
-      onClose={onClose}
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose();
+      }}
     >
       <div className={styles.panelHeader}>
         <div>
