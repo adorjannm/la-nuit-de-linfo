@@ -24,6 +24,7 @@ npm run dev                       # http://localhost:3000
 | `npm run preview` | Serve `out/` on http://localhost:4173 |
 | `npm run test:e2e` | Playwright (Chromium desktop + mobile) against `out/`; run `build` first |
 | `npm run check` | lint → typecheck → test → build (CI gate) |
+| `npm run credits` | Regenerate `ASSET_CREDITS.md` from `src/content/assets.ts` (tests fail while it is stale) |
 
 ## Shared contracts (D1 — coordinate before changing)
 
@@ -59,7 +60,7 @@ Rules: always pass a selector; never persist derived values; actions validate in
 src/app/              routes (placeholders until each owner replaces them)
 src/components/       ui/, navigation/ (D2)
 src/features/         entrance, atrium (D2) · gallery (D3) · aura (D4) · council, future (D7) · challenges/{gaia,evidence} (D5), archive (D6)
-src/content/          galleries/<id>.ts, sources.ts, assets.ts (D5/D6)
+src/content/          galleries/<id>.ts, sources.ts, assets.ts (D5/D6); credits.ts validates assets
 src/domain/           pure shared logic, no React
 src/state/            Zustand store + hydration
 src/tests/unit, e2e   cross-feature tests; features may colocate *.test.ts
@@ -70,3 +71,7 @@ docs/challenges/      jury evidence per challenge
 ## Deploy (Vercel)
 
 Import the repo, framework preset **Next.js**, build command `npm run build`, output directory `out`. No environment variables or secrets. Any static server can host `out/`.
+
+## License
+
+Original code: MIT, see [LICENSE](LICENSE). Third-party media keep their own licenses, listed in [ASSET_CREDITS.md](ASSET_CREDITS.md).

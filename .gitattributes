@@ -1,1 +1,23 @@
-*.sh text eol=lf
+# Normalize text to LF in the repo and in every checkout (stops CRLF churn on Windows).
+* text=auto eol=lf
+
+# Binary assets: never diff or convert.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.ico binary
+*.glb binary
+*.ktx2 binary
+*.hdr binary
+*.exr binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
+*.pdf binary
