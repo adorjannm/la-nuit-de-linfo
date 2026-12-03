@@ -1,8 +1,9 @@
 .widget {
   --aura-ink: #e8f3ed;
   --aura-muted: #c1d9cb;
-  --aura-surface: #1d3029;
-  --aura-edge: #648677;
+  /* Translucent projection: dense enough that ivory text keeps >= 7:1 over paper pages too. */
+  --aura-surface: rgb(22 44 38 / 0.88);
+  --aura-edge: rgb(150 225 200 / 0.42);
   position: fixed;
   inset-inline-end: max(1.25rem, env(safe-area-inset-right));
   inset-block-end: max(1.25rem, env(safe-area-inset-bottom));
@@ -23,8 +24,17 @@
   border: 1px solid var(--aura-edge);
   background: var(--aura-surface);
   color: var(--aura-ink);
-  box-shadow: 0 8px 26px #14272038;
+  box-shadow:
+    inset 0 0 0 1px rgb(160 240 215 / 0.06),
+    0 10px 30px rgb(0 0 0 / 0.45),
+    0 0 28px rgb(120 220 190 / 0.12);
+  backdrop-filter: blur(12px) saturate(1.15);
   pointer-events: auto;
+}
+
+/* The live region must not stick out past the viewport on small screens. */
+.widget > [role='status'] {
+  inset-inline-start: 0;
 }
 
 .launcher {
@@ -43,12 +53,12 @@
 
 .launcher:hover,
 .dismiss:hover {
-  background: #304b3e;
+  background: rgb(48 75 62 / 0.95);
 }
 
 .widget .launcher:focus-visible {
   outline-color: #28483c;
-  box-shadow: 0 0 0 3px #d8f6e8, 0 8px 26px #14272038;
+  box-shadow: 0 0 0 3px #d8f6e8, 0 10px 30px rgb(0 0 0 / 0.45);
 }
 
 .launcher:disabled {

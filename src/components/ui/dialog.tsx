@@ -73,7 +73,7 @@ export function Dialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[3px] border-t-4 border-brass bg-ivory p-0 text-charcoal shadow-[0_24px_64px_-24px_rgb(25_28_27/0.55)] backdrop:bg-charcoal/60"
+      className="surface-paper m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[2px] border-t-4 border-brass bg-ivory p-0 text-charcoal shadow-[0_24px_64px_-24px_rgb(0_0_0/0.7)] backdrop:bg-[#0d0c0a]/75 backdrop:backdrop-blur-[2px]"
     >
       <div className="p-6 sm:p-8">
         <h2 id={titleId} className="text-2xl">
