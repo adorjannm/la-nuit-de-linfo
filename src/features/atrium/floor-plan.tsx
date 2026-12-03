@@ -69,7 +69,7 @@ function position(rect: Rect) {
 
 const roomLabel =
   'absolute flex flex-col items-center justify-center gap-1 p-2 text-center text-charcoal';
-const roomName = 'font-serif text-[clamp(0.8rem,3.4cqi,1.6rem)] leading-tight';
+const roomName = 'text-[clamp(0.8rem,3.4cqi,1.6rem)] font-medium leading-tight';
 const roomMeta = 'flex items-center gap-1.5 text-[clamp(0.7rem,1.6cqi,0.875rem)]';
 
 export function FloorPlan() {
