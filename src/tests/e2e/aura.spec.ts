@@ -10,9 +10,10 @@ test('default welcome is non-modal, announces once and can be reopened and dismi
   await expect(curator.getByRole('status')).toContainText('Welcome, time traveler');
   expect(await curator.locator(':focus').count()).toBe(0);
 
-  await page.getByRole('link', { name: 'Atrium', exact: true }).focus();
+  const explore = page.getByRole('button', { name: 'Explore freely' });
+  await explore.focus();
   await expect(launcher).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('link', { name: 'Atrium', exact: true })).toBeFocused();
+  await expect(explore).toBeFocused();
 
   await launcher.focus();
   await page.keyboard.press('Tab');
@@ -33,18 +34,19 @@ test('Guided respects the cross-route cooldown and Silent persists without hidin
   const curator = page.getByRole('complementary', { name: 'Museum curator' });
   const launcher = curator.getByRole('button', { name: 'AURA', exact: true });
   const frequency = curator.getByLabel('AURA frequency');
+  const planet = page.getByRole('navigation', { name: 'Floor plan' }).getByRole('link', { name: /^The Planet/ });
   await expect(frequency).toHaveValue('discreet');
   await frequency.selectOption('guided');
   await curator.getByRole('link', { name: 'Go to the atrium' }).click();
   await expect(page).toHaveURL(ROUTES.museum);
-  await page.getByRole('link', { name: 'planet', exact: true }).click();
+  await planet.click();
   await expect(page).toHaveURL(galleryRoute('planet'));
   await expect(launcher).toHaveAttribute('aria-expanded', 'false');
 
   await page.getByRole('link', { name: 'Atrium', exact: true }).click();
   await expect(page).toHaveURL(ROUTES.museum);
   await page.clock.fastForward(8_100);
-  await page.getByRole('link', { name: 'planet', exact: true }).click();
+  await planet.click();
   await expect(curator.getByRole('heading', { name: 'Welcome to The Planet' })).toBeVisible();
   expect(await curator.locator(':focus').count()).toBe(0);
 
@@ -62,7 +64,7 @@ test('Guided respects the cross-route cooldown and Silent persists without hidin
   await expect(launcher).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('AURA distinguishes the locked Hall URL from an unlocked visit after hydration', async ({ page }) => {
+test('AURA explains the Hall gate, reacts to the sixth gallery and greets an unlocked visit', async ({ page }) => {
   await page.goto(ROUTES.future);
   const curator = page.getByRole('complementary', { name: 'Museum curator' });
   const launcher = curator.getByRole('button', { name: 'AURA', exact: true });
@@ -77,13 +79,39 @@ test('AURA distinguishes the locked Hall URL from an unlocked visit after hydrat
   for (const id of GALLERY_IDS) {
     state.galleries[id] = { visited: [...STATIONS], strategy: 'a', investment: 0 };
   }
+  state.galleries.planet.strategy = null;
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+    VISITOR_STORAGE_KEY,
+    JSON.stringify({ version: 1, state }),
+  ]);
+  await page.goto(galleryRoute('planet'));
+  await page.getByRole('button', { name: 'Choose a strategy' }).click();
+  const decision = page.getByRole('dialog', { name: 'Decision chamber' });
+  await decision.getByRole('radio', { name: 'Nuclear renaissance' }).check();
+  await decision.getByRole('button', { name: 'Confirm strategy' }).click();
+  await expect(curator.getByRole('heading', { name: 'The Hall of Tomorrow is open' })).toBeVisible();
+  await curator.getByRole('link', { name: 'Enter the Hall of Tomorrow' }).click();
+  await expect(page).toHaveURL(ROUTES.future);
+  await page.reload();
+  await expect(curator.getByRole('heading', { name: 'Look back from 2046' })).toBeVisible();
+  await expect(curator.getByRole('link', { name: 'Read your letter' })).toHaveAttribute('href', ROUTES.letter);
+});
+
+test('AURA explains how to recover from an over-budget Council allocation', async ({ page }) => {
+  await page.goto(ROUTES.council);
+  const state = createInitialVisitorState();
+  state.galleries.planet.investment = 100;
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
     VISITOR_STORAGE_KEY,
     JSON.stringify({ version: 1, state }),
   ]);
   await page.reload();
-  await expect(curator.getByRole('heading', { name: 'Look back from 2046' })).toBeVisible();
-  await expect(curator.getByRole('link', { name: 'Read your letter' })).toHaveAttribute('href', ROUTES.letter);
+
+  await page.getByRole('button', { name: '+5 credits to Beyond Earth' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Not enough credits');
+  const curator = page.getByRole('complementary', { name: 'Museum curator' });
+  await expect(curator.getByRole('heading', { name: 'Free up credits for Beyond Earth' })).toBeVisible();
+  await expect(page.getByRole('meter', { name: 'Credits spent' })).toHaveAttribute('aria-valuenow', '100');
 });
 
 test('reduced motion keeps the portrait static and blocked storage keeps assistance usable', async ({ page }) => {
@@ -100,7 +128,7 @@ test('reduced motion keeps the portrait static and blocked storage keeps assista
   await curator.getByRole('button', { name: 'AURA', exact: true }).click();
   const panel = curator.getByRole('region', { name: 'Plan your museum budget' });
   await expect(panel.getByText('100 of your 100 credits are available.', { exact: false })).toBeVisible();
-  await expect(panel.getByText('Saving is unavailable.', { exact: false })).toBeVisible();
+  await expect(panel.getByText('AURA can keep your frequency setting for this visit only.')).toBeVisible();
   await expect(panel.locator('svg')).toBeVisible();
   expect(await panel.locator('svg').evaluate((svg) =>
     [...svg.querySelectorAll('*')].every((element) => getComputedStyle(element).animationName === 'none'),

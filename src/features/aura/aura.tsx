@@ -158,7 +158,7 @@ export function Aura() {
             ))}
           </select>
           <p id={hintId}>Silent on request only · Discreet for milestones · Guided for more tips</p>
-          {!storageAvailable && <p>Saving is unavailable. This setting lasts for this visit.</p>}
+          {visible && !storageAvailable && <p>AURA can keep your frequency setting for this visit only.</p>}
         </div>
       </section>
       <div role="status" className="sr-only">
