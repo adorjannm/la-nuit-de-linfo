@@ -86,7 +86,7 @@ One shared gallery template. Exhibit detail is an accessible panel/modal, not ne
 
 ## 8. Selected partner challenges
 
-Official catalogue: https://www.nuitdelinfo.com/defis . These are the team's selected targets; check registration, full rubric, exact submission formats and deadlines before implementing. The national challenge and partner entries must be submitted separately as required. No entry has been registered by this document.
+Official catalogue: https://www.nuitdelinfo.com/defis . Team Mekk & Co. is on the registered-teams list of all five selected challenges (checked 2026-12-03, see #10). Challenge registration and withdrawal are now closed, so the selection is final. Check each full rubric, exact submission format and deadline before implementing. The national challenge and partner entries must be submitted separately as required.
 
 | Challenge | Feature | Required demonstration / evidence |
 |---|---|---|
@@ -96,11 +96,11 @@ Official catalogue: https://www.nuitdelinfo.com/defis . These are the team's sel
 | GreenSkill | Museum Green Auditor | Reusable Claude skill to detect/correct inefficiency; run against museum, document before/after evidence and limitations |
 | Data Detective | Scientific Evidence Inspector | Explain calculation, demonstrate inconsistent data, preview correction, compare results, explicitly accept/reject and record reasoning and timestamp |
 
-**Registration blocker:** Bug dans la matrice was previously reported unavailable in the public catalogue; confirm in registration immediately. Do not silently substitute another challenge. If withdrawn, keep anomalies only if time permits and agree on a replacement with the team. Other requirements above are working summaries from prior discussion, not a substitute for the live official briefs.
+**Registration:** confirmed for all five, including Bug dans la matrice, which had earlier been reported unavailable (#10). No challenge is substituted. The Ctrl+Alt+Lab brief reserves that challenge for teams at sites in France. The requirements above are working summaries from prior discussion, not a substitute for the live official briefs; #10 records each brief's scoring criteria as of 2026-12-03.
 
 GAIA-46: urban environment sensor showing temperature, PM2.5 and humidity; clearly label units, illustrative threshold and simulated data; trend chart updates while visible, alert and manual threshold test. Data Detective: synthetic city electricity dataset: solar 40, wind 20, other nonrenewable 40 MWh, plus duplicated solar 40. Original result 100/140 = 71.4%; corrected 60/100 = 60.0%; change -11.4 percentage points. Preserve original data and preview; on acceptance use corrected value, on rejection retain original flagged value. Record rationale, decision, timestamp and before/after figures locally. Keep this sandbox separate from the scientific evidence and investment simulation.
 
-Partner links previously identified: [Ctrl+Alt+Lab](https://www.nuitdelinfo.com/defis/01a21de8-b424-7777-ba0f-f255a4769b1a), [Bug dans la matrice](https://www.nuitdelinfo.com/defis/01a1d3ab-7a58-72c4-8e3b-b460b18865f6), [GreenSkill](https://www.nuitdelinfo.com/defis/01a21f23-42c9-7c60-89c8-11ec0c8b6ee4), [Data Detective](https://www.nuitdelinfo.com/defis/01a22d88-5efb-7525-a26f-c1dae37cd544). Find AURA's challenge in the live catalogue. Links/status not independently revalidated in this file creation pass.
+Partner briefs (checked 2026-12-03): [Faire revenir une mascotte d'antan](https://www.nuitdelinfo.com/defis/01a21535-bf5f-7f01-a633-6e0c4f96e38a), [Ctrl+Alt+Lab](https://www.nuitdelinfo.com/defis/01a21de8-b424-7777-ba0f-f255a4769b1a), [Bug dans la matrice](https://www.nuitdelinfo.com/defis/01a1d3ab-7a58-72c4-8e3b-b460b18865f6), [GreenSkill](https://www.nuitdelinfo.com/defis/01a21f23-42c9-7c60-89c8-11ec0c8b6ee4), [Data Detective](https://www.nuitdelinfo.com/defis/01a22d88-5efb-7525-a26f-c1dae37cd544).
 
 ## 9. Delivery and priorities
 

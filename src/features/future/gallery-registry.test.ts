@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { essentialsGallery } from '@/content/galleries/essentials';
 import { planetGallery } from '@/content/galleries/planet';
 import { GALLERY_IDS, STRATEGY_IDS } from '@/domain/constants';
 import { DEMO_GALLERY_IDS, HALL_GALLERIES, USES_DEMO_CONTENT } from './gallery-registry';
@@ -17,6 +18,8 @@ describe('Hall gallery registry', () => {
   it('uses published content over demo content', () => {
     expect(HALL_GALLERIES.planet).toBe(planetGallery);
     expect(DEMO_GALLERY_IDS).not.toContain('planet');
+    expect(HALL_GALLERIES.essentials).toBe(essentialsGallery);
+    expect(DEMO_GALLERY_IDS).not.toContain('essentials');
   });
 
   it('flags demo content only while some gallery is unpublished', () => {
