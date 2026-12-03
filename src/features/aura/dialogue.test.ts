@@ -1,0 +1,87 @@
+import { describe, expect, it, vi } from 'vitest';
+import { GALLERY_IDS, ROUTES, STATIONS, galleryRoute } from '@/domain/constants';
+import type { CuratorEvent, GalleryProgress } from '@/domain/types';
+import { createInitialVisitorState } from '@/domain/visitor';
+import {
+  getAutomaticPrompt,
+  getCompletionEvent,
+  getCuratorMessage,
+  getManualHelp,
+  getRouteEvent,
+  PROMPT_INTERVAL_MS,
+} from './dialogue';
+import { emitCuratorEvent, subscribeToCuratorEvents } from './events';
+
+const welcome = { type: 'welcome' } as const;
+const exhibit = { type: 'exhibit-open', galleryId: 'planet', station: 'past' } as const;
+
+describe('AURA prompting', () => {
+  it('filters automatic dialogue by assistance level', () => {
+    expect(getAutomaticPrompt(welcome, 'silent', undefined, 0)).toBeUndefined();
+    expect(getAutomaticPrompt(exhibit, 'discreet', undefined, 0)).toBeUndefined();
+    expect(getAutomaticPrompt(welcome, 'discreet', undefined, 0)?.message.title).toMatch(/welcome/i);
+    expect(getAutomaticPrompt(exhibit, 'guided', undefined, 0)?.message.title).toMatch(/turning point/i);
+    expect(getAutomaticPrompt(
+      { type: 'insufficient-credits', galleryId: 'planet' }, 'discreet', undefined, 0,
+    )?.message.action?.href).toBe(ROUTES.council);
+  });
+
+  it('waits eight seconds between unsolicited tips and suppresses repeated dialogue', () => {
+    const previous = getAutomaticPrompt(welcome, 'guided', undefined, 0);
+    expect(getAutomaticPrompt(exhibit, 'guided', previous, PROMPT_INTERVAL_MS - 1)).toBeUndefined();
+    expect(getAutomaticPrompt(exhibit, 'guided', previous, PROMPT_INTERVAL_MS)?.time)
+      .toBe(PROMPT_INTERVAL_MS);
+    expect(getAutomaticPrompt(welcome, 'guided', previous, 30_000)).toBeUndefined();
+
+    const firstExhibit = getAutomaticPrompt(exhibit, 'guided', undefined, 0);
+    const sameDialogue = { ...exhibit, galleryId: 'essentials' } as const;
+    expect(getAutomaticPrompt(sameDialogue, 'guided', firstExhibit, 30_000)).toBeUndefined();
+  });
+
+  it('gives each station meaningfully different guidance', () => {
+    const messages = STATIONS.map((station) => getCuratorMessage({ ...exhibit, station }));
+    expect(new Set(messages.map(({ text }) => text)).size).toBe(STATIONS.length);
+  });
+
+  it('matches only routes with dedicated automatic reactions', () => {
+    expect(getRouteEvent(ROUTES.entrance)).toEqual(welcome);
+    expect(getRouteEvent(galleryRoute('planet'))).toEqual({ type: 'gallery-enter', galleryId: 'planet' });
+    expect(getRouteEvent(ROUTES.future)).toEqual({ type: 'future-enter' });
+    expect(getRouteEvent(ROUTES.council)).toBeUndefined();
+    expect(getRouteEvent(ROUTES.letter)).toBeUndefined();
+    expect(getRouteEvent('/museum/mars/')).toBeUndefined();
+    expect(getRouteEvent('/museum/planet/unknown/')).toBeUndefined();
+  });
+
+  it('offers useful manual help from the current balance and Hall gate', () => {
+    const state = createInitialVisitorState();
+    state.galleries.planet.investment = 45;
+    expect(getManualHelp(ROUTES.council, state).text).toContain('55 of your 100 credits');
+    expect(getManualHelp(ROUTES.future, state).text).toContain('0 of 6 galleries');
+  });
+
+  it('reacts once on completion and gives the Hall unlock priority for the sixth gallery', () => {
+    const start = createInitialVisitorState();
+    const first = createInitialVisitorState();
+    const complete: GalleryProgress = { visited: [...STATIONS], strategy: 'a', investment: 0 };
+    first.galleries.planet = complete;
+    expect(getCompletionEvent(start, first)).toEqual({ type: 'gallery-complete', galleryId: 'planet' });
+    expect(getCompletionEvent(first, start)).toBeUndefined();
+    expect(getCompletionEvent(first, { ...first, galleries: { ...first.galleries } })).toBeUndefined();
+
+    const all = createInitialVisitorState();
+    for (const id of GALLERY_IDS) all.galleries[id] = complete;
+    const five = { ...all, galleries: { ...all.galleries, planet: start.galleries.planet } };
+    expect(getCompletionEvent(five, all)).toEqual({ type: 'all-complete' });
+    expect(getManualHelp(ROUTES.future, all).action?.href).toBe(ROUTES.letter);
+  });
+
+  it('delivers typed events and removes the listener on cleanup', () => {
+    const listener = vi.fn<(event: CuratorEvent) => void>();
+    const unsubscribe = subscribeToCuratorEvents(listener);
+    emitCuratorEvent(exhibit);
+    unsubscribe();
+    emitCuratorEvent(welcome);
+    expect(listener).toHaveBeenCalledExactlyOnceWith(exhibit);
+  });
+});
