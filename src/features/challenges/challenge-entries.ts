@@ -117,7 +117,7 @@ const bugDansLaMatrice: ChallengeEntry = {
   officialName: 'Bug dans la matrice',
   officialNameLang: 'fr',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a1d3ab-7a58-72c4-8e3b-b460b18865f6',
-  feature: 'Anomalies to hide in the museum',
+  feature: 'Anomalies for visitors to find in the museum',
   demonstrates:
     'Small inconsistencies to be woven into the museum, with clues that reward careful ' +
     'observation. No spoilers here.',
