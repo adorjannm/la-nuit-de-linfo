@@ -13,7 +13,7 @@ Read `PRODUCT_SPEC.md` for product behavior. This document fixes proposed engine
 
 ## 2. Scaffold and commands
 
-Integrator performs once on main; everyone else installs from lockfile. Use Node 22 LTS as a proposed pinned team baseline; confirm installed tooling compatibility. Suggested initial commands (non-interactive):
+Integrator performs once on main; everyone else installs from lockfile. Team baseline is Node 24.15+ (`.nvmrc`, `engines`, bootstrap scripts; agreed 2026-12-03). The app is scaffolded into the existing repository root, not a subfolder. Suggested initial commands (non-interactive):
 
 ```bash
 npx create-next-app@latest museum-2046 --typescript --tailwind --eslint --app --src-dir --use-npm --import-alias '@/*' --yes
@@ -33,9 +33,14 @@ const nextConfig: NextConfig = {
   output: 'export',
   images: { unoptimized: true },
   trailingSlash: true,
+  agentRules: false,                     // keep `next dev` from rewriting AGENTS.md
+  experimental: { agentUpgrade: false },
+  // + turbopack rule for @tailwindcss/turbopack (see the file)
 };
 export default nextConfig;
 ```
+
+Next 16.5 does not support `cacheComponents` / `partialPrefetching` with `output: 'export'` (and they disable `dynamicParams`); keep them off.
 
 Export gallery paths using `generateStaticParams()` in the server page, set `dynamicParams = false`, and render the client gallery shell with the gallery ID. Use the `params` type appropriate to the installed Next.js version. Unknown IDs render not-found. Browser-only modules and R3F canvas mount in client components; use `next/dynamic` with `ssr: false` from a client wrapper if necessary. Avoid browser globals in render paths during prerender. Use native `<img>` or locally optimized images with explicit dimensions; do not require a remote image optimizer or build-time remote fonts.
 
@@ -46,9 +51,9 @@ Required scripts (configure during scaffold):
 | `npm ci` | Reproduce install |
 | `npm run dev` | Local development |
 | `npm run lint` | `eslint .` |
-| `npm run typecheck` | `tsc --noEmit` |
+| `npm run typecheck` | `next typegen && tsc --noEmit` (route types must exist first) |
 | `npm run test` | `vitest run` |
-| `npm run build` | `next build`, generates `out/` |
+| `npm run build` | `next build`, generates `out/`, then `scripts/normalize-export-segments.mjs` (fixes a Next 16.5 Windows export bug; no-op on Linux) |
 | `npm run test:e2e` | `playwright test` |
 | `npm run check` | lint, typecheck, unit tests, build in sequence |
 
@@ -108,12 +113,15 @@ src/
     sources.ts
   domain/
     types.ts                      # single source of shared types
-    constants.ts
+    constants.ts                  # stable ID lists (GALLERY_IDS…), budget rules, ROUTES
+    guards.ts                     # runtime validators for untrusted input
+    visitor.ts                    # initial state + persisted-input sanitizer
     decisions.ts                  # pure validation + derivation
     completion.ts
     letter.ts
   state/
     visitor-store.ts              # Zustand; only persistent state owner
+    safe-storage.ts               # never-throwing localStorage wrapper
     hydration.ts
   lib/
     assets.ts
@@ -127,7 +135,7 @@ Feature directories contain their own tests where useful. Avoid separate service
 
 ## 4. Shared data contract
 
-The integrator creates `domain/types.ts` and `constants.ts` first. The following is the proposed exact public contract; changes require coordination. IDs are stable, lowercase kebab-case. Future and present records never share IDs. All string fields are plain text rendered by React, not HTML.
+The integrator creates `domain/types.ts` and `constants.ts` first. The following is the proposed exact public contract; changes require coordination. IDs are stable, lowercase kebab-case. Future and present records never share IDs. All string fields are plain text rendered by React, not HTML. As implemented: `GALLERY_IDS` and the other ID lists live in `constants.ts`, and `types.ts` derives the unions from them (`tour` uses the equivalent `TourMode` alias).
 
 ```ts
 export const GALLERY_IDS = [
@@ -293,6 +301,10 @@ setNavigation(mode: NavigationMode): void
 findAnomaly(id: string): void
 recordEvidence(decision: EvidenceDecision): void
 resetVisit(): void
+// Implemented additions (agreed 2026-12-03):
+setInvestments(allocations: Partial<Record<GalleryId, number>>): boolean // atomic bulk reallocation
+clearAllData(): void // privacy page: clears preferences too and removes the stored record
+// Ephemeral, not persisted: isHydrated, storageAvailable
 ```
 
 Validate actions, including actual membership of IDs, at runtime. Reject invalid or over-budget allocation without changing state; UI emits insufficient-credits event when appropriate. For atomic budget reallocation, optionally add one validated bulk setter. `markVisited` is idempotent and invoked only when station detail is actually opened, not on camera hover. `setStrategy` commits on explicit confirmation. Completion is 3 station visits + non-null strategy. Zero credits are legal; all six completed unlock future. Revisiting or switching strategy does not erase visits. Reset clears visit data, keeps preferences by proposed default; provide a separate clear-all action on privacy page if needed.
@@ -347,4 +359,4 @@ D1 and D7 agree domain/state interface first; D2 and D3 agree shell/theme; D3 an
 
 ## 11. Technical assumptions and open decisions
 
-Proposed defaults: npm/Node 22, static export on Vercel, local-only state, 5-credit increments, zero initial allocations, three tiers plus none, typed data, R3F optional with CSS/list fallback, lightweight scripted AURA, MIT original-code license. Dependencies, exact versions and deployment behavior must be verified by the integrator in the actual repository. No scaffold, tests or deployment have been executed as part of this document. Prioritize a functioning complete accessible museum over sophisticated 3D.
+Proposed defaults: npm/Node 24.15+, static export on Vercel, local-only state, 5-credit increments, zero initial allocations, three tiers plus none, typed data, R3F optional with CSS/list fallback, lightweight scripted AURA, MIT original-code license. Dependencies, exact versions and deployment behavior must be verified by the integrator in the actual repository. No scaffold, tests or deployment have been executed as part of this document. Prioritize a functioning complete accessible museum over sophisticated 3D.
