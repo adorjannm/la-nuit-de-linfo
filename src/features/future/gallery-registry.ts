@@ -4,6 +4,7 @@
  * stand-ins; add each new gallery to `PUBLISHED_GALLERIES` as it lands. Once all six are
  * listed, delete `demo-galleries.ts`.
  */
+import { essentialsGallery } from '@/content/galleries/essentials';
 import { planetGallery } from '@/content/galleries/planet';
 import { GALLERY_IDS } from '@/domain/constants';
 import type { Gallery, GalleryId, InvestmentTier, StrategyId } from '@/domain/types';
@@ -11,6 +12,7 @@ import { DEMO_GALLERIES } from './demo-galleries';
 
 const PUBLISHED_GALLERIES: Partial<Record<GalleryId, Gallery>> = {
   planet: planetGallery,
+  essentials: essentialsGallery,
 };
 
 export const HALL_GALLERIES: Record<GalleryId, Gallery> = {
