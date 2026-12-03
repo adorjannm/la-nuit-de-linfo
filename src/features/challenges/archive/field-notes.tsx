@@ -147,7 +147,8 @@ export function FieldNotes() {
   return (
     <div className="mt-8 flex flex-col gap-8">
       <StorageNotice />
-      <p className="font-serif text-2xl">
+      {/* Lining figures: the serif's old-style 1 reads like a small capital I. */}
+      <p className="font-serif text-2xl lining-nums">
         {restored} of {total} fragments restored
       </p>
       <ol className="flex flex-col gap-6">
