@@ -8,6 +8,7 @@ import {
   ARCHIVE_INTAKE_HREF,
   formatPercent,
   formatRecordedAt,
+  formatUtcTime,
   getIntakeRecord,
 } from './intake-record';
 
@@ -91,11 +92,13 @@ describe('record location and formatting', () => {
     expect(ARCHIVE_INTAKE_HREF).toBe(`${galleryRoute('planet')}#archive-intake`);
   });
 
-  it('writes figures and timestamps as the inspector does', () => {
+  it('writes figures and timestamps the same way in the record and the audit trail', () => {
     expect(formatPercent(60)).toBe('60.0%');
     expect(formatPercent(71.4)).toBe('71.4%');
+    expect(formatUtcTime('2026-12-03T21:00:00.000Z')).toBe('2026-12-03 21:00:00');
     expect(formatRecordedAt('2026-12-03T21:00:00.000Z')).toBe('2026-12-03 21:00:00 UTC');
-    // Any stored date the guard accepts is shown in UTC.
+    // Any stored date the guard accepts is shown in UTC, in both places.
+    expect(formatUtcTime('2026-12-03T22:30:15+01:00')).toBe('2026-12-03 21:30:15');
     expect(formatRecordedAt('2026-12-03T22:30:15+01:00')).toBe('2026-12-03 21:30:15 UTC');
   });
 });

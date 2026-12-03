@@ -13,13 +13,14 @@ import {
   type Analysis,
   type DecisionChoice,
 } from './calculation';
-import { ARCHIVE_INTAKE_HREF } from './intake-record';
+import { ARCHIVE_INTAKE_HREF, formatPercent, formatUtcTime } from './intake-record';
 
 const ANALYSIS = analyse(DATASET_V1) as Analysis;
 const DUPLICATE_OF = new Map(ANALYSIS.findings.map((f) => [f.duplicateId, f.originalId]));
 const rowNumber = (id: string) => DATASET_V1.findIndex((r) => r.id === id) + 1;
 
-const pct = (value: number) => `${value.toFixed(1)}%`;
+// Shared with the Planet's archive intake record, so both write figures the same way.
+const pct = formatPercent;
 const pp = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)} pp`;
 
 const STATUS_TEXT = {
@@ -310,9 +311,7 @@ export function EvidenceInspector() {
                 {decisions.map((d) => (
                   <tr key={d.id} className="border-b border-charcoal/10 align-top">
                     <td className="py-2 pr-4 tabular-nums">
-                      <time dateTime={d.recordedAt}>
-                        {d.recordedAt.slice(0, 19).replace('T', ' ')}
-                      </time>
+                      <time dateTime={d.recordedAt}>{formatUtcTime(d.recordedAt)}</time>
                     </td>
                     <td className="py-2 pr-4">{d.decision === 'accepted' ? 'Accepted' : 'Rejected'}</td>
                     <td className="py-2 pr-4 text-right tabular-nums">{pct(d.originalPercent)}</td>

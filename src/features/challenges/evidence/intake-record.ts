@@ -80,9 +80,15 @@ export function formatPercent(value: number): string {
 }
 
 /**
- * Audit timestamp in UTC to the second, matching the inspector's audit trail
- * (e.g. "2026-12-03 21:00:00 UTC"). Stored values are validated as parseable dates.
+ * Audit timestamp in UTC to the second (e.g. "2026-12-03 21:00:00"), as the inspector's
+ * audit trail lists it under "Recorded (UTC)". Stored values are validated as parseable
+ * dates; any offset is converted to UTC.
  */
+export function formatUtcTime(recordedAt: string): string {
+  return new Date(recordedAt).toISOString().slice(0, 19).replace('T', ' ');
+}
+
+/** The same timestamp with its zone, for places without a "(UTC)" heading. */
 export function formatRecordedAt(recordedAt: string): string {
-  return `${new Date(recordedAt).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
+  return `${formatUtcTime(recordedAt)} UTC`;
 }
