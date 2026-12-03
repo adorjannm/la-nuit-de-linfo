@@ -6,6 +6,7 @@ import { ButtonLink } from '@/components/ui/button';
 import { canEnterFuture, getCompletedCount } from '@/domain/completion';
 import { BUDGET_TOTAL, GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
 import { getRemaining, getSpent } from '@/domain/decisions';
+import { ArchiveClock } from '@/features/challenges/archive/spots';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
 import { GALLERY_DIRECTORY, getGalleryName } from './gallery-directory';
@@ -30,6 +31,8 @@ export function AtriumOverview() {
         <h2 id="progress-heading" className="text-xl">
           Your visit
         </h2>
+        {/* Bug dans la matrice fault (features/challenges/archive). */}
+        <ArchiveClock />
         {hydrated ? (
           <>
             <p className="mt-2 text-lg">

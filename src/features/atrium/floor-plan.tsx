@@ -5,6 +5,7 @@ import { Lock, LockOpen } from 'lucide-react';
 import { canEnterFuture } from '@/domain/completion';
 import { galleryRoute, ROUTES } from '@/domain/constants';
 import type { GalleryId } from '@/domain/types';
+import { YouWereHere } from '@/features/challenges/archive/spots';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
 import { GALLERY_DIRECTORY } from './gallery-directory';
@@ -265,6 +266,8 @@ export function FloorPlan() {
                   <Lock aria-hidden="true" className="size-[1.1em] shrink-0" />
                   <span className="sr-only @md:not-sr-only">Locked</span>
                 </span>
+                {/* Bug dans la matrice fault (features/challenges/archive); gone once the Hall opens. */}
+                <YouWereHere />
               </div>
             )}
           </li>

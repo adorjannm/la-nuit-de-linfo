@@ -60,6 +60,22 @@ describe('AURA prompting', () => {
     expect(getManualHelp(ROUTES.future, state).text).toContain('0 of 6 galleries');
   });
 
+  it('answers each archive find in Discreet with its own line and the field notes', () => {
+    const find = { type: 'anomaly-found', anomalyId: 'atrium-floor-plan' } as const;
+    const prompt = getAutomaticPrompt(find, 'discreet', undefined, 0);
+    expect(prompt?.message.title).toBe('Someone was here before you');
+    expect(prompt?.message.action).toEqual({ label: 'Open your field notes', href: ROUTES.archive });
+    const next = getAutomaticPrompt(
+      { type: 'anomaly-found', anomalyId: 'council-ledger' }, 'discreet', prompt, PROMPT_INTERVAL_MS,
+    );
+    expect(next?.message.title).toBe('A signature from next year');
+    expect(getAutomaticPrompt(find, 'silent', undefined, 0)).toBeUndefined();
+
+    const unknown = getCuratorMessage({ type: 'anomaly-found', anomalyId: 'anomaly-1' });
+    expect(unknown.title).toBe('An archive anomaly');
+    expect(unknown.text).not.toMatch(/evidence/);
+  });
+
   it('reacts once on completion and gives the Hall unlock priority for the sixth gallery', () => {
     const start = createInitialVisitorState();
     const first = createInitialVisitorState();

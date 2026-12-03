@@ -7,6 +7,7 @@ const LINKS = [
   { href: ROUTES.credits, label: 'Credits' },
   { href: ROUTES.privacy, label: 'Privacy' },
   { href: ROUTES.challenges, label: 'Challenges' },
+  { href: ROUTES.archive, label: 'Field notes' },
 ] as const;
 
 export function SiteFooter() {
