@@ -1,0 +1,144 @@
+'use client';
+
+/**
+ * Letter from 2046 (`/future/letter`). Same gate as the Hall: neutral loading until hydrated,
+ * sealed unless all six galleries are complete. The letter is rebuilt from stored inputs on
+ * every render; printing uses the browser's own print / "Save as PDF" dialog.
+ */
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { canEnterFuture } from '@/domain/completion';
+import { ROUTES } from '@/domain/constants';
+import { getAllOutcomes } from '@/domain/decisions';
+import { buildLetter } from '@/domain/letter';
+import { useIsHydrated } from '@/state/hydration';
+import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
+import { HALL_GALLERIES } from './gallery-registry';
+import { DemoContentNotice, HallLoading } from './hall-of-tomorrow';
+import { HallLocked } from './hall-locked';
+
+function ResetVisit() {
+  const [confirming, setConfirming] = useState(false);
+  const resetVisit = useVisitorStore((s) => s.resetVisit);
+  const router = useRouter();
+
+  if (!confirming) {
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        className="underline underline-offset-4"
+      >
+        Start a new visit
+      </button>
+    );
+  }
+
+  return (
+    <div
+      role="group"
+      aria-labelledby="reset-warning"
+      className="w-full max-w-md rounded border border-charcoal/20 bg-white/70 p-4 text-center"
+    >
+      <p id="reset-warning">
+        This clears your choices, credits and progress on this device. Your display preferences
+        are kept. This cannot be undone.
+      </p>
+      <div className="mt-3 flex justify-center gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            resetVisit();
+            router.push(ROUTES.entrance);
+          }}
+          className="rounded-full bg-charcoal px-4 py-2 text-sm font-medium text-ivory"
+        >
+          Yes, clear my visit
+        </button>
+        <button
+          type="button"
+          autoFocus
+          onClick={() => setConfirming(false)}
+          className="rounded-full border border-charcoal px-4 py-2 text-sm font-medium"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function LetterFrom2046() {
+  const hydrated = useIsHydrated();
+  const galleries = useVisitorStore(selectGalleries);
+  const letter = useMemo(
+    () => buildLetter(getAllOutcomes({ galleries }, HALL_GALLERIES)),
+    [galleries],
+  );
+
+  if (!hydrated) return <HallLoading />;
+  if (!canEnterFuture({ galleries })) {
+    return <HallLocked galleries={galleries} title="Your letter from 2046 is sealed" />;
+  }
+
+  return (
+    <div>
+      <div className="print:hidden">
+        <DemoContentNotice />
+      </div>
+
+      <article
+        aria-labelledby="letter-title"
+        className="mx-auto max-w-2xl border border-brass/50 bg-[#fffdf8] px-8 py-12 shadow-md sm:px-14 print:max-w-none print:border-0 print:bg-white print:px-0 print:py-0 print:shadow-none"
+      >
+        <header className="border-b border-brass/40 pb-6 text-center">
+          <p className="text-xs uppercase tracking-[0.35em] text-brass">Archive of 2046</p>
+          <h1 id="letter-title" className="mt-2 font-serif text-4xl">
+            A letter from 2046
+          </h1>
+        </header>
+
+        <div className="mt-8 space-y-5 font-serif text-lg leading-relaxed">
+          <p>{letter.salutation}</p>
+          {letter.paragraphs.map((paragraph, index) => (
+            <p
+              key={index}
+              className={
+                index === letter.paragraphs.length - 1 ? 'text-base italic text-charcoal/70' : ''
+              }
+            >
+              {paragraph}
+            </p>
+          ))}
+          <p className="pt-4 text-right">{letter.closing}</p>
+        </div>
+      </article>
+
+      <nav
+        aria-label="Letter"
+        className="mt-10 flex flex-col items-center gap-4 print:hidden"
+      >
+        <div className="flex flex-col items-center gap-4 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="rounded-full bg-forest px-6 py-3 font-medium text-ivory hover:bg-charcoal"
+          >
+            Print or save as PDF
+          </button>
+          <Link
+            href={ROUTES.council}
+            className="rounded-full border border-forest px-6 py-3 font-medium text-forest hover:bg-forest hover:text-ivory"
+          >
+            Try another future in the Council
+          </Link>
+          <Link href={ROUTES.future} className="underline underline-offset-4">
+            Back to the Hall
+          </Link>
+        </div>
+        <ResetVisit />
+      </nav>
+    </div>
+  );
+}
