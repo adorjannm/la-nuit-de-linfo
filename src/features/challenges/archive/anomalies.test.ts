@@ -31,14 +31,31 @@ describe('archive anomalies', () => {
     }
   });
 
-  it('keeps clues free of answers and gives AURA a distinct line for each fault', () => {
+  it('keeps clues, hints and questions free of answers and gives AURA a distinct line for each fault', () => {
     for (const anomaly of ARCHIVE_ANOMALIES) {
-      for (const answer of anomaly.answers) {
-        expect(matchesAnswer(anomaly.clue, [answer])).toBe(false);
+      for (const text of [anomaly.clue, anomaly.hint, anomaly.question]) {
+        expect(matchesAnswer(text, anomaly.answers)).toBe(false);
       }
     }
     expect(new Set(ARCHIVE_ANOMALIES.map((anomaly) => anomaly.aura.title)).size).toBe(4);
     expect(new Set(ARCHIVE_ANOMALIES.map((anomaly) => anomaly.aura.text)).size).toBe(4);
+  });
+
+  it('accepts natural English and French phrasings but not near misses', () => {
+    const accepts = (id: string, input: string) => matchesAnswer(input, getAnomaly(id)?.answers ?? []);
+    expect(accepts('planet-archive-number', 'Eighteen hundred and forty-six')).toBe(true);
+    expect(accepts('atrium-clock', 'It is counting down')).toBe(true);
+    expect(accepts('atrium-clock', 'Elle compte à rebours')).toBe(true);
+    expect(accepts('atrium-clock', 'Elle tourne en arrière')).toBe(true);
+    expect(accepts('council-ledger', 'Two thousand and forty-seven')).toBe(true);
+    expect(accepts('atrium-floor-plan', 'I was here, in the Hall')).toBe(true);
+    expect(accepts('atrium-floor-plan', 'Vous étiez ici')).toBe(true);
+
+    expect(accepts('planet-archive-number', '2046')).toBe(false);
+    expect(accepts('atrium-clock', 'It runs fast')).toBe(false);
+    expect(accepts('atrium-clock', 'It is slow')).toBe(false);
+    expect(accepts('council-ledger', '2046')).toBe(false);
+    expect(accepts('atrium-floor-plan', 'You are here')).toBe(false);
   });
 
   it('points every card to a page that exists without completing the visit', () => {

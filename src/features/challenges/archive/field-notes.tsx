@@ -7,7 +7,7 @@
  * and "Start a new visit" clears the notes so the hunt can be replayed.
  */
 import Link from 'next/link';
-import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { StorageNotice } from '@/components/ui/storage-notice';
 import { useIsHydrated } from '@/state/hydration';
@@ -23,6 +23,9 @@ import { ANSWER_MAX_LENGTH, matchesAnswer } from './answers';
 import { logAnomaly } from './log';
 
 const textLink = 'text-charcoal underline decoration-line underline-offset-4 hover:decoration-charcoal';
+
+/** Pause between emptying the live region and filling it, long enough for screen readers. */
+const ANNOUNCE_DELAY_MS = 100;
 
 interface FieldNoteCardProps {
   anomaly: ArchiveAnomaly;
@@ -132,6 +135,14 @@ export function FieldNotes() {
   const hydrated = useIsHydrated();
   const found = useVisitorStore((s) => s.foundAnomalies);
   const [announcement, setAnnouncement] = useState('');
+  const announceTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(announceTimer.current), []);
+  // Empty the live region first, so a repeated message (the same wrong answer twice) is heard again.
+  const announce = useCallback((message: string) => {
+    setAnnouncement('');
+    window.clearTimeout(announceTimer.current);
+    announceTimer.current = window.setTimeout(() => setAnnouncement(message), ANNOUNCE_DELAY_MS);
+  }, []);
 
   if (!hydrated) {
     return (
@@ -158,7 +169,7 @@ export function FieldNotes() {
               anomaly={anomaly}
               number={index + 1}
               solved={found.includes(anomaly.id)}
-              onAnnounce={setAnnouncement}
+              onAnnounce={announce}
             />
           </li>
         ))}

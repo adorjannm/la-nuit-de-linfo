@@ -50,13 +50,19 @@ test('a plaque catalogued in 1846 is logged from its exhibit and kept in the fie
 
   // Other plaques carry ordinary 2046 numbers, as plain text.
   await page.getByRole('button', { name: /Past ·/ }).click();
-  await expect(exhibit.getByText('Archive no. 2046.PL.01')).toBeVisible();
+  const ordinary = exhibit.getByText('Archive no. 2046.PL.01');
+  await expect(ordinary).toBeVisible();
   await expect(exhibit.getByRole('button', { name: /PL\.01/ })).toHaveCount(0);
+  const ordinaryHeight = (await ordinary.boundingBox())?.height;
   await exhibit.getByRole('button', { name: 'Close' }).click();
   await expect(exhibit).toBeHidden();
 
   await page.getByRole('button', { name: /Present ·/ }).click();
   const spot = exhibit.getByRole('button', { name: '1846.PL.02' });
+  // Nothing gives the spot away: same line height as an ordinary plaque, same text cursor.
+  await expect(spot).toBeVisible();
+  expect((await exhibit.getByText('Archive no. 1846.PL.02').boundingBox())?.height).toBe(ordinaryHeight);
+  await expect(spot).toHaveCSS('cursor', 'text');
   await spot.focus();
   await page.keyboard.press('Enter');
   await expect(exhibit.getByRole('status')).toHaveText(logged);
@@ -106,9 +112,13 @@ test('the floor plan remembers the visitor inside the locked Hall until the Hall
   const plan = page.getByRole('navigation', { name: 'Floor plan' });
   const marker = plan.getByRole('button', { name: 'You were here' });
   await expect(plan.getByRole('link', { name: /Hall of Tomorrow/ })).toHaveCount(0);
+  // The plan's text cannot be selected, so its cursor is the arrow, like the labels around it.
+  await expect(marker).toHaveCSS('cursor', 'default');
   await marker.click();
   await expect(marker).toHaveText('You were here ✦');
-  await expect(plan.getByRole('status')).toHaveText(logged);
+  // No room for a sentence in the Hall: the status line is for screen readers and holds no link.
+  await expect(plan.getByRole('status')).toHaveText('Logged in your field notes.');
+  await expect(plan.getByRole('link', { name: 'Open field notes' })).toHaveCount(0);
 
   await seed(page, { allComplete: true });
   await openAtrium(page);
