@@ -12,7 +12,7 @@ The hub renders a typed list of five entries (`src/features/challenges/challenge
 
 **Non-Goals:**
 - Fetching the outbound links (GitHub, nuitdelinfo.com) in tests. CI stays offline.
-- Updating the Bug dans la matrice and Ctrl+Alt+Lab entries to ready: #49 and #50 own them.
+- Changing what the Bug dans la matrice or Ctrl+Alt+Lab entries say when ready. #49 and #50 own that text. This change only converts #50's link to `demos`.
 
 ## Decisions
 
@@ -23,6 +23,6 @@ The hub renders a typed list of five entries (`src/features/challenges/challenge
 
 ## Risks / Trade-offs
 
-- **Conflicts with open PRs:** #49 and #50 set `demo: {…}` in their own entries. → Whichever lands later turns that line into `demos: [{…}]`, and typecheck fails until it does. Both sessions were told.
+- **Conflicts with an open PR:** #49 sets `demo: {…}` in its entry. → Whichever of #49 and this change lands later turns that line into `demos: [{…}]`, and typecheck fails until it does. That session was told. #50 landed first, and this change converted its line.
 - **Two buttons wrap at narrow widths:** at 1024 px the Data Detective buttons need 546 px and the column has 538 px. → They wrap onto two rows, which still reads in visiting order. At 375 px they stack with no overflow.
 - **Quoted figures can go stale:** the GreenSkill text quotes measured figures. → They come from `docs/challenges/greenskill.md`, and whoever changes that doc updates the entry too.

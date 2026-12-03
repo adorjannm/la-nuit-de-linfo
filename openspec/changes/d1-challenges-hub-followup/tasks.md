@@ -5,7 +5,8 @@
 - [x] 1.1 Replace `demo` with an ordered `demos` list and add `officialNameLang` to the entry type; verify `npm run typecheck` passes.
 - [x] 1.2 Mark GreenSkill ready with `docs/challenges/greenskill.md`, quoting only figures from that doc; verify the unit test that the linked file exists passes.
 - [x] 1.3 Give Data Detective the figure in The Planet, then the inspector; verify the e2e opens both demos and finds `#archive-intake` on The Planet.
-- [x] 1.4 Correct the copy (AURA, Bug dans la matrice, Ctrl+Alt+Lab, page intro, README) so it states only what is on main; verify by reading `/challenges/` in the static export.
+- [x] 1.4 Correct the copy (AURA, Bug dans la matrice, page intro, README) so it states only what is on main; verify by reading `/challenges/` in the static export.
+- [x] 1.5 Keep the Ctrl+Alt+Lab entry that #50 set to ready, with its GAIA-46 link written as `demos`; verify `npm run typecheck` and the hub's unit tests pass after merging main.
 
 ## 2. Rendering and tests
 
@@ -19,4 +20,4 @@
 ## Workflow follow-up
 
 - After the merge, archive this change with `openspec-archive-change`, so `openspec/specs/challenges-hub/` holds the hub's current requirements.
-- Whichever of #49 and #50 lands after this change turns its `demo` line into `demos`.
+- If #49 lands after this change, its `demo` line becomes `demos`.
