@@ -79,7 +79,7 @@ export function ChallengeCard({ entry, number }: { entry: ChallengeEntry; number
           </div>
           <div>
             <dt className="text-sm uppercase tracking-widest text-ink-muted">What it shows</dt>
-            <dd className="prose-serif mt-1 max-w-[65ch]">{entry.demonstrates}</dd>
+            <dd className="mt-1 max-w-[65ch] leading-relaxed">{entry.demonstrates}</dd>
           </div>
         </dl>
         {/* The demo, when there is one, gets its own row above the outbound links. */}

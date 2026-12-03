@@ -24,7 +24,7 @@ export default function ChallengesPage() {
           La Nuit de l’Info 2026 · Jury entry points
         </p>
         <h1 className="mt-2 text-4xl sm:text-5xl">Partner challenges</h1>
-        <p className="prose-serif mt-4 max-w-[60ch] text-lg text-ink-muted">
+        <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-ink-muted">
           Team Mekk &amp; Co. registered MUSEUM 2046 for five partner challenges. Each entry names
           our feature, shows where to try it and links our notes for the jury and the official
           brief.
