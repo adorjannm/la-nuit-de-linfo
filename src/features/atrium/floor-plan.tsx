@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { Circle, CircleCheck, CircleDot, Lock, LockOpen } from 'lucide-react';
+import { Lock, LockOpen } from 'lucide-react';
 import { canEnterFuture } from '@/domain/completion';
 import { galleryRoute, ROUTES } from '@/domain/constants';
 import type { GalleryId } from '@/domain/types';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
 import { GALLERY_DIRECTORY } from './gallery-directory';
-import { GALLERY_STATUS_LABEL, getGalleryStatus, type GalleryStatus } from './progress';
+import { GALLERY_STATUS_LABEL, getGalleryStatus } from './progress';
+import { STATUS_ICON } from './status-icon';
 
 /*
  * Nine-square plan (viewBox 1000 × 900): the atrium rotunda in the centre, the Hall of
@@ -66,12 +67,6 @@ function position(rect: Rect) {
   };
 }
 
-const STATUS_ICON: Record<GalleryStatus, typeof Circle> = {
-  'not-started': Circle,
-  'in-progress': CircleDot,
-  complete: CircleCheck,
-};
-
 const roomLabel =
   'absolute flex flex-col items-center justify-center gap-1 p-2 text-center text-charcoal';
 const roomName = 'font-serif text-[clamp(0.8rem,3.4cqi,1.6rem)] leading-tight';
@@ -115,7 +110,10 @@ export function FloorPlan() {
           strokeWidth="2"
         />
 
-        {/* Gallery floors, tinted with each gallery's accent */}
+        {/*
+          Gallery floors: a 15% accent tint (keeps ink-muted labels >= 5:1) and an inlaid border
+          in full colour that thickens once the gallery is complete.
+        */}
         {GALLERY_DIRECTORY.map(({ id, accent }) => {
           const r = ROOMS[id];
           const done = hydrated && getGalleryStatus(galleries[id]) === 'complete';
@@ -128,9 +126,17 @@ export function FloorPlan() {
                 width={r.w}
                 height={r.h}
                 fill={accent}
-                fillOpacity={done ? 0.22 : 0.08}
+                fillOpacity={0.15}
               />
-              <rect x={r.x} y={r.y} width={r.w} height="8" fill={accent} />
+              <rect
+                x={r.x + 14}
+                y={r.y + 14}
+                width={r.w - 28}
+                height={r.h - 28}
+                fill="none"
+                stroke={accent}
+                strokeWidth={done ? 7 : 2}
+              />
             </g>
           );
         })}

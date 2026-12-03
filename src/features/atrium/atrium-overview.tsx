@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Circle, CircleCheck, CircleDot, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button';
 import { canEnterFuture, getCompletedCount } from '@/domain/completion';
 import { BUDGET_TOTAL, GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
@@ -9,18 +9,8 @@ import { getRemaining, getSpent } from '@/domain/decisions';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
 import { GALLERY_DIRECTORY, getGalleryName } from './gallery-directory';
-import {
-  GALLERY_STATUS_LABEL,
-  getGalleryStatus,
-  getNextTourGallery,
-  type GalleryStatus,
-} from './progress';
-
-const STATUS_ICON: Record<GalleryStatus, typeof Circle> = {
-  'not-started': Circle,
-  'in-progress': CircleDot,
-  complete: CircleCheck,
-};
+import { GALLERY_STATUS_LABEL, getGalleryStatus, getNextTourGallery } from './progress';
+import { STATUS_ICON } from './status-icon';
 
 /** Progress, credits, tour suggestion, Hall gate and the always-available gallery list. */
 export function AtriumOverview() {
@@ -37,28 +27,15 @@ export function AtriumOverview() {
   return (
     <div className="flex flex-col gap-8">
       <section aria-labelledby="progress-heading" aria-busy={!hydrated}>
-        <h2 id="progress-heading" className="text-2xl">
+        <h2 id="progress-heading" className="text-xl">
           Your visit
         </h2>
         {hydrated ? (
           <>
-            <p className="mt-3 text-lg">
+            <p className="mt-2 text-lg">
               {completed} of {total} galleries complete
             </p>
-            <ol aria-hidden="true" className="mt-3 grid grid-cols-6 gap-1.5">
-              {GALLERY_DIRECTORY.map(({ id, accent }) => (
-                <li
-                  key={id}
-                  className="h-2 rounded-[1px] border border-line"
-                  style={
-                    getGalleryStatus(galleries[id]) === 'complete'
-                      ? { background: accent, borderColor: accent }
-                      : undefined
-                  }
-                />
-              ))}
-            </ol>
-            <p className="mt-4 text-ink-muted">
+            <p className="mt-2 text-ink-muted">
               {spent} of {BUDGET_TOTAL} credits allocated, {remaining} remaining.{' '}
               <Link
                 href={ROUTES.council}
