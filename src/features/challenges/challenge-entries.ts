@@ -1,0 +1,164 @@
+/**
+ * Jury entry points for the five partner challenges (D1), rendered by `/challenges/`.
+ *
+ * Team Mekk & Co. is registered for all five challenges (confirmed on issue #10; registration is
+ * closed). The page says where each deliverable is. It never claims compliance or submission.
+ *
+ * Each workstream updates only its own entry below, once its deliverable is on `main`:
+ * - `demo` is a page of this site (a `page.tsx` under `src/app/`), never a planned one;
+ * - `evidenceUrl` is `mainBlobUrl(path)` for a file that exists on `main`;
+ * - `status` becomes 'ready' only when the entry links a demo or a write-up.
+ * `challenge-entries.test.ts` checks these rules, so the page never shows a dead link.
+ */
+import { ROUTES } from '@/domain/constants';
+
+/** Stable challenge IDs, in display order. */
+export const CHALLENGE_IDS = [
+  'mascot',
+  'ctrl-alt-lab',
+  'bug-dans-la-matrice',
+  'greenskill',
+  'data-detective',
+] as const;
+
+export type ChallengeId = (typeof CHALLENGE_IDS)[number];
+
+/** 'ready': linked deliverables are on `main`. 'in-progress': not merged yet, so nothing is linked. */
+export type ChallengeStatus = 'ready' | 'in-progress';
+
+export const CHALLENGE_STATUS_LABEL: Record<ChallengeStatus, string> = {
+  ready: 'Ready to review',
+  'in-progress': 'In progress',
+};
+
+export interface ChallengeDemo {
+  /** Route of this site, e.g. `ROUTES.dataDetective`. */
+  href: string;
+  /** Visible link text. Names the feature so the link makes sense on its own. */
+  label: string;
+}
+
+export interface ChallengeEntry {
+  id: ChallengeId;
+  /** Official title in the French challenge catalogue (rendered with `lang="fr"`). */
+  officialName: string;
+  /** The partner's brief on nuitdelinfo.com. */
+  briefUrl: string;
+  /** Our deliverable, in a few words. */
+  feature: string;
+  /** What the jury can see or try, in plain English. No spoilers and no compliance claims. */
+  demonstrates: string;
+  /** Where to try it on this site, or null if it is not a page or not merged yet. */
+  demo: ChallengeDemo | null;
+  /** Jury write-up on GitHub `main`, or null until it is merged. */
+  evidenceUrl: string | null;
+  status: ChallengeStatus;
+  /** Short status detail shown under the label, e.g. what is not linked yet and why. */
+  statusNote?: string;
+}
+
+/** Repository that hosts the jury write-ups. */
+export const REPOSITORY_URL = 'https://github.com/adorjannm/la-nuit-de-linfo';
+
+/**
+ * GitHub URL of a repository file on `main`, optionally with a heading anchor.
+ * @example mainBlobUrl('docs/challenges/mascot.md')
+ * @example mainBlobUrl('README.md#jury-entry-points')
+ */
+export function mainBlobUrl(pathWithAnchor: string): string {
+  return `${REPOSITORY_URL}/blob/main/${pathWithAnchor}`;
+}
+
+// Faire revenir une mascotte d'antan: AURA (D4, #6).
+const mascot: ChallengeEntry = {
+  id: 'mascot',
+  officialName: 'Faire revenir une mascotte d’antan',
+  briefUrl: 'https://www.nuitdelinfo.com/defis/01a21535-bf5f-7f01-a633-6e0c4f96e38a',
+  feature: 'AURA, the holographic curator on every page',
+  demonstrates:
+    'AURA welcomes you, suggests the next gallery when you complete one and explains how to free ' +
+    'credits when the Council refuses an allocation. You decide how often AURA speaks: Silent, ' +
+    'Discreet or Guided. Guided also introduces each gallery. This browser remembers your ' +
+    'choice. AURA works with the keyboard, uses no sound and respects reduced motion.',
+  demo: { href: ROUTES.entrance, label: 'Meet AURA at the entrance' },
+  evidenceUrl: mainBlobUrl('docs/challenges/mascot.md'),
+  status: 'ready',
+};
+
+// Ctrl+Alt+Lab: GAIA-46 (D5, #7; brief alignment #48). The Planet gallery shows a card that leads
+// to the sensor page; the jury notes map the brief's scoring grid to the evidence.
+const ctrlAltLab: ChallengeEntry = {
+  id: 'ctrl-alt-lab',
+  officialName: 'Ctrl+Alt+Lab',
+  briefUrl: 'https://www.nuitdelinfo.com/defis/01a21de8-b424-7777-ba0f-f255a4769b1a',
+  feature: 'GAIA-46, a simulated street sensor',
+  demonstrates:
+    'A fictional sensor from 2046, reached from The Planet gallery, that tracks heat, humidity ' +
+    'and fine particles in a city square. Its clearly simulated readings follow a compressed ' +
+    'summer day on live charts: a temperature cycle, humidity that falls as the air warms and ' +
+    'rush-hour peaks of fine particles. A test button pushes the temperature over an ' +
+    'illustrative threshold at once, and the page raises an alert.',
+  demo: { href: ROUTES.gaia46, label: 'Open the GAIA-46 sensor' },
+  evidenceUrl: mainBlobUrl('docs/challenges/ctrl-alt-lab.md'),
+  status: 'ready',
+};
+
+// Bug dans la matrice: anomalies hidden in the museum (D6, #41). No spoilers on this page: the
+// write-up is for the jury to read after judging. Once merged: demo ROUTES.archive ("The
+// traveler's field notes") and the write-up at mainBlobUrl('README.md#bug-dans-la-matrice').
+const bugDansLaMatrice: ChallengeEntry = {
+  id: 'bug-dans-la-matrice',
+  officialName: 'Bug dans la matrice',
+  briefUrl: 'https://www.nuitdelinfo.com/defis/01a1d3ab-7a58-72c4-8e3b-b460b18865f6',
+  feature: 'Anomalies hidden in the museum',
+  demonstrates:
+    'Small inconsistencies are woven into the museum itself, with clues that reward careful ' +
+    'observation. No spoilers here: explore the museum to find them.',
+  demo: null,
+  evidenceUrl: null,
+  status: 'in-progress',
+  statusNote: 'Our write-up for the jury, a section of the README, is linked here once it is merged.',
+};
+
+// GreenSkill: a Claude skill, not part of the website (D1, #22). Once merged: the write-up at
+// docs/challenges/greenskill.md.
+const greenskill: ChallengeEntry = {
+  id: 'greenskill',
+  officialName: 'GreenSkill',
+  briefUrl: 'https://www.nuitdelinfo.com/defis/01a21f23-42c9-7c60-89c8-11ec0c8b6ee4',
+  feature: 'greenskill-analyser, a Claude skill',
+  demonstrates:
+    'A reusable Claude skill that detects and fixes code that wastes memory, CPU or I/O in the ' +
+    'museum’s own code, with before-and-after measurements. It runs in Claude Code, outside the ' +
+    'museum website.',
+  demo: null,
+  evidenceUrl: null,
+  status: 'in-progress',
+  statusNote: 'The skill and its jury notes are linked here once they are merged.',
+};
+
+// Data Detective: the Scientific Evidence Inspector (D5, #18). The figure it checks in the Planet
+// gallery is #35.
+const dataDetective: ChallengeEntry = {
+  id: 'data-detective',
+  officialName: 'Data Detective',
+  briefUrl: 'https://www.nuitdelinfo.com/defis/01a22d88-5efb-7525-a26f-c1dae37cd544',
+  feature: 'The Scientific Evidence Inspector',
+  demonstrates:
+    'Check a figure before it enters the museum. The inspector shows how a city’s ' +
+    'renewable-electricity share was calculated, flags a duplicated row, previews the corrected ' +
+    'result next to the reported one and records your decision to accept or reject it, with your ' +
+    'reasoning and a timestamp. The dataset is synthetic.',
+  demo: { href: ROUTES.dataDetective, label: 'Open the Data Detective inspector' },
+  evidenceUrl: mainBlobUrl('docs/challenges/data-detective.md'),
+  status: 'ready',
+};
+
+/** Every partner challenge, in `CHALLENGE_IDS` order. */
+export const CHALLENGE_ENTRIES: readonly ChallengeEntry[] = [
+  mascot,
+  ctrlAltLab,
+  bugDansLaMatrice,
+  greenskill,
+  dataDetective,
+];

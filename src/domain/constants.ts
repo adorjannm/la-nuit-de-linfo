@@ -63,7 +63,9 @@ export const ROUTES = {
   sources: '/sources/',
   credits: '/credits/',
   privacy: '/privacy/',
+  gaia46: '/challenges/gaia-46/',
   challenges: '/challenges/',
+  dataDetective: '/challenges/data-detective/',
 } as const;
 
 export function galleryRoute(galleryId: (typeof GALLERY_IDS)[number]): string {

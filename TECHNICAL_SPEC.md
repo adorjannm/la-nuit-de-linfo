@@ -69,8 +69,8 @@ README.md                         # setup, deployment, jury entry points
 LICENSE                           # team-approved original-code license
 ASSET_CREDITS.md                  # generated or maintained from asset manifest
 .claude/
-  skills/greenskill/SKILL.md       # challenge deliverable, not yet implemented
-  skills/greenskill/references/
+  skills/greenskill-analyser/SKILL.md   # GreenSkill deliverable, invoked as /greenskill-analyser
+  skills/greenskill-analyser/{references,scripts}/
 docs/challenges/
   mascot.md
   ctrl-alt-lab.md
@@ -329,7 +329,7 @@ Design tokens in `globals.css`: shared ivory #F5F2EA, stone #D8CBB7, brass #AB92
 
 **Corrupted archive** (`features/challenges/archive`): conditional on registration and time. Three fictional anomalies with stable IDs, discover/solve flow and clues; no altered real-world scientific data. `docs/challenges/corrupted-archive.md` describes each solution and route. Anomalies never gate core progress.
 
-**GreenSkill** (`.claude/skills/greenskill`): separate deliverable, portable SKILL.md with valid name/description metadata, focused workflow, evidence-based before/after optimization, test guardrails, references only when needed. Run it on actual code; record measured environment, command, metric and result; don't claim energy savings from unmeasured proxy. Do not invent benchmark numbers. It must not be required for app runtime.
+**GreenSkill** (`.claude/skills/greenskill-analyser`, so the command is `/greenskill-analyser`; its description lists French and English trigger phrases): separate deliverable, portable SKILL.md with valid name/description metadata, focused workflow, evidence-based before/after optimization, test guardrails, references only when needed. Run it on actual code; record measured environment, command, metric and result; don't claim energy savings from unmeasured proxy. Do not invent benchmark numbers. It must not be required for app runtime.
 
 **Mascot**: AURA implementation above. Document at least three event triggers, how to test frequency persistence and accessibility. `/challenges` links to actual demos and evidence; clearly mark conditional/unavailable challenge.
 
@@ -355,7 +355,7 @@ Unit: all budget boundary cases (negative, fractional, nonfinite, over-limit, ex
 | D6 Content | other four gallery files, conditional archive; other owners help sources/assets |
 | D7 Future | features/council/future, domain decisions/completion/letter, Hall gate |
 
-D1 and D7 agree domain/state interface first; D2 and D3 agree shell/theme; D3 and D4 agree event API; D5/D6 agree content schema and split assets/sources registry via separate files or coordinated edits. D1 owns lockfile changes. Keep branches small, merge working vertical slices early. Hour 3 fallback decision, hour 8 integrated primary functionality, hour 10 freeze, hours 10–14 test/deploy/submission. No broad refactors during freeze. Document actual challenge requirements before claiming satisfaction; status of Bug dans la matrice remains unverified.
+D1 and D7 agree domain/state interface first; D2 and D3 agree shell/theme; D3 and D4 agree event API; D5/D6 agree content schema and split assets/sources registry via separate files or coordinated edits. D1 owns lockfile changes. Keep branches small, merge working vertical slices early. Hour 3 fallback decision, hour 8 integrated primary functionality, hour 10 freeze, hours 10–14 test/deploy/submission. No broad refactors during freeze. Document actual challenge requirements before claiming satisfaction; registration for all five challenges, Bug dans la matrice included, was confirmed on 2026-12-03 (#10).
 
 ## 11. Technical assumptions and open decisions
 

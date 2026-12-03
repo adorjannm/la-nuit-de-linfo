@@ -1,0 +1,103 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { ROUTES } from '@/domain/constants';
+import { CHALLENGE_ENTRIES, CHALLENGE_IDS, REPOSITORY_URL, mainBlobUrl } from './challenge-entries';
+
+// `/challenges/` must never show a dead link. Every linked file and route has to exist in this
+// tree, which is `main` once the change is merged.
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const BLOB_PREFIX = `${REPOSITORY_URL}/blob/main/`;
+const BRIEF_URL = /^https:\/\/www\.nuitdelinfo\.com\/defis\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+/** GitHub's heading anchor: lowercase, punctuation dropped, each space turned into a hyphen. */
+function headingAnchor(heading: string): string {
+  return heading
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/\s/g, '-');
+}
+
+function anchorsOf(markdown: string): string[] {
+  return [...markdown.matchAll(/^#{1,6}\s+(.+?)\s*$/gm)].map((match) => headingAnchor(match[1]));
+}
+
+describe('CHALLENGE_ENTRIES', () => {
+  it('lists each registered challenge once, in display order', () => {
+    expect(CHALLENGE_ENTRIES.map((entry) => entry.id)).toEqual([...CHALLENGE_IDS]);
+  });
+
+  it('links every brief to the official challenge catalogue', () => {
+    for (const { id, briefUrl } of CHALLENGE_ENTRIES) {
+      expect(briefUrl, id).toMatch(BRIEF_URL);
+    }
+    expect(new Set(CHALLENGE_ENTRIES.map((entry) => entry.briefUrl)).size).toBe(CHALLENGE_IDS.length);
+  });
+
+  it('links only jury write-ups that exist on this branch', () => {
+    for (const { id, evidenceUrl } of CHALLENGE_ENTRIES) {
+      if (evidenceUrl === null) continue;
+      expect(evidenceUrl.startsWith(BLOB_PREFIX), `${id} links a file on main`).toBe(true);
+      const [path, anchor] = evidenceUrl.slice(BLOB_PREFIX.length).split('#');
+      const file = join(ROOT, path);
+      expect(existsSync(file), `${id}: ${path} exists`).toBe(true);
+      if (anchor) {
+        expect(anchorsOf(readFileSync(file, 'utf8')), `${id}: ${path}#${anchor}`).toContain(anchor);
+      }
+    }
+  });
+
+  it('links demos only to pages of this site', () => {
+    for (const { id, demo } of CHALLENGE_ENTRIES) {
+      if (demo === null) continue;
+      // Trailing slash, like every exported route (next.config.ts: trailingSlash).
+      expect(demo.href, id).toMatch(/^\/(?:[a-z0-9-]+\/)*$/);
+      expect(existsSync(join(ROOT, 'src/app', demo.href, 'page.tsx')), `${id}: ${demo.href}`).toBe(
+        true,
+      );
+    }
+  });
+
+  it('gives every demo link its own label', () => {
+    const labels = CHALLENGE_ENTRIES.flatMap((entry) => (entry.demo ? [entry.demo.label] : []));
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels.every((label) => label.trim().length > 0)).toBe(true);
+  });
+
+  it('calls an entry ready only when it links something, and explains every other status', () => {
+    for (const entry of CHALLENGE_ENTRIES) {
+      if (entry.status === 'ready') {
+        expect(entry.demo ?? entry.evidenceUrl, entry.id).not.toBeNull();
+      } else {
+        expect(entry.statusNote?.trim(), entry.id).toBeTruthy();
+      }
+    }
+  });
+
+  it('links Data Detective through the shared route with a clearly named link (#18)', () => {
+    const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective');
+    expect(entry?.demo?.href).toBe(ROUTES.dataDetective);
+    expect(entry?.demo?.label).toContain('Data Detective');
+  });
+});
+
+describe('mainBlobUrl', () => {
+  it('points at a file on main and keeps a heading anchor', () => {
+    expect(mainBlobUrl('docs/challenges/mascot.md')).toBe(
+      'https://github.com/adorjannm/la-nuit-de-linfo/blob/main/docs/challenges/mascot.md',
+    );
+    expect(mainBlobUrl('README.md#bug-dans-la-matrice')).toBe(
+      `${REPOSITORY_URL}/blob/main/README.md#bug-dans-la-matrice`,
+    );
+  });
+
+  it('matches the anchors GitHub derives from headings', () => {
+    expect(headingAnchor('Bug dans la matrice')).toBe('bug-dans-la-matrice');
+    expect(headingAnchor('Shared contracts (D1 — coordinate before changing)')).toBe(
+      'shared-contracts-d1--coordinate-before-changing',
+    );
+  });
+});
