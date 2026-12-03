@@ -14,6 +14,7 @@ export function GalleryPanel({ title, period, onOpened, onClose, children }: Gal
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const openedRef = useRef(false);
+  const dismissedRef = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -25,13 +26,33 @@ export function GalleryPanel({ title, period, onOpened, onClose, children }: Gal
     }
   }, [onOpened]);
 
+  function finishDismissal() {
+    if (dismissedRef.current) return;
+    dismissedRef.current = true;
+    onClose();
+  }
+
+  function dismiss() {
+    const dialog = dialogRef.current;
+    if (!dialog?.open) return;
+    dialog.close();
+    finishDismissal();
+  }
+
   return (
     <dialog
       ref={dialogRef}
       className={`surface-paper ${styles.panel}`}
       aria-labelledby="gallery-panel-title"
-      onClose={(event) => {
-        if (!event.currentTarget.open) onClose();
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
+      onClose={finishDismissal}
+      onSubmit={(event) => {
+        if (event.defaultPrevented || !(event.target instanceof HTMLFormElement) || event.target.method !== 'dialog') return;
+        event.preventDefault();
+        dismiss();
       }}
     >
       <div className={styles.panelHeader}>
@@ -39,7 +60,7 @@ export function GalleryPanel({ title, period, onOpened, onClose, children }: Gal
           {period && <p className={styles.period}>{period}</p>}
           <h2 id="gallery-panel-title" ref={titleRef} tabIndex={-1}>{title}</h2>
         </div>
-        <button type="button" className={styles.secondary} onClick={() => dialogRef.current?.close()}>
+        <button type="button" className={styles.secondary} onClick={dismiss}>
           Close
         </button>
       </div>
