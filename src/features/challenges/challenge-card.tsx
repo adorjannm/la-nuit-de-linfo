@@ -84,10 +84,11 @@ export function ChallengeCard({ entry, number }: { entry: ChallengeEntry; number
             <dd className="mt-1 max-w-[65ch] leading-relaxed">{entry.demonstrates}</dd>
           </div>
         </dl>
-        {/* Demos, in the order a juror should follow, get their own row above the outbound links. */}
+        {/* Demos get their own row above the outbound links. An ordered list, because the first
+            demo is where a juror starts. */}
         <div className="mt-6 flex flex-col items-start gap-2">
           {entry.demos.length > 0 ? (
-            <ul className="flex flex-wrap gap-3">
+            <ol className="flex flex-wrap gap-3">
               {entry.demos.map((demo) => (
                 <li key={demo.href}>
                   <ButtonLink href={demo.href} variant="secondary">
@@ -95,7 +96,7 @@ export function ChallengeCard({ entry, number }: { entry: ChallengeEntry; number
                   </ButtonLink>
                 </li>
               ))}
-            </ul>
+            </ol>
           ) : null}
           <ul className="flex flex-wrap gap-x-6">
             {entry.evidenceUrl ? (

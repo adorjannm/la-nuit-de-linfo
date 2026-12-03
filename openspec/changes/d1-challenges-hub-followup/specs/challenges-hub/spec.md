@@ -38,7 +38,7 @@ An entry SHALL be able to list several demo links, in the order a juror should f
 #### Scenario: Data Detective starts in the museum
 
 - **WHEN** a juror reads the Data Detective entry
-- **THEN** it links "See the figure in The Planet" (`/museum/planet/#archive-intake`) before "Open the Data Detective inspector" (`/challenges/data-detective/`)
+- **THEN** it links "See the Data Detective figure in The Planet" (`/museum/planet/#archive-intake`) before "Open the Data Detective inspector" (`/challenges/data-detective/`)
 
 #### Scenario: Every demo opens
 

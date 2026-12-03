@@ -12,10 +12,15 @@
 
 - [x] 2.1 Render the demos as an ordered list of buttons, and set `lang` only on French names; verify the e2e checks link counts, accessible names and `lang` on desktop and mobile.
 - [x] 2.2 Extend the dead-link guards (gallery routes with a fragment, unique demo labels and targets, README anchors outside code fences); verify `npm run test` passes.
+- [x] 2.3 Pin the spec's named data in unit tests (only the two French names are French, Data Detective's demo order, an in-progress entry links only its brief); verify `npm run test` passes.
 
-## 3. Integration
+## 3. Review fixes
 
-- [x] 3.1 Run `npm run check` and the full e2e suite against the static export; verify both pass.
+- [x] 3.1 Apply the code review's copy fixes (meta description, Bug dans la matrice wording, GreenSkill wording, an unambiguous label for the Planet figure link) and render the demos as an `<ol>`; verify by reading `/challenges/` in the static export.
+
+## 4. Integration
+
+- [x] 4.1 Run `npm run check` and the full e2e suite against the static export; verify both pass.
 
 ## Workflow follow-up
 

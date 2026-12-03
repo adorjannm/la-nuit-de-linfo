@@ -16,7 +16,7 @@ The hub renders a typed list of five entries (`src/features/challenges/challenge
 
 ## Decisions
 
-- **An ordered `demos` list replaces `demo`.** A second optional field, such as `alsoSee`, would have avoided touching open branches, but two fields for one idea make every reader and test handle both. Order carries meaning: the first demo is where a juror starts.
+- **An ordered `demos` list replaces `demo`.** A second optional field, such as `alsoSee`, would have avoided touching open branches, but two fields for one idea make every reader and test handle both. Order carries meaning: the first demo is where a juror starts, so the card renders the demos as an `<ol>`.
 - **Gallery routes count as exported pages.** `museum/[gallery]` exports one page per gallery ID, so the dead-link guard accepts `galleryRoute(id)` as well as a static `page.tsx`, and ignores a `#fragment` there. The e2e then checks that the fragment's element exists on the page.
 - **`officialNameLang` is set per entry, not per page.** Only French titles switch the screen reader voice. English titles inherit the page's `en`.
 - **Copy is written from main, not from plans.** The text names only features that are on main. A pending deliverable stays "In progress" with a note until its owner links it.

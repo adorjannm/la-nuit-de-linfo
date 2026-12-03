@@ -117,16 +117,16 @@ const bugDansLaMatrice: ChallengeEntry = {
   officialName: 'Bug dans la matrice',
   officialNameLang: 'fr',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a1d3ab-7a58-72c4-8e3b-b460b18865f6',
-  feature: 'Anomalies hidden in the museum',
+  feature: 'Anomalies to hide in the museum',
   demonstrates:
-    'Small inconsistencies woven into the museum, with clues that reward careful observation. ' +
-    'No spoilers here.',
+    'Small inconsistencies to be woven into the museum, with clues that reward careful ' +
+    'observation. No spoilers here.',
   demos: [],
   evidenceUrl: null,
   status: 'in-progress',
   statusNote:
-    'Not in the museum yet. Once merged, this entry links where to start and our write-up for ' +
-    'the jury, a section of the README.',
+    'Not in the museum yet. When it is, this entry will link where to start and our write-up ' +
+    'for the jury.',
 };
 
 // GreenSkill: a Claude skill in `.claude/skills/greenskill-analyser/`, not part of the website
@@ -135,12 +135,12 @@ const greenskill: ChallengeEntry = {
   id: 'greenskill',
   officialName: 'GreenSkill',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a21f23-42c9-7c60-89c8-11ec0c8b6ee4',
-  feature: 'greenskill-analyser, a Claude skill in this repository',
+  feature: 'greenskill-analyser, a Claude skill in our GitHub repository',
   demonstrates:
     'Called with /greenskill-analyser, or picked up from a request in French or English, the ' +
     'skill has Claude find code in the museum that wastes CPU, memory, storage, network or ' +
     'download size, fix the most valuable case and measure before and after with the same ' +
-    'command. On the Council it cut renders per credit click from 20 to 5 and main-thread ' +
+    'command. On the Council page it cut renders per credit click from 20 to 5 and main-thread ' +
     'script time by 29% (median of 9 runs). It runs in Claude Code, not in the website.',
   demos: [],
   evidenceUrl: mainBlobUrl('docs/challenges/greenskill.md'),
@@ -161,7 +161,7 @@ const dataDetective: ChallengeEntry = {
     'figure for verification, with a reason. The gallery then shows the figure in use, with ' +
     'your decision, its time and your reason.',
   demos: [
-    { href: ARCHIVE_INTAKE_HREF, label: 'See the figure in The Planet' },
+    { href: ARCHIVE_INTAKE_HREF, label: 'See the Data Detective figure in The Planet' },
     { href: ROUTES.dataDetective, label: 'Open the Data Detective inspector' },
   ],
   evidenceUrl: mainBlobUrl('docs/challenges/data-detective.md'),

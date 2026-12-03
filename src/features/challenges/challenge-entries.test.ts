@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { GALLERY_IDS, ROUTES, galleryRoute } from '@/domain/constants';
 import { CHALLENGE_ENTRIES, CHALLENGE_IDS, REPOSITORY_URL, mainBlobUrl } from './challenge-entries';
+import { ARCHIVE_INTAKE_HREF } from './evidence/intake-record';
 
 // `/challenges/` must never show a dead link. Every linked file and route has to exist in this
 // tree, which is `main` once the change is merged.
@@ -89,14 +90,27 @@ describe('CHALLENGE_ENTRIES', () => {
         expect(entry.demos.length > 0 || entry.evidenceUrl !== null, entry.id).toBe(true);
       } else {
         expect(entry.statusNote?.trim(), entry.id).toBeTruthy();
+        // Not merged yet: only the official brief is linked.
+        expect(entry.demos, entry.id).toEqual([]);
+        expect(entry.evidenceUrl, entry.id).toBeNull();
       }
     }
+  });
+
+  it('marks only the French official names as French', () => {
+    const french = CHALLENGE_ENTRIES.filter((entry) => entry.officialNameLang === 'fr');
+    expect(french.map((entry) => entry.id)).toEqual(['mascot', 'bug-dans-la-matrice']);
   });
 
   it('links Data Detective through the shared route with a clearly named link (#18)', () => {
     const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective');
     const inspector = entry?.demos.find(({ href }) => href === ROUTES.dataDetective);
     expect(inspector?.label).toContain('Data Detective');
+  });
+
+  it('starts Data Detective at the figure in The Planet, then opens the inspector', () => {
+    const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective');
+    expect(entry?.demos.map(({ href }) => href)).toEqual([ARCHIVE_INTAKE_HREF, ROUTES.dataDetective]);
   });
 });
 

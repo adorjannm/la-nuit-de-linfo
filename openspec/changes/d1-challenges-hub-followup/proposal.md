@@ -2,7 +2,7 @@
 
 ## Why
 
-The jury hub at `/challenges/` (#45) was merged before its review fixes, and before GreenSkill (#47) and the Data Detective figure in The Planet (#44) landed. The live page still marks GreenSkill as in progress, links only the inspector for Data Detective, and states things that are not on main yet. Juries will judge from this page, so it has to match main.
+The jury hub at `/challenges/` (#45) was merged at a head that predates its review fixes and its updates for GreenSkill (#47) and the Data Detective figure in The Planet (#44), although both had landed minutes before. The live page still marks GreenSkill as in progress, links only the inspector for Data Detective, and states things that are not on main yet. Juries will judge from this page, so it has to match main.
 
 ## What Changes
 
