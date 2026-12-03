@@ -11,6 +11,7 @@ import { canEnterFuture, getCompletedCount, isGalleryComplete } from '@/domain/c
 import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
 import { getInvestmentTier, getRemaining, getSpent } from '@/domain/decisions';
 import type { GalleryId, GalleryProgress } from '@/domain/types';
+import { emitCuratorEvent } from '@/features/aura/events';
 import { galleryTitle, strategyLabel, TIER_LABELS, TIER_LEVEL } from '@/features/future/gallery-registry';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
@@ -127,7 +128,7 @@ export function CouncilBoard() {
 
   function change(id: GalleryId, amount: number) {
     const accepted = setInvestment(id, amount);
-    // TODO(D4): emitCuratorEvent({ type: 'insufficient-credits', galleryId: id }) when rejected.
+    if (!accepted) emitCuratorEvent({ type: 'insufficient-credits', galleryId: id });
     setRejectedGallery(accepted ? null : id);
   }
 

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Aura } from '@/features/aura/aura';
 import { VisitorStateHydrator } from '@/state/hydration';
 import './globals.css';
 
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         </a>
         <VisitorStateHydrator />
         {children}
+        <Aura />
       </body>
     </html>
   );
