@@ -59,7 +59,7 @@ The original data is never modified. The correction is computed on a copy.
 | Accepted | 60.0 %, with the reported 71.4 % struck through | *Corrected* |
 | Rejected | 71.4 % | *Flagged for verification* |
 
-The record reuses the inspector's functions (`analyse`, `getCurrentValue`, `getLatestDecision`), so the gallery and the inspector cannot show different figures. Each status is written in words; colour and symbols only reinforce it. Before the visitor's saved decisions are read, the static page shows *Reading your decisions…* instead of a figure, so it never shows a review state that might be wrong.
+The record reuses the inspector's functions (`analyse`, `getCurrentValue`, `getLatestDecision`) and its formatting, so the gallery and the inspector cannot show different figures or times. Each status is written in words; colour and symbols only reinforce it. Before the visitor's saved decisions are read, the static page shows *Reading your decisions…* instead of a figure, so it never shows a review state that might be wrong. Arriving through *Back to the figure in The Planet* (or any link to `#archive-intake`) scrolls to the record and moves keyboard focus to it, so keyboard and screen-reader visitors continue from the record.
 
 ## Calculation
 
