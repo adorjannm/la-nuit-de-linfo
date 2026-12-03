@@ -67,6 +67,19 @@
   line-height: 1.55;
 }
 
+.spatialGallery .heading {
+  padding-block: 1.25rem 1rem;
+}
+
+.spatialGallery .heading h1 {
+  font-size: clamp(2.6rem, 5vw, 4rem);
+}
+
+.spatialGallery .heading p {
+  max-width: 62ch;
+  font-size: 1rem;
+}
+
 .progress {
   justify-content: flex-start;
   flex-wrap: wrap;
@@ -75,6 +88,10 @@
   padding-block: .85rem;
   border-block: 1px solid var(--museum-stone);
   font-size: .875rem;
+}
+
+.spatialGallery .progress {
+  margin-block-end: 1rem;
 }
 
 .progress strong { color: var(--museum-forest); }

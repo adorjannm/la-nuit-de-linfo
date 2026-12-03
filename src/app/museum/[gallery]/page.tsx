@@ -32,7 +32,17 @@ export default async function GalleryPage({ params }: PageProps<'/museum/[galler
   if (!isGalleryId(gallery)) notFound();
 
   const content = GALLERIES[gallery];
-  if (content) return <GalleryShell gallery={content} />;
+  if (content) {
+    return (
+      <GalleryShell
+        gallery={content}
+        navigationLink={gallery === 'planet' ? {
+          href: '/museum/planet/walkthrough/',
+          label: 'Try the 3D walkthrough',
+        } : undefined}
+      />
+    );
+  }
 
   return (
     <RoutePlaceholder

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentType } from 'react';
 import { isGalleryComplete } from '@/domain/completion';
 import { ROUTES, STATIONS, STRATEGY_IDS } from '@/domain/constants';
 import { getInvestmentTier } from '@/domain/decisions';
@@ -14,7 +14,7 @@ import styles from './gallery.module.css';
 
 const stationLabels: Record<Station, string> = { past: 'Past', present: 'Present', future: 'Future' };
 
-interface AccessibleRoomProps {
+export interface GalleryRoomProps {
   exhibits: Record<Station, Exhibit>;
   progress: GalleryProgress;
   ready: boolean;
@@ -22,7 +22,7 @@ interface AccessibleRoomProps {
   onOpenDilemma: (opener: HTMLButtonElement) => void;
 }
 
-function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemma }: AccessibleRoomProps) {
+function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemma }: GalleryRoomProps) {
   return (
     <>
       <section aria-labelledby="gallery-stations">
@@ -70,7 +70,21 @@ function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemm
   );
 }
 
-export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; preview?: boolean }) {
+interface GalleryShellProps {
+  gallery: Gallery;
+  preview?: boolean;
+  navigationLink?: { href: string; label: string };
+  RoomView?: ComponentType<GalleryRoomProps>;
+  onExhibitOpened?: (station: Station) => void;
+}
+
+export function GalleryShell({
+  gallery,
+  preview = false,
+  navigationLink,
+  RoomView,
+  onExhibitOpened,
+}: GalleryShellProps) {
   const ready = useIsHydrated();
   const storageAvailable = useVisitorStore(selectStorageAvailable);
   const progress = useVisitorStore((state) => state.galleries[gallery.id]);
@@ -95,10 +109,19 @@ export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; p
     visitorStore.getState().setStrategy(gallery.id, strategyId);
   }
 
+  const room: GalleryRoomProps = {
+    exhibits,
+    progress,
+    ready,
+    onOpenStation: openPanel,
+    onOpenDilemma: (opener) => openPanel('decision', opener),
+  };
+
   return (
-    <main id="main" className={styles.gallery}>
+    <main id="main" className={RoomView ? `${styles.gallery} ${styles.spatialGallery}` : styles.gallery}>
       <nav className={styles.navigation} aria-label="Gallery navigation">
         <Link href={ROUTES.museum}><span aria-hidden="true">←</span> Atrium</Link>
+        {navigationLink && <Link href={navigationLink.href}>{navigationLink.label}</Link>}
         {preview && <span className={styles.preview}>Demo exhibits</span>}
       </nav>
       <header className={styles.heading}>
@@ -112,15 +135,12 @@ export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; p
       </div>
       {!storageAvailable && <p role="status">Saving is unavailable. Progress lasts until you close or reload this page.</p>}
 
-      <AccessibleRoom
-        exhibits={exhibits}
-        progress={progress}
-        ready={ready}
-        onOpenStation={openPanel}
-        onOpenDilemma={(opener) => openPanel('decision', opener)}
-      />
-      {/* Data Detective (D5): synthetic record, Planet only, apart from stations and decision. */}
-      <ArchiveIntake galleryId={gallery.id} />
+      {RoomView ? <RoomView {...room} /> : (
+        <>
+          <AccessibleRoom {...room} />
+          <ArchiveIntake galleryId={gallery.id} />
+        </>
+      )}
 
       {selectedExhibit && (
         <GalleryPanel
@@ -128,7 +148,10 @@ export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; p
           period={activePanel === 'future'
             ? (strategy ? 'Possible 2046 scenario' : 'Possible 2046 scenario · strategy preview')
             : selectedExhibit.yearLabel}
-          onOpened={() => visitorStore.getState().markVisited(gallery.id, selectedExhibit.period)}
+          onOpened={() => {
+            visitorStore.getState().markVisited(gallery.id, selectedExhibit.period);
+            onExhibitOpened?.(selectedExhibit.period);
+          }}
           onClose={closePanel}
         >
           <ExhibitDetails exhibit={selectedExhibit} />

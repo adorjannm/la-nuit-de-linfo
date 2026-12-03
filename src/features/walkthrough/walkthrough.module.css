@@ -1,0 +1,166 @@
+.walkthrough {
+  --walkthrough-green: #15362c;
+  --walkthrough-text: #e4f3e8;
+  --walkthrough-edge: #80ae96;
+}
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  min-block-size: clamp(21rem, 58svh, 36rem);
+  overflow: hidden;
+  border: 1px solid var(--museum-forest-deep);
+  border-radius: .45rem;
+  background: radial-gradient(ellipse at 50% 34%, #2f5445 0, #182c25 48%, #111e19 100%);
+  color: var(--walkthrough-text);
+}
+
+.canvas {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  touch-action: none;
+}
+
+.instructions {
+  position: absolute;
+  inset-block-start: .85rem;
+  inset-inline-start: .85rem;
+  inset-inline-end: .85rem;
+  width: fit-content;
+  max-width: calc(100% - 1.7rem);
+  padding: .5rem .75rem;
+  border: 1px solid #8a9f89;
+  border-radius: .25rem;
+  background: #172a23ed;
+  font-size: .8125rem;
+  pointer-events: none;
+}
+
+.sceneNotice {
+  position: absolute;
+  inset-block-start: 20%;
+  inset-inline: 1rem;
+  margin-inline: auto;
+  padding: .85rem 1rem;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  border: 1px solid var(--walkthrough-edge);
+  border-radius: .25rem;
+  background: #172a23;
+  text-align: center;
+  pointer-events: none;
+}
+
+.sceneNotice p {
+  margin-block-start: .25rem;
+  font-size: .875rem;
+}
+
+.exhibitPrompt {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: .85rem;
+  inset-inline: .85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: .8rem 1.25rem;
+  width: fit-content;
+  max-width: calc(100% - 1.7rem);
+  padding: .8rem 1rem;
+  border: 1px solid var(--walkthrough-edge);
+  border-radius: .25rem;
+  background: #172b23f5;
+}
+
+.exhibitPrompt p {
+  color: #b7d5c2;
+  font-size: .8rem;
+}
+
+.exhibitPrompt h2 {
+  margin-block-start: .2rem;
+  font-size: clamp(1.15rem, 2.5vw, 1.7rem);
+}
+
+.exhibitButton,
+.strategy {
+  min-height: 2.75rem;
+  padding: .55rem .85rem;
+  border: 1px solid var(--museum-forest);
+  border-radius: .2rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.exhibitButton { background: #d3efdd; color: #12271d; }
+.exhibitButton:hover { background: #ecf8ee; }
+.exhibitButton:focus-visible { outline-color: #e4f3e8; }
+
+.stationNav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .65rem 1rem;
+  align-items: stretch;
+  margin-block-start: .85rem;
+}
+
+.location {
+  grid-column: 1 / -1;
+  color: var(--museum-ink-muted);
+  font-size: .85rem;
+}
+
+.stations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  max-width: 42rem;
+}
+
+.stations button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 2.75rem;
+  height: 100%;
+  padding: .45rem .65rem;
+  border: 1px solid var(--museum-line);
+  border-radius: .2rem;
+  background: #fffcf6;
+  text-align: start;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.stations button span {
+  font-size: .75rem;
+  font-weight: 400;
+}
+
+.stations button:hover:not(:disabled),
+.strategy:hover:not(:disabled) {
+  background: var(--museum-limestone);
+}
+
+.stations button[aria-pressed="true"] {
+  background: var(--walkthrough-green);
+  border-color: var(--walkthrough-green);
+  color: var(--walkthrough-text);
+}
+
+.stations button[aria-pressed="true"]:hover {
+  background: var(--museum-forest);
+}
+
+.strategy { color: var(--museum-forest); }
+.stage button:disabled,
+.stationNav button:disabled { cursor: default; opacity: .6; }
+
+@media (max-width: 40rem) {
+  .stage { min-block-size: clamp(20rem, 49svh, 30rem); }
+  .stationNav { grid-template-columns: minmax(0, 1fr); }
+  .strategy { justify-self: start; }
+}
