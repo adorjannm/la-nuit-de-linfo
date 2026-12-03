@@ -13,6 +13,7 @@ import { getAllOutcomes, getSpent } from '@/domain/decisions';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
 import { CivilizationChart } from './civilization-chart';
+import { ChoicesSummary } from './choices-summary';
 import { FutureArtifact } from './future-artifact';
 import { HALL_GALLERIES, USES_DEMO_CONTENT } from './gallery-registry';
 import { HallLocked } from './hall-locked';
@@ -81,6 +82,8 @@ export function HallOfTomorrow() {
           ))}
         </div>
       </section>
+
+      <ChoicesSummary outcomes={outcomes} spent={spent} />
 
       <nav
         aria-label="Hall of Tomorrow"

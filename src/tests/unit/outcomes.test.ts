@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GALLERY_IDS, STRATEGY_IDS } from '@/domain/constants';
-import { getAllOutcomes, getOutcome, getPreviewScenario } from '@/domain/decisions';
+import { getAllOutcomes, getAlternativeFutures, getOutcome, getPreviewScenario } from '@/domain/decisions';
 import { buildLetter, LETTER_CAVEAT, LETTER_CLOSING, LETTER_SALUTATION } from '@/domain/letter';
 import type { GalleryProgress, InvestmentTier, StrategyId, VisitorState } from '@/domain/types';
 import { createInitialVisitorState } from '@/domain/visitor';
@@ -158,5 +158,18 @@ describe('buildLetter', () => {
     const letter = buildLetter(outcome ? [outcome] : []);
     expect(letter.paragraphs).toHaveLength(2);
     expect(letter.paragraphs.every((p) => p.trim().length > 0)).toBe(true);
+  });
+});
+
+describe('getAlternativeFutures', () => {
+  it('describes the two paths not taken at the same investment tier', () => {
+    const outcome = getOutcome(galleries.planet, progress('b', 20));
+    const alternatives = outcome ? getAlternativeFutures(galleries.planet, outcome) : [];
+    expect(alternatives.map((a) => a.strategyId)).toEqual(['a', 'c']);
+    expect(alternatives.map((a) => a.description)).toEqual([
+      'Test planet a moderate description.',
+      'Test planet c moderate description.',
+    ]);
+    expect(alternatives[0]?.scenario).toBe(galleries.planet.future.a);
   });
 });
