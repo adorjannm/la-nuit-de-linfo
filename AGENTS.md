@@ -13,7 +13,7 @@ Build an English, elegant hybrid 2.5D virtual museum for La Nuit de l'Info 2026.
 - `README.md`: commands, shared contract modules and store usage.
 - Next.js 16.5 differs from older training data: read the relevant guide in `node_modules/next/dist/docs/` before writing Next-specific code.
 - Actual code and committed lockfile define installed versions. If code conflicts with specs, flag it to your supervising dev; do not silently change contract. Latest explicit team decisions override proposed defaults; update specs with agreement.
-- Selected challenges: Mascotte d'antan, Ctrl+Alt+Lab, Bug dans la matrice (registration unverified), GreenSkill, Data Detective. Never silently substitute or claim registration/compliance.
+- Selected challenges: Mascotte d'antan, Ctrl+Alt+Lab, Bug dans la matrice, GreenSkill, Data Detective. Team Mekk & Co. is registered for all five (checked 2026-12-03, #10) and registration is closed. Never silently substitute a challenge or claim compliance.
 
 ## Non-negotiables
 
@@ -78,7 +78,7 @@ After scaffold, use `npm ci`, `npm run dev`, `npm run lint`, `npm run typecheck`
 
 ## Deadlines
 
-Hour 1 contracts/scaffold; hour 3 one polished gallery end-to-end or switch renderer; hour 6 reusable museum works; hour 8 core integrated; hour 10 feature freeze; hour 12 QA and challenge evidence; hour 13 deployed verification; hour 14 submission. Extra media and optional anomalies are cut before core content/accessibility. Bug dans la matrice availability must be checked by a human immediately; if unavailable, defer replacement to team decision.
+Hour 1 contracts/scaffold; hour 3 one polished gallery end-to-end or switch renderer; hour 6 reusable museum works; hour 8 core integrated; hour 10 feature freeze; hour 12 QA and challenge evidence; hour 13 deployed verification; hour 14 submission. Extra media and optional anomalies are cut before core content/accessibility. Challenge registration is confirmed and closed (#10), so the selection is final.
 
 ## Handoff format
 
