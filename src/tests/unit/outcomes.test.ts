@@ -199,3 +199,12 @@ describe('getInvestmentPreview', () => {
     expect(getInvestmentPreview(galleries.planet, progress(null, 7)).tier).toBe('none');
   });
 });
+
+describe('domain barrel', () => {
+  it('re-exports the letter and outcome helpers', async () => {
+    const barrel = await import('@/domain');
+    expect(barrel.buildLetter).toBe(buildLetter);
+    expect(barrel.getOutcome).toBe(getOutcome);
+    expect(barrel.getAllOutcomes).toBe(getAllOutcomes);
+  });
+});

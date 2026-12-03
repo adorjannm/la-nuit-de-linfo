@@ -285,6 +285,9 @@ canEnterFuture(state: VisitorState): boolean
 getOutcome(gallery: Gallery, progress: GalleryProgress): Outcome | null
 getAllOutcomes(state: VisitorState, galleries: Record<GalleryId, Gallery>): Outcome[]
 buildLetter(outcomes: Outcome[]): { salutation: string; paragraphs: string[]; closing: string }
+getPreviewScenario(gallery: Gallery): FutureScenario // scenario A, labelled preview, never saved
+getInvestmentPreview(gallery: Gallery, progress: GalleryProgress): InvestmentPreview // tier text for the current allocation; isPreview before a choice
+getAlternativeFutures(gallery: Gallery, outcome: Outcome): AlternativeFuture[] // the two paths not taken, at the same tier
 ```
 
 Initial state: `started=false`, free tour, six progress records with `visited=[]`, `strategy=null`, `investment=0`; discreet assistance, immersive navigation; empty anomaly and evidence lists. Budget 100, step 5. Integer 0–100 per gallery and aggregate <=100. Tiers: 0 none; 5–10 limited; 15–25 moderate; 30–100 high. Store only inputs, not computed outcomes, completion flags or remaining budget. `getOutcome` returns null before choice; gallery preview uses scenario A with explicit preview label, never saves a strategy. Deterministic output from strategy + tier, with factual caveats. Hall order is `GALLERY_IDS`.
