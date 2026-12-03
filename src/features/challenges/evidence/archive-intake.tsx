@@ -133,7 +133,7 @@ function ArchiveIntakeRecord() {
       id={ARCHIVE_INTAKE_ID}
       aria-labelledby={TITLE_ID}
       tabIndex={-1}
-      className="mt-16 scroll-mt-6 border border-dashed border-line p-5 sm:p-8"
+      className="surface-paper mt-16 scroll-mt-6 border border-dashed border-line p-5 sm:p-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <h2 id={TITLE_ID} className="text-[clamp(1.4rem,3vw,2rem)]">

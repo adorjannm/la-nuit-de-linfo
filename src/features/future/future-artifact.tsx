@@ -17,7 +17,7 @@ export function FutureArtifact({ outcome }: { outcome: Outcome }) {
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col overflow-hidden rounded-t-[999px] border border-brass/60 bg-white/60 shadow-sm"
+      className="flex flex-col overflow-hidden rounded-t-[999px] border border-rule bg-surface-raised shadow-[0_1.5rem_2.5rem_-2rem_rgb(122_92_26/0.5)]"
     >
       <div
         aria-hidden="true"
@@ -30,20 +30,20 @@ export function FutureArtifact({ outcome }: { outcome: Outcome }) {
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-5">
-        <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: accent }}>
+        <p className="signage text-sm" style={{ color: accent }}>
           {galleryTitle(galleryId)}
         </p>
         <h3 id={headingId} className="font-serif text-2xl leading-tight">
           {scenario.exhibit.title}
         </h3>
-        <p className="w-fit rounded-full border border-charcoal/20 px-2.5 py-0.5 text-xs">
+        <p className="w-fit rounded-full border border-rule-strong px-2.5 py-0.5 text-xs text-ink-soft">
           Possible 2046 scenario — not a prediction
         </p>
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          <dt className="text-charcoal/60">Path</dt>
+          <dt className="text-ink-soft">Path</dt>
           <dd>{strategyLabel(galleryId, scenario.strategyId)}</dd>
-          <dt className="text-charcoal/60">Investment</dt>
+          <dt className="text-ink-soft">Investment</dt>
           <dd className="flex items-center gap-2">
             <span>
               {investment} credits · {TIER_LABELS[tier]}
@@ -63,16 +63,16 @@ export function FutureArtifact({ outcome }: { outcome: Outcome }) {
           </dd>
         </dl>
 
-        <p className="text-base">{description}</p>
+        <p className="leading-relaxed text-base">{description}</p>
 
         {tradeoff ? (
-          <p className="text-sm text-charcoal/80">
-            <span className="font-semibold">Trade-off: </span>
+          <p className="text-sm text-ink-soft">
+            <span className="font-semibold text-ink">Trade-off: </span>
             {tradeoff}
           </p>
         ) : null}
-        <p className="text-sm text-charcoal/80">
-          <span className="font-semibold">Remaining challenge: </span>
+        <p className="text-sm text-ink-soft">
+          <span className="font-semibold text-ink">Remaining challenge: </span>
           {scenario.remainingChallenge}
         </p>
 
@@ -117,7 +117,7 @@ export function FutureArtifact({ outcome }: { outcome: Outcome }) {
 
         <Link
           href={galleryRoute(galleryId)}
-          className="mt-auto pt-2 text-sm font-medium underline underline-offset-4"
+          className="text-link mt-auto pt-2 text-sm font-medium"
         >
           Revisit {galleryTitle(galleryId)}
         </Link>

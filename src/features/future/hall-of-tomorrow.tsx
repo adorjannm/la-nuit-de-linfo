@@ -7,6 +7,7 @@
  */
 import Link from 'next/link';
 import { useMemo } from 'react';
+import { buttonClasses } from '@/components/ui/button';
 import { canEnterFuture } from '@/domain/completion';
 import { GALLERY_IDS, ROUTES } from '@/domain/constants';
 import { getAllOutcomes, getSpent } from '@/domain/decisions';
@@ -20,7 +21,7 @@ import { HallLocked } from './hall-locked';
 
 export function HallLoading() {
   return (
-    <p role="status" className="py-24 text-center font-serif text-xl text-charcoal/60">
+    <p role="status" className="py-24 text-center font-serif text-xl text-ink-soft">
       Opening the archive…
     </p>
   );
@@ -47,11 +48,10 @@ export function HallOfTomorrow() {
   const spent = getSpent({ galleries });
 
   return (
-    <div>
+    <div className="hall-open">
       <DemoContentNotice />
       <header className="text-center">
-        <p className="text-sm uppercase tracking-[0.3em] text-brass">MUSEUM 2046</p>
-        <h1 className="mt-2 font-serif text-5xl sm:text-6xl">The Hall of Tomorrow</h1>
+        <h1 className="font-serif text-5xl sm:text-7xl">The Hall of Tomorrow</h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-charcoal/80">
           Six artifacts from a possible 2046, shaped by the paths you chose and the credits you
           invested. None of this is a prediction: it is one future among many.
@@ -90,19 +90,13 @@ export function HallOfTomorrow() {
         aria-label="Hall of Tomorrow"
         className="mt-16 flex flex-col items-center justify-center gap-4 sm:flex-row"
       >
-        <Link
-          href={ROUTES.letter}
-          className="rounded-full bg-forest px-6 py-3 font-medium text-ivory hover:bg-charcoal"
-        >
+        <Link href={ROUTES.letter} className={buttonClasses('primary')}>
           Read your letter from 2046
         </Link>
-        <Link
-          href={ROUTES.council}
-          className="rounded-full border border-forest px-6 py-3 font-medium text-forest hover:bg-forest hover:text-ivory"
-        >
+        <Link href={ROUTES.council} className={buttonClasses('secondary')}>
           Revise your choices in the Council
         </Link>
-        <Link href={ROUTES.museum} className="underline underline-offset-4">
+        <Link href={ROUTES.museum} className="text-link">
           Back to the atrium
         </Link>
       </nav>
