@@ -66,6 +66,7 @@ export const ROUTES = {
   credits: '/credits/',
   privacy: '/privacy/',
   challenges: '/challenges/',
+  dataDetective: '/challenges/data-detective/',
 } as const;
 
 export function galleryRoute(galleryId: (typeof GALLERY_IDS)[number]): string {
