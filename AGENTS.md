@@ -1,6 +1,6 @@
 # AGENTS.md — MUSEUM 2046
 
-Shared root instructions for Claude Code, Codex and human contributors. Keep this file short; read only task-relevant sections of `PRODUCT_SPEC.md` and `TECHNICAL_SPEC.md`. Do not load all docs, skills or MCP servers by default. For Claude Code, the team may add a tiny `CLAUDE.md` containing `@AGENTS.md` to import these instructions; do not duplicate them. This file is instructions, not a feature backlog or an implemented Claude skill.
+Shared root instructions for Claude Code, Codex and human contributors. Keep this file short; read only task-relevant sections of `PRODUCT_SPEC.md` and `TECHNICAL_SPEC.md`. Do not bulk-load every doc, but do use the repo skills and MCP servers whenever they fit the task (see "Skills and MCP"). For Claude Code, the team may add a tiny `CLAUDE.md` containing `@AGENTS.md` to import these instructions; do not duplicate them. This file is instructions, not a feature backlog or an implemented Claude skill.
 
 ## Mission
 
@@ -12,7 +12,7 @@ Build an English, elegant hybrid 2.5D virtual museum for La Nuit de l'Info 2026.
 - `TECHNICAL_SPEC.md`: routes, shared types, state API, stack, ownership, tests.
 - `README.md`: commands, shared contract modules and store usage.
 - Next.js 16.5 differs from older training data: read the relevant guide in `node_modules/next/dist/docs/` before writing Next-specific code.
-- Actual code and committed lockfile define installed versions. If code conflicts with specs, flag it; do not silently change contract. Latest explicit team decisions override proposed defaults; update specs with agreement.
+- Actual code and committed lockfile define installed versions. If code conflicts with specs, flag it to your supervising dev; do not silently change contract. Latest explicit team decisions override proposed defaults; update specs with agreement.
 - Selected challenges: Mascotte d'antan, Ctrl+Alt+Lab, Bug dans la matrice (registration unverified), GreenSkill, Data Detective. Never silently substitute or claim registration/compliance.
 
 ## Non-negotiables
@@ -24,13 +24,47 @@ Build an English, elegant hybrid 2.5D virtual museum for La Nuit de l'Info 2026.
 5. Use open-source dependencies and only verified openly licensed downloaded assets. Record author, exact source URL, license/version and modifications in asset registry; respect attribution and share-alike. No hotlinked/unverified media, generated production images, proprietary APIs, invented references, secrets or telemetry. Clearly label simulated sensor data and fictional 2046 scenarios. Original code/interface geometry allowed.
 6. Scope discipline: no full walking physics, auth, multiplayer, backend, advanced AI/animation or speculative extra frameworks. Stop feature work at hour 10. Protect the working museum.
 
+## Autonomy (overnight hackathon)
+
+Teammates are busy, asleep or heads-down; waiting on them stalls the night. Default to acting.
+
+- Your supervising dev is your only decision-maker. For a genuine choice (scope, UX direction, contract change, touching another owner's area), ask them with a short recommended option, not an open question. Do not block on other devs.
+- For routine choices (naming, file layout, component structure, copy wording, test approach), pick the sensible default, proceed, and list it in the handoff.
+- Minimize cross-dev dependencies: build against the existing shared types/store; if a needed interface is missing, add a local typed adapter, stub or fixture in your own files and mark it `// TODO(integration):`. Do not wait for another workstream to land first.
+- If you are blocked, switch to the next unblocked part of your task (tests, accessibility, content, polish) and report the blocker; do not idle or guess at someone else's intent.
+- Prefer self-contained vertical slices that merge cleanly on their own over coordinated multi-owner changes.
+
+## Skills and MCP
+
+Use these proactively; they are installed for a reason. Check `/skills` and `/mcp` if unsure what is available; `npm run setup` installs the repo skills and OpenSpec.
+
+- **Context7 MCP**: fetch current docs before writing library-specific code (Next.js 16.5, React, Three.js, Vitest, Playwright, etc.); do not rely on memory for APIs.
+- **Context Mode MCP**: search long test, build or lint logs and return only the relevant failures instead of dumping them.
+- **OpenSpec skills** (`openspec-propose`, `openspec-apply-change`, `openspec-archive-change`): propose non-trivial changes with a testable acceptance criterion, implement from tasks, archive after merge.
+- **`frontend-design`** and **`web-design-guidelines`**: building or reviewing any UI, accessibility and visual polish.
+- **`systematic-debugging`**: any bug or failing test, before proposing a fix.
+- **`verification-before-completion`**: before claiming done, committing or opening a PR.
+- **`requesting-code-review`**: before merging a feature.
+- **`using-git-worktrees`**: isolate parallel work.
+- Subagents: delegate broad codebase searches or independent parallel subtasks to keep your own context focused.
+
+If an MCP server fails to connect, tell your supervising dev and continue without it.
+
 ## Working protocol
 
-Before editing: inspect `git status`, relevant files, task owner and interfaces. Read only the sections relevant to the task. State a brief plan and identify integration dependencies. Implement the smallest complete vertical slice, then polish. Use existing components/tokens and real typed data. Avoid unrelated formatting, dependency churn, broad refactors and duplicate state. Add focused tests for changed logic. Run available checks; report what passed, failed or was not run. Never fake execution, benchmark numbers, citations, asset licenses or completion.
+Before editing: inspect `git status`, relevant files, task owner and interfaces. Read only the sections relevant to the task. State a brief plan and identify integration dependencies; resolve them yourself where possible (see "Autonomy"). Implement the smallest complete vertical slice, then polish. Use existing components/tokens and real typed data. Avoid unrelated formatting, dependency churn, broad refactors and duplicate state. Add focused tests for changed logic. Run available checks; report what passed, failed or was not run. Never fake execution, benchmark numbers, citations, asset licenses or completion.
 
-Use branch `feat/<owner>-<short-task>` from current main (or assigned worktree). Never overwrite someone else's changes, force push, reset shared branches, auto-merge unresolved conflicts, or commit secrets. Do not edit another owner's file without coordination. D1 owns root config, dependencies/lockfile and shared store; coordinate domain contracts with D7. Commit small, reviewable changes and merge early through PRs. Integrator resolves cross-feature changes. No destructive commands or external publication without team authorization.
+PR flow for every task:
+1. Start a new branch `feat/<owner>-<short-task>` from the latest `origin/main` (or assigned worktree). Never commit directly to `main`.
+2. Push early and open a **draft** PR (`gh pr create --draft`) as soon as there is a first commit; keep pushing small commits to it.
+3. When the task is complete and checks pass (`verification-before-completion`), fill in the PR description with the handoff report, then mark it ready (`gh pr ready`).
+4. Request merge from `adorjannm` (`gh pr edit --add-reviewer adorjannm`). Do not merge your own PR or enable auto-merge; `adorjannm` merges.
+
+Never overwrite someone else's changes, force push, reset shared branches, auto-merge unresolved conflicts, or commit secrets. Prefer not to edit another owner's files; when a small edit there is the simplest unblocker, get your supervising dev's OK, keep it minimal and call it out in the PR so the owner can review asynchronously. D1 owns root config, dependencies/lockfile and shared store; contract changes still need D1 (and D7 for domain) review before merge, but you may open the PR without waiting. Commit small, reviewable changes and get them merged early. Integrator resolves cross-feature changes. No destructive commands or external publication without team authorization.
 
 ## Workstreams
+
+"Coordinate with" means notify via PR or handoff, not wait for approval, unless a shared contract changes.
 
 | Owner | Owns | Coordinate with |
 |---|---|---|
@@ -57,7 +91,7 @@ Hour 1 contracts/scaffold; hour 3 one polished gallery end-to-end or switch rend
 At task completion, report concisely:
 - Implemented behavior and changed files.
 - Tests/commands actually executed with results.
-- Known limitations, missing assets/sources, blockers and next integration steps.
-- Any deviation from specs that requires approval.
+- Known limitations, missing assets/sources, blockers and next integration steps (including any `TODO(integration)` stubs).
+- Decisions you made autonomously, and any deviation from specs that requires approval.
 
 Do not claim the application is finished until the release criteria are met. Do not promise future background work.
