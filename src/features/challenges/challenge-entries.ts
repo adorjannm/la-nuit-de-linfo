@@ -40,8 +40,10 @@ export interface ChallengeDemo {
 
 export interface ChallengeEntry {
   id: ChallengeId;
-  /** Official title in the French challenge catalogue (rendered with `lang="fr"`). */
+  /** Official title in the challenge catalogue. */
   officialName: string;
+  /** Set when the title is French, so screen readers switch voice; English titles omit it. */
+  officialNameLang?: 'fr';
   /** The partner's brief on nuitdelinfo.com. */
   briefUrl: string;
   /** Our deliverable, in a few words. */
@@ -73,13 +75,15 @@ export function mainBlobUrl(pathWithAnchor: string): string {
 const mascot: ChallengeEntry = {
   id: 'mascot',
   officialName: 'Faire revenir une mascotte d’antan',
+  officialNameLang: 'fr',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a21535-bf5f-7f01-a633-6e0c4f96e38a',
   feature: 'AURA, the holographic curator on every page',
   demonstrates:
-    'AURA welcomes you, suggests the next gallery when you complete one and explains how to free ' +
-    'credits when the Council refuses an allocation. You decide how often AURA speaks: Silent, ' +
-    'Discreet or Guided. Guided also introduces each gallery. This browser remembers your ' +
-    'choice. AURA works with the keyboard, uses no sound and respects reduced motion.',
+    'AURA welcomes you, points you to the atrium to choose your next gallery when you complete ' +
+    'one and explains how to free credits when the Council refuses an allocation. You decide how ' +
+    'often AURA speaks: Silent, Discreet or Guided. Guided also introduces each gallery. This ' +
+    'browser remembers your choice. AURA works with the keyboard, uses no sound and respects ' +
+    'reduced motion.',
   demo: { href: ROUTES.entrance, label: 'Meet AURA at the entrance' },
   evidenceUrl: mainBlobUrl('docs/challenges/mascot.md'),
   status: 'ready',
@@ -108,15 +112,18 @@ const ctrlAltLab: ChallengeEntry = {
 const bugDansLaMatrice: ChallengeEntry = {
   id: 'bug-dans-la-matrice',
   officialName: 'Bug dans la matrice',
+  officialNameLang: 'fr',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a1d3ab-7a58-72c4-8e3b-b460b18865f6',
   feature: 'Anomalies hidden in the museum',
   demonstrates:
-    'Small inconsistencies are woven into the museum itself, with clues that reward careful ' +
-    'observation. No spoilers here: explore the museum to find them.',
+    'Small inconsistencies woven into the museum, with clues that reward careful observation. ' +
+    'No spoilers here.',
   demo: null,
   evidenceUrl: null,
   status: 'in-progress',
-  statusNote: 'Our write-up for the jury, a section of the README, is linked here once it is merged.',
+  statusNote:
+    'Not in the museum yet. Once merged, this entry links where to start and our write-up for ' +
+    'the jury, a section of the README.',
 };
 
 // GreenSkill: a Claude skill, not part of the website (D1, #22). Once merged: the write-up at

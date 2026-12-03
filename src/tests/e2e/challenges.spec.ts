@@ -25,6 +25,10 @@ test('lists every partner challenge with a text status and only the links that e
   for (const entry of CHALLENGE_ENTRIES) {
     const card = page.getByRole('article', { name: entry.officialName, exact: true });
     await expect(card.getByText(CHALLENGE_STATUS_LABEL[entry.status], { exact: true })).toBeVisible();
+    // French titles switch the screen reader voice; English ones inherit the page's `en`.
+    const heading = card.getByRole('heading', { level: 2 });
+    if (entry.officialNameLang) await expect(heading).toHaveAttribute('lang', entry.officialNameLang);
+    else await expect(heading).not.toHaveAttribute('lang');
     await expect(
       card.getByRole('link', { name: `Official brief for ${entry.officialName}`, exact: true }),
     ).toHaveAttribute('href', entry.briefUrl);

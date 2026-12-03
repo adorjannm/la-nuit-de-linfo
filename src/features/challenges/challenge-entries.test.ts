@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ROUTES } from '@/domain/constants';
+import { GALLERY_IDS, ROUTES, galleryRoute } from '@/domain/constants';
 import { CHALLENGE_ENTRIES, CHALLENGE_IDS, REPOSITORY_URL, mainBlobUrl } from './challenge-entries';
 
 // `/challenges/` must never show a dead link. Every linked file and route has to exist in this
@@ -11,6 +11,18 @@ import { CHALLENGE_ENTRIES, CHALLENGE_IDS, REPOSITORY_URL, mainBlobUrl } from '.
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const BLOB_PREFIX = `${REPOSITORY_URL}/blob/main/`;
 const BRIEF_URL = /^https:\/\/www\.nuitdelinfo\.com\/defis\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+/** A site path with the export's trailing slash, optionally pointing at an element ID. */
+const SITE_PATH = /^\/(?:[a-z0-9-]+\/)*(?:#[a-z0-9-]+)?$/;
+
+/**
+ * Whether a site path (fragment ignored) is an exported page: a static `page.tsx`, or one of the
+ * galleries that the dynamic `museum/[gallery]` route exports.
+ */
+function isSitePage(href: string): boolean {
+  const [pathname] = href.split('#');
+  if (existsSync(join(ROOT, 'src/app', pathname, 'page.tsx'))) return true;
+  return GALLERY_IDS.some((id) => galleryRoute(id) === pathname);
+}
 
 /** GitHub's heading anchor: lowercase, punctuation dropped, each space turned into a hyphen. */
 function headingAnchor(heading: string): string {
@@ -21,8 +33,12 @@ function headingAnchor(heading: string): string {
     .replace(/\s/g, '-');
 }
 
+/** Anchors of a Markdown file's ATX headings. `#` lines inside fenced code are not headings. */
 function anchorsOf(markdown: string): string[] {
-  return [...markdown.matchAll(/^#{1,6}\s+(.+?)\s*$/gm)].map((match) => headingAnchor(match[1]));
+  const prose = markdown.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '');
+  return [...prose.matchAll(/^#{1,6}\s+(.+?)(?:\s+#+)?\s*$/gm)].map((match) =>
+    headingAnchor(match[1]),
+  );
 }
 
 describe('CHALLENGE_ENTRIES', () => {
@@ -54,10 +70,8 @@ describe('CHALLENGE_ENTRIES', () => {
     for (const { id, demo } of CHALLENGE_ENTRIES) {
       if (demo === null) continue;
       // Trailing slash, like every exported route (next.config.ts: trailingSlash).
-      expect(demo.href, id).toMatch(/^\/(?:[a-z0-9-]+\/)*$/);
-      expect(existsSync(join(ROOT, 'src/app', demo.href, 'page.tsx')), `${id}: ${demo.href}`).toBe(
-        true,
-      );
+      expect(demo.href, id).toMatch(SITE_PATH);
+      expect(isSitePage(demo.href), `${id}: ${demo.href} is an exported page`).toBe(true);
     }
   });
 
@@ -93,11 +107,34 @@ describe('mainBlobUrl', () => {
       `${REPOSITORY_URL}/blob/main/README.md#bug-dans-la-matrice`,
     );
   });
+});
 
-  it('matches the anchors GitHub derives from headings', () => {
+describe('dead-link guards', () => {
+  it('derive the anchors GitHub gives headings', () => {
     expect(headingAnchor('Bug dans la matrice')).toBe('bug-dans-la-matrice');
     expect(headingAnchor('Shared contracts (D1 — coordinate before changing)')).toBe(
       'shared-contracts-d1--coordinate-before-changing',
     );
+  });
+
+  it('read anchors from headings only, not from fenced code', () => {
+    const markdown = [
+      '# MUSEUM 2046',
+      '```bash',
+      '# Bug dans la matrice',
+      '```',
+      '## Jury entry points ##',
+    ].join('\n');
+    expect(anchorsOf(markdown)).toEqual(['museum-2046', 'jury-entry-points']);
+  });
+
+  it('accept static pages and exported galleries, with or without a fragment', () => {
+    expect(isSitePage(ROUTES.entrance)).toBe(true);
+    expect(isSitePage(ROUTES.dataDetective)).toBe(true);
+    expect(isSitePage(`${galleryRoute('planet')}#archive-intake`)).toBe(true);
+    expect(`${galleryRoute('planet')}#archive-intake`).toMatch(SITE_PATH);
+    expect(isSitePage('/museum/mars/')).toBe(false);
+    expect(isSitePage('/no-such-page/')).toBe(false);
+    expect('/challenges').not.toMatch(SITE_PATH);
   });
 });
