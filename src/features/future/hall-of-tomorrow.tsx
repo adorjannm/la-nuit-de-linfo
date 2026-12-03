@@ -14,7 +14,7 @@ import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
 import { CivilizationChart } from './civilization-chart';
 import { FutureArtifact } from './future-artifact';
-import { HALL_GALLERIES, USES_DEMO_CONTENT } from './gallery-registry';
+import { DEMO_GALLERY_IDS, galleryTitle, HALL_GALLERIES, USES_DEMO_CONTENT } from './gallery-registry';
 import { HallLocked } from './hall-locked';
 
 export function HallLoading() {
@@ -29,7 +29,8 @@ export function DemoContentNotice() {
   if (!USES_DEMO_CONTENT) return null;
   return (
     <p className="mx-auto mb-8 max-w-2xl rounded border border-dashed border-brass px-4 py-2 text-center text-sm">
-      Demo content: gallery texts are placeholders until the real exhibits are published.
+      Demo content: texts for {DEMO_GALLERY_IDS.map(galleryTitle).join(', ')} are placeholders
+      until their exhibits are published.
     </p>
   );
 }
