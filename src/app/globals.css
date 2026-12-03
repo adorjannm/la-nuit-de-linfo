@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/*
+ * Shared design tokens (TECHNICAL_SPEC.md §6). D2 owns this file and refines it.
+ * Brass is decorative: do not use it for small body text (contrast).
+ * Fonts: system stacks until local, openly licensed fonts land in public/assets/fonts.
+ */
+:root {
+  --museum-ivory: #f5f2ea;
+  --museum-stone: #d8cbb7;
+  --museum-brass: #ab9270;
+  --museum-forest: #35483d;
+  --museum-charcoal: #191c1b;
+
+  --background: var(--museum-ivory);
+  --foreground: var(--museum-charcoal);
+}
+
+@theme inline {
+  --color-ivory: var(--museum-ivory);
+  --color-stone: var(--museum-stone);
+  --color-brass: var(--museum-brass);
+  --color-forest: var(--museum-forest);
+  --color-charcoal: var(--museum-charcoal);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--museum-forest);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

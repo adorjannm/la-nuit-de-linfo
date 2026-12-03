@@ -3,3 +3,20 @@ node_modules/
 .playwright/
 .worktrees/
 .claude/settings.local.json
+
+# Next.js / build output
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+
+# Tests
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Env and OS files
+.env*
+.DS_Store
