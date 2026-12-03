@@ -17,7 +17,7 @@ export default function EntrancePage() {
             <h1 className="inscription text-[clamp(1.9rem,min(8vw,12vh),6rem)] text-charcoal">
               MUSEUM 2046
             </h1>
-            <p className="prose-serif mt-3 text-lg text-ink-muted sm:text-xl">
+            <p className="mt-3 text-lg leading-relaxed text-ink-muted sm:text-xl">
               Twenty years back, twenty years ahead.
             </p>
           </div>
@@ -39,7 +39,7 @@ export default function EntrancePage() {
             <h2 id="story-heading" className="text-3xl">
               How the visit works
             </h2>
-            <div className="prose-serif mt-5 space-y-4 text-lg">
+            <div className="mt-5 space-y-4 text-lg leading-relaxed">
               <p>
                 Each gallery begins with a breakthrough from 2006 to 2025, shows where that work
                 stands in 2026, then opens onto three possible versions of 2046. Six galleries
