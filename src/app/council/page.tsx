@@ -5,10 +5,7 @@ export const metadata: Metadata = { title: 'Council' };
 
 export default function CouncilPage() {
   return (
-    <main
-      id="main"
-      className="w-full flex-1 bg-[radial-gradient(ellipse_at_top,_#fffdf7_0%,_var(--museum-ivory)_55%,_#ece3d2_100%)] px-6 py-16"
-    >
+    <main id="main" className="surface-night w-full flex-1 px-5 py-14 sm:px-8 sm:py-16">
       <div className="mx-auto max-w-6xl">
         <CouncilBoard />
       </div>
