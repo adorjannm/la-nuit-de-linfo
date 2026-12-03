@@ -11,7 +11,7 @@ export function StorageNotice({ className = '' }: { className?: string }) {
   return (
     <p
       role="status"
-      className={`border-l-4 border-brass bg-limestone px-4 py-3 text-sm text-charcoal ${className}`}
+      className={`border-l-4 border-highlight bg-surface-raised px-4 py-3 text-sm text-ink ${className}`}
     >
       This browser is blocking storage, so your progress will be lost when you close or reload
       this tab.

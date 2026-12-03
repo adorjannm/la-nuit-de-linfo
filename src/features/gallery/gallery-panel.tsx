@@ -26,7 +26,7 @@ export function GalleryPanel({ title, period, onOpened, onClose, children }: Gal
   return (
     <dialog
       ref={dialogRef}
-      className={styles.panel}
+      className={`surface-paper ${styles.panel}`}
       aria-labelledby="gallery-panel-title"
       onClose={onClose}
     >

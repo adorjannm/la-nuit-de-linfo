@@ -37,7 +37,8 @@ npm run dev                       # http://localhost:3000
 | `@/domain/constants` | `GALLERY_IDS`, `STATIONS`, `STRATEGY_IDS`, budget rules, `ROUTES`, `galleryRoute(id)`, storage key |
 | `@/domain/types` | Every shared type (`Gallery`, `Exhibit`, `VisitorState`, `CuratorEvent`, `Outcome`, …) |
 | `@/domain/guards` | Runtime validators (`isGalleryId`, `isValidInvestmentAmount`, `isEvidenceDecision`, …) |
-| `@/domain/decisions` | `getSpent`, `getRemaining`, `getInvestmentTier`, `canAllocate` — D7 adds `getOutcome`, `getAllOutcomes` |
+| `@/domain/decisions` | Budget: `getSpent`, `getRemaining`, `getInvestmentTier`, `canAllocate`, `canAllocateAll`. Outcomes (D7): `getOutcome`, `getAllOutcomes`, `getPreviewScenario`, `getInvestmentPreview`, `getAlternativeFutures` |
+| `@/domain/letter` | `buildLetter(outcomes)` → `{ salutation, paragraphs, closing }` (D7) |
 | `@/domain/completion` | `isGalleryComplete`, `getCompletedCount`, `canEnterFuture` |
 | `@/state/visitor-store` | `useVisitorStore(selector)` + actions; the only persistent state |
 | `@/state/hydration` | `useIsHydrated()`; `<VisitorStateHydrator/>` is already in the root layout |
