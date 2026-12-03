@@ -14,7 +14,7 @@ import { getAllOutcomes } from '@/domain/decisions';
 import { buildLetter } from '@/domain/letter';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
-import { HALL_GALLERIES } from './gallery-registry';
+import { galleryTitle, HALL_GALLERIES, strategyLabel } from './gallery-registry';
 import { DemoContentNotice, HallLoading } from './hall-of-tomorrow';
 import { HallLocked } from './hall-locked';
 
@@ -72,10 +72,8 @@ function ResetVisit() {
 export function LetterFrom2046() {
   const hydrated = useIsHydrated();
   const galleries = useVisitorStore(selectGalleries);
-  const letter = useMemo(
-    () => buildLetter(getAllOutcomes({ galleries }, HALL_GALLERIES)),
-    [galleries],
-  );
+  const outcomes = useMemo(() => getAllOutcomes({ galleries }, HALL_GALLERIES), [galleries]);
+  const letter = useMemo(() => buildLetter(outcomes), [outcomes]);
 
   if (!hydrated) return <HallLoading />;
   if (!canEnterFuture({ galleries })) {
@@ -113,6 +111,20 @@ export function LetterFrom2046() {
           ))}
           <p className="pt-4 text-right">{letter.closing}</p>
         </div>
+
+        <footer className="mt-10 break-inside-avoid border-t border-brass/40 pt-4 text-sm">
+          <p className="font-semibold uppercase tracking-widest text-brass">P.S. Your paths</p>
+          <ul className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 print:grid-cols-2">
+            {outcomes.map((outcome) => (
+              <li key={outcome.galleryId}>
+                <span className="font-serif">{galleryTitle(outcome.galleryId)}</span>
+                {' — '}
+                {strategyLabel(outcome.galleryId, outcome.scenario.strategyId)} (
+                {outcome.investment} credits)
+              </li>
+            ))}
+          </ul>
+        </footer>
       </article>
 
       <nav
