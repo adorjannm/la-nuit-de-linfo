@@ -1,0 +1,6 @@
+schema: spec-driven
+context: |
+  Seven teammates are building a webapp for a hackathon.
+  Scope each change around a user flow that one teammate can demonstrate.
+  Record shared routes and data shapes when another feature depends on them.
+  Describe the observable result a reviewer can check in the browser.

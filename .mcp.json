@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "context-mode": { "type": "stdio", "command": "node", "args": ["node_modules/context-mode/cli.mjs", "server"] },
+    "context7": { "type": "http", "url": "https://mcp.context7.com/mcp" }
+  }
+}

@@ -1,0 +1,10 @@
+[features]
+apps = false
+plugins = false
+
+[mcp_servers.context-mode]
+command = "node"
+args = ["node_modules/context-mode/cli.mjs", "server"]
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
