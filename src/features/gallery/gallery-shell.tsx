@@ -6,6 +6,7 @@ import { isGalleryComplete } from '@/domain/completion';
 import { ROUTES, STATIONS, STRATEGY_IDS } from '@/domain/constants';
 import { getInvestmentTier } from '@/domain/decisions';
 import type { Exhibit, Gallery, GalleryProgress, Station, StrategyId } from '@/domain/types';
+import { ArchiveIntake } from '@/features/challenges/evidence/archive-intake';
 import { useIsHydrated } from '@/state/hydration';
 import { selectStorageAvailable, useVisitorStore, visitorStore } from '@/state/visitor-store';
 import { GaiaSensorEntry } from '@/features/challenges/gaia/sensor-entry';
@@ -119,6 +120,8 @@ export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; p
         onOpenStation={openPanel}
         onOpenDilemma={(opener) => openPanel('decision', opener)}
       />
+      {/* Data Detective (D5): synthetic record, Planet only, apart from stations and decision. */}
+      <ArchiveIntake galleryId={gallery.id} />
 
       <GaiaSensorEntry galleryId={gallery.id} />
       {selectedExhibit && (

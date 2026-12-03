@@ -6,7 +6,7 @@
  * only calls them and reports rejections. Not gated: it is useful at any point of the visit.
  */
 import Link from 'next/link';
-import { useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { canEnterFuture, getCompletedCount, isGalleryComplete } from '@/domain/completion';
 import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
 import { getInvestmentTier, getRemaining, getSpent } from '@/domain/decisions';
@@ -30,7 +30,13 @@ function TierMeter({ amount }: { amount: number }) {
   );
 }
 
-function GalleryRow({
+/**
+ * One gallery's allocation controls. Memoized (GreenSkill, docs/challenges/greenskill.md): a
+ * ±5 click replaces only that gallery's progress object in the store, so the five other rows
+ * keep identical props and are skipped instead of re-rendering on every click. Keep the
+ * props stable: `onChange` comes from `useCallback` in `CouncilBoard`.
+ */
+const GalleryRow = memo(function GalleryRow({
   id,
   progress,
   rejected,
@@ -104,7 +110,7 @@ function GalleryRow({
       ) : null}
     </li>
   );
-}
+});
 
 export function CouncilBoard() {
   const hydrated = useIsHydrated();
@@ -112,6 +118,17 @@ export function CouncilBoard() {
   const setInvestment = useVisitorStore((s) => s.setInvestment);
   const setInvestments = useVisitorStore((s) => s.setInvestments);
   const [rejectedGallery, setRejectedGallery] = useState<GalleryId | null>(null);
+
+  // Stable across renders so the memoized rows are not invalidated by a new function on every
+  // click. Declared before the early return below (rules of hooks).
+  const change = useCallback(
+    (id: GalleryId, amount: number) => {
+      const accepted = setInvestment(id, amount);
+      if (!accepted) emitCuratorEvent({ type: 'insufficient-credits', galleryId: id });
+      setRejectedGallery(accepted ? null : id);
+    },
+    [setInvestment],
+  );
 
   if (!hydrated) {
     return (
@@ -125,12 +142,6 @@ export function CouncilBoard() {
   const remaining = getRemaining({ galleries });
   const completed = getCompletedCount({ galleries });
   const unlocked = canEnterFuture({ galleries });
-
-  function change(id: GalleryId, amount: number) {
-    const accepted = setInvestment(id, amount);
-    if (!accepted) emitCuratorEvent({ type: 'insufficient-credits', galleryId: id });
-    setRejectedGallery(accepted ? null : id);
-  }
 
   function clearAll() {
     setInvestments(Object.fromEntries(GALLERY_IDS.map((id) => [id, 0])));
