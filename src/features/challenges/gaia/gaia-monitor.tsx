@@ -363,7 +363,7 @@ export function GaiaMonitor() {
         <figcaption className="mt-2 text-sm text-ink-muted">
           The last {HISTORY_LIMIT} simulated readings ({HISTORY_HOURS} simulated hours, newest on the
           right), with simulated times of day under the last chart and the illustrative alert
-          threshold on the temperature chart. The same data is in the table below.
+          threshold on the temperature chart. The table below lists the latest {TABLE_ROWS} readings.
         </figcaption>
       </figure>
 
