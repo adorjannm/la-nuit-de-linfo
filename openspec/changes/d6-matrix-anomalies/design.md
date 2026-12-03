@@ -15,7 +15,8 @@ See proposal.md for the motivation. The museum is a static export with one persi
 
 ## Decisions
 
-- **Spots are real buttons styled like text.** The text cursor stays, nothing changes on hover, and the global focus ring is kept. Hover reveals or hidden links would be invisible to keyboard and screen-reader users. A real button gives every visitor the same discovery and needs no extra contract.
+- **Spots are real buttons styled like text.** Each keeps the cursor and line height of the text around it: the text cursor, or the arrow on the floor plan, whose text cannot be selected. Nothing changes on hover, and the global focus ring is kept. Hover reveals or hidden links would be invisible to keyboard and screen-reader users. A real button gives every visitor the same discovery and needs no extra contract.
+  - The floor plan's Hall cell has no room for a status line, so there the line is read to screen readers only and holds no link: a focusable link there would be invisible. The ✦ and AURA confirm the find on screen.
 - **One pure records module.** `anomalies.ts` holds the clues, hints, answers, restored texts and AURA lines.
   - The field notes and AURA's dialogue both read it. Both consumers stay in sync, and the solutions live in one file plus the tests and the README.
   - Each AURA line is unique, so AURA's de-duplication of repeated messages never drops a find.
@@ -35,6 +36,7 @@ See proposal.md for the motivation. The museum is a static export with one persi
 - [AURA pauses 8 s between unprompted lines, so a quick second find gets no comment] → The inline status line and the field notes always confirm a find.
 - [An unrelated slip elsewhere in the museum, such as a wrong date, could be mistaken for an anomaly] → The README lists the four real anomalies for the jury.
 - [A jury may never open the footer] → The field notes are also linked from each find's status line, from AURA and from the challenges hub.
+- [The floor plan marker shows only while the Hall is locked, so a visitor who completes all six galleries first cannot find it] → The README and the demo notes say to find it first or to start over. Keeping the marker until it is found would change D2's floor plan and the approved design, so it waits for the supervising dev's decision.
 
 ## Migration Plan
 

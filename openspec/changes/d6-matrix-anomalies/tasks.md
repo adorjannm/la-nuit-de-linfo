@@ -20,6 +20,13 @@
 - [x] 4.2 Link the field notes and the write-up from the `bug-dans-la-matrice` hub entry. Verify with `challenge-entries.test.ts` and `challenges.spec.ts`.
 - [x] 4.3 After merging `origin/main`, run `npm run check` and the full Playwright suite against the static export, and run `npx openspec validate d6-matrix-anomalies`.
 
+## 5. Review fixes
+
+- [x] 5.1 Give each spot the cursor and line height of its surroundings, and read the floor plan's status line to screen readers only, with no link. Verify the plaque line height, both cursors and the floor plan status in `archive.spec.ts`.
+- [x] 5.2 Read the clock's time before its status line, and announce a repeated field notes message again. Verify both in the browser's accessibility tree and live region.
+- [x] 5.3 Accept spelled-out years and natural phrasings, and keep hints and questions free of answers. Verify with `anomalies.test.ts`.
+- [x] 5.4 Correct the README section, the demo notes and this change, then run `npx openspec validate d6-matrix-anomalies --strict`.
+
 ## Workflow follow-up
 
 - After adorjannm merges the PR, archive this change with `openspec-archive-change`, so `openspec/specs/corrupted-archive/` becomes the current truth.

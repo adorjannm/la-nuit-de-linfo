@@ -6,7 +6,7 @@ Hides four fictional archive anomalies in the museum's existing interface. Visit
 
 ### Requirement: Misfiled plaque number
 
-Every exhibit plaque SHALL end with an archive number `<year>.<gallery code>.<station number>`. Every number SHALL use the year 2046, except the Planet's present-station plaque, which SHALL read `1846.PL.02`.
+Every exhibit plaque SHALL carry, in its fine print, an archive number `<year>.<gallery code>.<station number>`. Every number SHALL use the year 2046, except the Planet's present-station plaque, which SHALL read `1846.PL.02`.
 
 #### Scenario: Comparing Planet plaques
 
@@ -54,9 +54,18 @@ While the Hall of Tomorrow is locked, the atrium floor plan SHALL show "You were
 - **THEN** the floor plan links to the Hall of Tomorrow
 - **AND** no "You were here" label is shown
 
+### Requirement: Spots look like their surroundings
+
+Each anomaly SHALL be a keyboard-focusable control styled like the text around it, with the same cursor and line height.
+
+#### Scenario: Nothing gives a spot away
+
+- **WHEN** a visitor compares the misfiled plaque number with an ordinary one
+- **THEN** both lines have the same height and the same text cursor
+
 ### Requirement: Logging a find in place
 
-Each anomaly SHALL be a keyboard-focusable control styled like the text around it. Selecting it SHALL save its ID in the visitor's finds once, confirm "Logged in your field notes." with a link to the field notes, and mark the anomaly with ✦. Selecting it again SHALL say "Already in your field notes."
+Selecting an anomaly SHALL save its ID in the visitor's finds once, confirm "Logged in your field notes." with a link to the field notes, and mark the anomaly with ✦. Selecting it again SHALL say "Already in your field notes."
 
 #### Scenario: Logging by keyboard
 
@@ -68,6 +77,16 @@ Each anomaly SHALL be a keyboard-focusable control styled like the text around i
 
 - **WHEN** a visitor selects an anomaly that is already logged
 - **THEN** the status line says "Already in your field notes."
+
+### Requirement: Confirmation on the floor plan
+
+The floor plan has no room for a visible status line. There, the confirmation SHALL be read to screen readers only and SHALL NOT contain a focusable element.
+
+#### Scenario: Logging on the floor plan
+
+- **WHEN** a visitor selects "You were here" on the floor plan
+- **THEN** the marker gains a ✦
+- **AND** a status line for screen readers only says "Logged in your field notes." and contains no link
 
 ### Requirement: Finds wait for saved progress
 
@@ -95,7 +114,7 @@ Logged finds SHALL be saved with the visit in this browser and SHALL survive rel
 
 ### Requirement: Field notes page
 
-The site SHALL provide a field notes page at `/archive/`, linked from every page footer. The page SHALL show "n of 4 fragments restored" and one card per anomaly. Each card SHALL have a clue that names a place but not the fault, a link to that place, a hint behind a disclosure, and an answer box.
+The site SHALL provide a field notes page at `/archive/`, linked from the site footer. The page SHALL show "n of 4 fragments restored" and one card per anomaly. Each card SHALL have a clue that names a place but not the fault, a link to that place, a hint behind a disclosure, and an answer box.
 
 #### Scenario: Opening the field notes
 
@@ -104,7 +123,7 @@ The site SHALL provide a field notes page at `/archive/`, linked from every page
 
 ### Requirement: Typed answers
 
-Each answer box SHALL accept its anomaly's answers in English or French, as whole words, ignoring case, accents and punctuation. A correct answer SHALL log the find and replace the form with the restored text, which SHALL receive focus. A wrong answer SHALL be refused with a message attached to the input.
+Each answer box SHALL accept its anomaly's answers in English or French, in digits or in words, as whole words, ignoring case, accents and punctuation. A correct answer SHALL log the find and replace the form with the restored text, which SHALL receive focus. A wrong answer SHALL be refused with a message attached to the input.
 
 #### Scenario: Wrong answer, then right answer
 

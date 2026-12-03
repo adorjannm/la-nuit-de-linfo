@@ -93,19 +93,19 @@ docs/challenges/      jury evidence per challenge
 
 ### How the investigation works
 
-- **Field notes.** The page is `/archive/`, linked as *Field notes* in every page footer. It counts *n of 4 fragments restored* and has one card per anomaly. Each card has a clue that names a place but not the fault, a *Visit …* link, a hint behind a disclosure, and an answer box.
-- **Logging a find.** Select the odd detail where it appears. Each anomaly is a real button that looks exactly like the text around it: text cursor, no hover change, the usual keyboard focus ring. Or type what you noticed in its card. Answers are accepted in English or French, ignoring case, accents and punctuation.
-- **Feedback.** A line under the detail says *Logged in your field notes.* and links to them. A small ✦ then marks the detail. AURA has its own line for each find in Discreet and Guided modes and stays quiet in Silent. The card shows what was wrong.
-- **Replay.** Finds are saved with the visit in this browser. *Start a new visit* on the entrance page clears them.
+- **Field notes.** The page is `/archive/`. It is linked as *Field notes* in the footer of the entrance, the atrium and the challenges page, and from each find. It counts *n of 4 fragments restored* and has one card per anomaly. Each card has a clue that names a place but not the fault, a *Visit …* link, a hint behind a disclosure, and an answer box.
+- **Logging a find.** Select the odd detail where it appears. Each anomaly is a real button that looks exactly like the text around it: the same cursor and line height, no hover change, the usual keyboard focus ring. Or type what you noticed in its card. Answers are accepted in English or French, in digits or in words, ignoring case, accents and punctuation.
+- **Feedback.** A line under the detail says *Logged in your field notes.* and links to them. The floor plan has no room for that line, so there it is read to screen readers only. A small ✦ then marks the detail. AURA has its own line for each find in Discreet and Guided modes and stays quiet in Silent. The card shows what was wrong.
+- **Replay.** Finds are saved with the visit in this browser. To start over, open a private window, or use *Start a new visit* on the entrance page. That button appears once a visit has started, and it clears progress and finds.
 
 ### The four anomalies
 
 #### 1. A plaque catalogued in 1846
 
-- **Description.** Every exhibit plaque ends with an archive number, `<year>.<gallery>.<station>`. Every object entered the archive in 2046 (`2046.PL.01`, `2046.PL.03`). The one exception is the 2026 exhibit, numbered **`1846.PL.02`**: catalogued two centuries before its object existed.
-- **Location.** `/museum/planet/`. Under *Explore the stations*, open the **Present** station. The number is the last line of the plaque. The Past and Future stations give the comparison.
+- **Description.** Every exhibit plaque carries an archive number in its fine print, `<year>.<gallery>.<station>`. Every object entered the archive in 2046 (`2046.PL.01`, `2046.PL.03`). The one exception is the 2026 exhibit, numbered **`1846.PL.02`**: catalogued two centuries before its object existed.
+- **Location.** `/museum/planet/`. Under *Explore the stations*, open the **Present** station. The number is the plaque's last line. The Past and Future stations give the comparison.
 - **Clue.** “Every object entered the archive in the same year. One plaque disagrees.”
-- **Accepted answers.** 1846, in digits or in words.
+- **Accepted answers.** 1846, in digits or in English or French words, such as *eighteen forty-six* or *dix-huit cent quarante-six*.
 - **Narrative intent.** The first slip is a record filed in the wrong century. It teaches the visitor to read the museum's fine print and compare like with like.
 
 #### 2. A clock that runs backwards
@@ -113,7 +113,7 @@ docs/challenges/      jury evidence per challenge
 - **Description.** Under *Your visit*, an *Archive clock* starts at the visitor's own local time and counts **backwards**. Once the anomaly is logged, the clock stops at **20:46:00**, the archive's year read as a time.
 - **Location.** `/museum/` (the atrium), the line under the *Your visit* heading.
 - **Clue.** “In the atrium, one instrument disagrees with your watch, and the gap keeps growing.”
-- **Accepted answers.** backwards, in reverse, counting down, à l'envers, à rebours.
+- **Accepted answers.** A phrase saying that it runs backwards, such as *backwards*, *in reverse*, *counting down*, *it goes back*, *à l'envers*, *à rebours* or *en arrière*.
 - **Narrative intent.** Time inside the archive runs back towards the visitor's own time, like the traveler who carried it back. It is the first sign that the archive was written after this visit.
 
 #### 3. A ledger certified in 2047
@@ -121,15 +121,15 @@ docs/challenges/      jury evidence per challenge
 - **Description.** The Council's budget board is stamped *Ledger certified · 3 December 2047*. That is a year after the archive itself, which ends in 2046.
 - **Location.** `/council/`, reached from *Council* in the header or *Review your budget in the Council* in the atrium. The stamp is directly under the *Credits spent* meter.
 - **Clue.** “Someone certified the Council's accounts on a date the archive has not reached.”
-- **Accepted answers.** 2047, in digits or in words.
+- **Accepted answers.** 2047, in digits or in English or French words, such as *two thousand and forty-seven* or *deux mille quarante-sept*.
 - **Narrative intent.** Someone handled the archive after 2046. The date is the first trace of who.
 
 #### 4. “You were here”
 
-- **Description.** The atrium floor plan says *You are here* in the rotunda. Inside the **locked** Hall of Tomorrow it also says **“You were here”**. The visitor cannot have entered that room yet. The marker disappears once the Hall opens.
+- **Description.** The atrium floor plan says *You are here* in the rotunda. Inside the **locked** Hall of Tomorrow it also says **“You were here”**. The visitor cannot have entered that room yet. The marker shows only while the Hall is locked, so it must be found before all six galleries are complete, or after starting over (see *Replay*).
 - **Location.** `/museum/`, on the *Floor plan*: the top centre room, the Hall of Tomorrow, under its lock.
 - **Clue.** “The floor plan tells you where you are. Read it again: it also remembers you somewhere else.”
-- **Accepted answers.** What the plan says: “you were here” or “vous étiez ici”. Naming the room alone is not enough.
+- **Accepted answers.** What the plan says, in any person: *you were here*, *I was here*, *vous étiez ici* or *j'étais là*. Naming the room alone is not enough.
 - **Narrative intent.** The archive remembers the visitor in a room they have not opened. Whoever wrote it has already been inside the Hall.
 
 ### The ending
@@ -140,7 +140,7 @@ Once all four anomalies are logged, the field notes end with *A note in your own
 
 - **Discreet but identifiable.** Each anomaly sits in print a careful visitor already reads, in the type and position of its surroundings. Each card names the room, and each hint names the exact spot, so nobody stays stuck.
 - **Fiction only.** The anomalies live in the museum's fictional interface: archive numbers, the archive clock, the ledger stamp and the plan's labels. They never change sourced facts, "not a prediction" labels, credits, strategies or gallery completion.
-- **Accessible.** Every anomaly is a real button with visible focus, and every result is announced politely. The clock's accessible name stays *Archive clock*, and the ticking time is not announced every second. Selecting the clock stops it, so the auto-updating text has a stop control (WCAG 2.2.2). Every find can be typed instead of spotted. A restored card's text receives focus.
+- **Accessible.** Every anomaly is a real button with visible focus, and every result is announced politely. The clock's accessible name stays *Archive clock*, and the ticking time is not announced every second. Selecting the clock stops it for good. Nothing on screen says so, to keep the anomaly discreet, so we do not claim it as a WCAG 2.2.2 stop control. Every find can be typed instead of spotted. A restored card's text receives focus.
 - **Static and private.** Finds are stored with the visit in `localStorage` and never sent anywhere. The static HTML shows `--:--:--` until the clock starts in the browser.
 
 ### Code and tests
@@ -152,6 +152,7 @@ Once all four anomalies are logged, the field notes end with *A note in your own
   - the field notes (`field-notes.tsx`). The route is `src/app/archive/`.
 - `src/tests/e2e/archive.spec.ts` runs on desktop and mobile. It covers:
   - each anomaly found with a pointer or the keyboard;
+  - the misfiled number with the same line height and cursor as an ordinary one;
   - the clock counting backwards and stopping;
   - finds kept after a reload;
   - typed answers in English and French;

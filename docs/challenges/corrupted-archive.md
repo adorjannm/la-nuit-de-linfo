@@ -4,7 +4,7 @@
 
 **Where:**
 - The anomalies are in `/museum/planet/`, `/museum/` and `/council/`.
-- The investigation page is `/archive/`, linked as *Field notes* in every page footer.
+- The investigation page is `/archive/`. It is linked as *Field notes* in the footer of the entrance, the atrium and the challenges page, from the challenges page entry, and from each find.
 
 **Code:**
 - `src/features/challenges/archive/`: the anomaly records and pure logic, each with unit tests, plus `spots.tsx` and `field-notes.tsx`.
@@ -17,19 +17,21 @@ The museum's archive came back from 2046, and it did not travel well. Four detai
 
 ## Demo steps for the jury
 
-1. Open `/archive/` from *Field notes* in the footer. It reads *0 of 4 fragments restored* and shows four cards. Each card has a clue, a *Visit …* link, a hint and an answer box.
+1. Open `/archive/` from *Field notes* in the atrium's footer. It reads *0 of 4 fragments restored* and shows four cards. Each card has a clue, a *Visit …* link, a hint and an answer box.
 2. **Plaque.** Follow *Visit The Planet*.
    1. Open the **Past** station. The plaque's last line reads *Archive no. 2046.PL.01*.
    2. Close it and open the **Present** station. This plaque reads *Archive no. 1846.PL.02*.
    3. Select that number: click it, or Tab to it and press Enter. The line below it says *Logged in your field notes.* and the number gains a ✦. The exhibit stays open.
 3. **Clock.** Go to the atrium (*Atrium* in the header) and watch the *Archive clock* under *Your visit*. It counts backwards from your local time. Select it and it stops at 20:46:00.
-4. **Floor plan.** On the same page, look at the Hall of Tomorrow on the floor plan. Under its lock it says *You were here*. Select it.
+4. **Floor plan.** On the same page, look at the Hall of Tomorrow on the floor plan. Under its lock it says *You were here*. Select it, and the marker gains a ✦.
+   - The marker shows only while the Hall is locked, so do this before completing all six galleries.
+   - The plan has no room for a sentence, so the confirmation is read to screen readers only.
    - AURA comments on each find in Discreet (the default) and Guided modes, here with *Someone was here before you* and a link, *Open your field notes*.
    - AURA waits 8 seconds between unprompted lines, so a find made right after another of its lines gets no comment.
 5. **Ledger.** Open *Council* in the header. Under the *Credits spent* meter it says *Ledger certified · 3 December 2047*. Select it. The credits do not change.
 6. Return to `/archive/`. It reads *4 of 4 fragments restored*, every card shows what was wrong, and the closing note *A note in your own hand* appears.
 7. Reload the page. Every find is still there.
-8. **Typed answers.** Start again with a fresh visit: use *Start a new visit* → *Clear progress* on the entrance page, or a private window.
+8. **Typed answers.** Start again with a fresh visit: open a private window, or use *Start a new visit* → *Clear progress* on the entrance page. That button appears once a visit has started.
    1. In `/archive/`, type *Hall of Tomorrow* in card 4. It is refused with a message, because naming the room is not enough.
    2. Type *vous étiez ici* instead. The card is restored and its text receives focus.
    3. Other accepted answers include *dix-huit cent quarante-six*, *it runs backwards* and *2047*.
@@ -37,8 +39,8 @@ The museum's archive came back from 2046, and it did not travel well. Four detai
 ## Accessibility
 
 - **Keyboard.** Every anomaly is a button in the tab order with the site's focus ring. Enter or Space logs it.
-- **Screen readers.** Results are announced through polite status lines. The clock's accessible name stays *Archive clock*, and its time can be read without being announced every second. A restored card's text receives focus.
-- **Stop control.** Selecting the clock stops it (WCAG 2.2.2), and it stays stopped after a reload.
+- **Screen readers.** Results are announced through polite status lines, and the field notes announce a repeated wrong answer again. The clock's accessible name stays *Archive clock*, and its time is read right after it without being announced every second. A restored card's text receives focus.
+- **Clock.** Selecting the clock stops it, and it stays stopped after a reload. Nothing on screen says so, to keep the anomaly discreet, so we do not claim it as a WCAG 2.2.2 stop control.
 - **Mobile.** The floor plan's Hall cell fits its marker at 372 px wide (checked in a browser). The e2e spec runs on a Pixel 7 profile.
 
 ## Privacy and storage
@@ -53,7 +55,8 @@ Finds are stored only in this browser, as IDs in `foundAnomalies` under the `loc
 - **anomaly records:**
   - unique IDs that name places;
   - every listed answer accepted for its own anomaly;
-  - clues that never contain answers;
+  - clues, hints and questions that never contain answers;
+  - natural phrasings accepted and near misses refused;
   - one AURA line per anomaly;
   - links that work before the visit is complete;
 - **the backwards clock:**
@@ -65,9 +68,9 @@ Finds are stored only in this browser, as IDs in `foundAnomalies` under the `loc
 - **AURA:** its own line for each find in Discreet mode, none in Silent.
 
 `npm run test:e2e` (Playwright, Chromium desktop and Pixel 7) runs `archive.spec.ts`:
-- the misfiled plaque logged by keyboard, with the exhibit kept open;
+- the misfiled plaque logged by keyboard, with the exhibit kept open, and the same line height and cursor as an ordinary plaque;
 - the clock counting backwards second by second, stopping at 20:46:00 and staying stopped after a reload;
-- the floor plan marker, gone once the Hall opens;
+- the floor plan marker, with the plan's arrow cursor and a confirmation for screen readers only, gone once the Hall opens;
 - the ledger stamp, leaving credits unchanged;
 - typed answers in English and French, with a wrong answer refused;
 - the closing note at 4 of 4;
@@ -76,4 +79,4 @@ Finds are stored only in this browser, as IDs in `foundAnomalies` under the `loc
 ## Known limitations
 
 - *Start a new visit* also clears the field notes, but its confirmation text does not say so.
-- `/challenges` is still a placeholder. The field notes are reachable from every page footer.
+- The floor plan marker shows only while the Hall of Tomorrow is locked. A visitor who completes all six galleries first can no longer find anomaly 4 in the museum, and has to start over to see it.
