@@ -56,7 +56,7 @@ export function ChallengeCard({ entry, number }: { entry: ChallengeEntry; number
     >
       <div>
         {/* Catalogue number: decorative, the list already gives the position. */}
-        <p aria-hidden="true" className="font-serif text-lg tabular-nums text-brass-deep">
+        <p aria-hidden="true" className="font-serif text-lg lining-nums tabular-nums text-brass-deep">
           {String(number).padStart(2, '0')}
         </p>
         <h2 id={headingId} lang="fr" className="mt-1 text-2xl sm:text-3xl">
