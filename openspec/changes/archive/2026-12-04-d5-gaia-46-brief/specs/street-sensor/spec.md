@@ -155,7 +155,7 @@ The charts SHALL be hidden from assistive technology. As their text alternative,
 #### Scenario: Charts cover the history
 
 - **WHEN** more than 60 readings have arrived
-- **THEN** the temperature, humidity and PM2.5 charts show the latest 60 readings (15 simulated hours) on one simulated time axis, with the threshold line on the temperature chart only
+- **THEN** the temperature, humidity and PM2.5 charts show the latest 60 readings, 15 simulated minutes apart, on one simulated time axis, with the threshold line on the temperature chart only
 
 ### Requirement: Device identity
 
