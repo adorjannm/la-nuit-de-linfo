@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Scientific Evidence Inspector' };
 export default function Page() {
   return (
     <main id="main" className="mx-auto w-full max-w-4xl flex-1 px-6 py-16">
-      <p className="text-sm uppercase tracking-widest text-forest">Data Detective · Archive lab</p>
+      <p className="signage text-highlight">Data Detective challenge</p>
       <h1 className="mt-2 font-serif text-4xl">Scientific Evidence Inspector</h1>
       <p className="mt-4 max-w-2xl text-lg">
         Before a figure enters the museum, someone has to check it. Inspect how a city&apos;s
