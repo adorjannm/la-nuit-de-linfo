@@ -1,12 +1,17 @@
 /**
  * The gallery content the Hall of Tomorrow and the letter read from.
- * Single switch point: replace the demo import with the real registry from
- * `src/content/galleries/` (D5/D6) and set `USES_DEMO_CONTENT` to false.
+ * Single switch point: each gallery's reviewed content from `src/content/galleries/` (D5/D6)
+ * overrides its demo stand-in. Once all six are real, drop the demo spread and set
+ * `USES_DEMO_CONTENT` to false.
  */
+import { planetGallery } from '@/content/galleries/planet';
 import type { Gallery, GalleryId, InvestmentTier, StrategyId } from '@/domain/types';
 import { DEMO_GALLERIES } from './demo-galleries';
 
-export const HALL_GALLERIES: Partial<Record<GalleryId, Gallery>> = DEMO_GALLERIES;
+export const HALL_GALLERIES: Partial<Record<GalleryId, Gallery>> = {
+  ...DEMO_GALLERIES,
+  planet: planetGallery,
+};
 export const USES_DEMO_CONTENT = true;
 
 const FALLBACK_TITLES: Record<GalleryId, string> = {
