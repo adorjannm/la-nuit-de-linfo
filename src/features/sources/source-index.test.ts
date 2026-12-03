@@ -138,6 +138,10 @@ describe('published museum sources', () => {
     for (const g of PUBLISHED_GALLERIES) expect(galleryExhibits(g)).toHaveLength(5);
   });
 
+  it('lists Planet and Essentials as rooms, in museum order', () => {
+    expect(index.groups.slice(0, 2).map((g) => g.galleryId)).toEqual(['planet', 'essentials']);
+  });
+
   it('only links to https URLs', () => {
     for (const s of Object.values(sources)) expect(new URL(s.url).protocol, s.id).toBe('https:');
   });
