@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { GALLERY_IDS, STRATEGY_IDS } from '@/domain/constants';
-import { getAllOutcomes, getAlternativeFutures, getOutcome, getPreviewScenario } from '@/domain/decisions';
+import {
+  getAllOutcomes,
+  getAlternativeFutures,
+  getInvestmentPreview,
+  getOutcome,
+  getPreviewScenario,
+} from '@/domain/decisions';
 import { buildLetter, LETTER_CAVEAT, LETTER_CLOSING, LETTER_SALUTATION } from '@/domain/letter';
 import type { GalleryProgress, InvestmentTier, StrategyId, VisitorState } from '@/domain/types';
 import { createInitialVisitorState } from '@/domain/visitor';
@@ -171,5 +177,25 @@ describe('getAlternativeFutures', () => {
       'Test planet c moderate description.',
     ]);
     expect(alternatives[0]?.scenario).toBe(galleries.planet.future.a);
+  });
+});
+
+describe('getInvestmentPreview', () => {
+  it('uses the submitted strategy and current tier', () => {
+    expect(getInvestmentPreview(galleries.planet, progress('c', 15))).toMatchObject({
+      tier: 'moderate',
+      description: 'Test planet c moderate description.',
+      isPreview: false,
+    });
+  });
+
+  it('falls back to a labelled scenario A preview before a choice', () => {
+    const preview = getInvestmentPreview(galleries.planet, progress(null, 30));
+    expect(preview.scenario).toBe(galleries.planet.future.a);
+    expect(preview).toMatchObject({ tier: 'high', isPreview: true });
+  });
+
+  it('treats an invalid stored amount as 0 credits in the preview', () => {
+    expect(getInvestmentPreview(galleries.planet, progress(null, 7)).tier).toBe('none');
   });
 });
