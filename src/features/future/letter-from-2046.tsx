@@ -8,6 +8,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { buttonClasses } from '@/components/ui/button';
 import { canEnterFuture } from '@/domain/completion';
 import { ROUTES } from '@/domain/constants';
 import { getAllOutcomes } from '@/domain/decisions';
@@ -39,7 +40,7 @@ function ResetVisit() {
     <div
       role="group"
       aria-labelledby="reset-warning"
-      className="w-full max-w-md rounded border border-charcoal/20 bg-white/70 p-4 text-center"
+      className="w-full max-w-md rounded-[2px] border border-rule bg-surface-raised p-4 text-center"
     >
       <p id="reset-warning">
         This clears your choices, credits and progress on this device. Your display preferences
@@ -52,7 +53,7 @@ function ResetVisit() {
             resetVisit();
             router.push(ROUTES.entrance);
           }}
-          className="rounded-full bg-charcoal px-4 py-2 text-sm font-medium text-ivory"
+          className="inline-flex min-h-11 items-center rounded-[2px] bg-charcoal px-4 text-sm font-medium text-ivory hover:bg-forest-deep"
         >
           Yes, clear my visit
         </button>
@@ -60,7 +61,7 @@ function ResetVisit() {
           type="button"
           autoFocus
           onClick={() => setConfirming(false)}
-          className="rounded-full border border-charcoal px-4 py-2 text-sm font-medium"
+          className="inline-flex min-h-11 items-center rounded-[2px] border border-charcoal px-4 text-sm font-medium hover:bg-limestone"
         >
           Cancel
         </button>
@@ -123,13 +124,13 @@ export function LetterFrom2046() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-full bg-forest px-6 py-3 font-medium text-ivory hover:bg-charcoal"
+            className={buttonClasses('primary')}
           >
             Print or save as PDF
           </button>
           <Link
             href={ROUTES.council}
-            className="rounded-full border border-forest px-6 py-3 font-medium text-forest hover:bg-forest hover:text-ivory"
+            className={buttonClasses('secondary')}
           >
             Try another future in the Council
           </Link>
