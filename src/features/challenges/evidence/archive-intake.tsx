@@ -139,7 +139,8 @@ function ArchiveIntakeRecord() {
           <p className="text-sm font-semibold">Renewable share of the city’s monthly electricity</p>
           {hydrated ? (
             <>
-              <p className="mt-2 flex min-h-12 flex-wrap items-baseline gap-x-4 font-serif tabular-nums">
+              {/* Lining figures: the museum serif defaults to old-style numerals. */}
+              <p className="mt-2 flex min-h-12 flex-wrap items-baseline gap-x-4 font-serif lining-nums tabular-nums">
                 <Figure record={record} />
               </p>
               <p className="mt-3">
