@@ -29,11 +29,14 @@ Helpers in this skill's folder (`${CLAUDE_SKILL_DIR}`; in this repository
   is empty too, ask which part of the code to analyse.
 - Read the project rules first (`AGENTS.md`, `CLAUDE.md`, `README.md`): ownership, frozen
   contracts, "no new dependencies", required checks. They constrain which fixes are allowed.
+- Record `git rev-parse HEAD` and `git status --short` now. Other people may commit while you
+  work; check both again before reporting.
 - Note the runtime (browser, Node, other) and the **hot paths**: code that runs per frame, per
-  keystroke or click, per render, per request, per loop item or on every page load. Waste on a
-  hot path matters; code that runs once rarely does.
+  keystroke or click, per render, per request or per loop item. Tell a full page load (direct
+  URL, reload: scripts start again) from a client-side navigation (state and modules stay in
+  memory). Waste on a hot path matters; code that runs once rarely does.
 - If the user only asks for an audit (« analyse », « audit », "report only"), stop after step 2
-  and report. Otherwise continue.
+  and report with the audit format in step 7. Otherwise continue.
 
 ## 2. Detect
 
@@ -73,6 +76,7 @@ secondary metric with its spread.
 |---|---|---|
 | Re-renders | component renders per interaction (count) | Playwright + `browser-probe.js`: `window.__greenskill.snapshot().reactRenders`, `touched(selector)` for rows |
 | Storage or network I/O | `setItem`, `fetch`, XHR calls and characters written per scripted flow | Playwright + `browser-probe.js` |
+| Requests and transfer, including prefetches and lazy chunks | requests and bytes per flow | Playwright: count `page.on('requestfinished')` and sum `(await request.sizes()).responseBodySize` |
 | Timers and listeners | intervals still active after leaving a view; add vs remove listener calls | Playwright + `browser-probe.js` (navigate away and back) |
 | Download size | JS bytes per route, raw and gzip (bytes) | `node "${CLAUDE_SKILL_DIR}/scripts/route-js-bytes.mjs" --out out /route/` after a static build; `npx next analyze --output` on Next.js 16.1+ |
 | CPU in Node code | median wall time over ≥ 5 runs (ms), or a CPU profile | a small benchmark script calling the function N times; `node --cpu-prof` |
@@ -89,8 +93,16 @@ await page.evaluate(() => window.__greenskill.reset());
 const counts = await page.evaluate(() => window.__greenskill.snapshot());
 ```
 
+The probe counts from the first script of the page. To measure page-load work (hydration
+writes, prefetches), do not reset: wait for a defined ready condition and read the counters.
+It cannot see code paths where the browser refuses the API itself (for example blocked
+storage, which throws on `window.localStorage`): cover those with a unit test that injects a
+counting fake.
+
 Record: commit SHA, OS, runtime and browser versions, build mode, the exact command, the
-metric and unit, the number of runs, the median and min–max. Keep the raw output.
+metric and unit, the number of runs, the median and min–max. Keep the raw output. When the
+machine is shared or busy, interleave before and after runs in the same session instead of
+measuring them minutes apart.
 
 ## 5. Fix, then measure after
 
@@ -111,7 +123,8 @@ metric and unit, the number of runs, the median and min–max. Keep the raw outp
 
 ## 7. Report
 
-Use this structure, in the user's language:
+Check `git rev-parse HEAD` and `git status --short` again, and say if the code changed under
+you. Then use this structure, in the user's language:
 
 1. **Scope**: what was analysed, at which commit.
 2. **Findings**: table with location, waste, frequency, status (fixed / detected, not
@@ -121,6 +134,9 @@ Use this structure, in the user's language:
    min–max for timings.
 5. **Verdict**: improved, neutral or worse, in measured terms.
 6. **Limitations**: what the metric does not show.
+
+For an audit only, report 1 and 2, with the smallest fix and the metric you would use for each
+finding, the categories where you found nothing, and what you did not check.
 
 ## Honesty rules
 

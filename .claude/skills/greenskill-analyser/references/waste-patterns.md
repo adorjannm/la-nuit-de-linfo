@@ -17,7 +17,7 @@ rg -n -e "useEffect\(\(\) => \{" -A8 --glob "*.tsx"                             
 | Waste | Waste when | Smallest fix | Not waste when |
 |---|---|---|---|
 | Whole store or whole-object subscription | The component reads one field but re-renders when anything in the object changes | Select the field or a primitive derived from it; split the component so only the part that needs the object subscribes | The component really renders every field |
-| List rows re-rendered by their parent | One item changes and every row re-runs | `memo(Row)` plus stable props: `useCallback` for handlers; unchanged items keep their object identity | Rows are plain elements, or the list is tiny and rarely updated |
+| List rows re-rendered by their parent | One item changes and every row re-runs | `memo(Row)` plus stable props: `useCallback` for handlers; unchanged items keep their object identity | Rows are plain elements, or the probe's `touched()` already shows only the changed rows re-render. Do not guess from list size: even six rows updated on every click are worth measuring |
 | New callbacks or objects on every render | They are passed to a **memoized** child, which then re-renders anyway | `useCallback` / `useMemo`, or hoist constants out of the component | The child is not memoized (an inline function then costs almost nothing) |
 | Expensive derivation in render | Large input sorted, filtered or parsed on every render | `useMemo` keyed on the input, or compute once outside React | The input is a few dozen items |
 | Effect without correct dependencies | It runs after every render or sets state in a loop | Correct dependencies; derive during render instead of syncing state | — |
@@ -68,20 +68,26 @@ Measure: length after N operations in a unit test; heap used after `global.gc()`
 
 ```sh
 rg -n -e "localStorage\." -e "sessionStorage\." -e "indexedDB" -e "persist\(" -e "writeFile"
+rg -n -e "onRehydrateStorage" -e "setState\(\{ ?is"                          # state flags set through a persisted store
 rg -n -B3 -A3 -e "fetch\(" -e "axios\." -e "XMLHttpRequest"                  # look for loops and effects around them
+rg -n -e "<Link" --glob "*.tsx"                                              # Next.js links prefetch when visible
 ```
 
 | Waste | Smallest fix |
 |---|---|
 | Writes on every change, including identical values | Skip the write when the serialized value is unchanged; write only on real changes; debounce bursts and flush on `pagehide` |
+| Persistence middleware writing when a non-persisted field changes (Zustand `persist`: `partialize` filters *what* is written, not *when*, so `setState({ isHydrated: true })` rewrites the stored record) | Skip identical serialized writes in the storage adapter, or keep ephemeral flags outside the persisted store |
+| Storage access retried after the browser refused it (each attempt throws again) | Remember the failure for the page's lifetime. Test it with an injected counting storage: the browser probe cannot see this path |
 | Storage read during render | Read once (store hydration, `useSyncExternalStore`, a module cache) |
 | Calls inside a loop (N+1) | One batched call, a bulk endpoint, or `Promise.all` with a concurrency limit |
 | The same request repeated | Cache immutable responses; share one in-flight promise; fetch once per route |
 | Polling a server | Longer interval, pause when hidden, conditional requests (`ETag`) or push |
+| Links prefetching routes few visitors open (footer pages, locked areas) | `prefetch={false}` on those links only. It makes their first navigation slower: a UX decision for the page owner |
 
 Measure: `storageSetItem`, `storageCharsWritten`, `fetchCalls`, `xhrCalls` from
-`browser-probe.js` over the same scripted flow. Browsers may coalesce identical writes
-internally, so report calls issued by the page, not disk writes.
+`browser-probe.js` over the same scripted flow; requests and bytes (prefetches included) with
+Playwright's `requestfinished` event and `request.sizes()`. Browsers may coalesce identical
+writes internally, so report calls issued by the page, not disk writes.
 
 ## Download size (bundle)
 
