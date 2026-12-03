@@ -1,0 +1,142 @@
+'use client';
+
+import Link from 'next/link';
+import { useRef, useState } from 'react';
+import { isGalleryComplete } from '@/domain/completion';
+import { ROUTES, STATIONS, STRATEGY_IDS } from '@/domain/constants';
+import { getInvestmentTier } from '@/domain/decisions';
+import type { Exhibit, Gallery, GalleryProgress, Station, StrategyId } from '@/domain/types';
+import { useIsHydrated } from '@/state/hydration';
+import { selectStorageAvailable, useVisitorStore, visitorStore } from '@/state/visitor-store';
+import { ExhibitDetails, FutureContext, GalleryPanel, StrategyForm } from './gallery-panel';
+import styles from './gallery.module.css';
+
+const stationLabels: Record<Station, string> = { past: 'Past', present: 'Present', future: 'Future' };
+
+interface AccessibleRoomProps {
+  exhibits: Record<Station, Exhibit>;
+  progress: GalleryProgress;
+  ready: boolean;
+  onOpenStation: (station: Station, opener: HTMLButtonElement) => void;
+  onOpenDilemma: (opener: HTMLButtonElement) => void;
+}
+
+function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemma }: AccessibleRoomProps) {
+  return (
+    <>
+      <section aria-labelledby="gallery-stations">
+        <h2 className={styles.sectionTitle} id="gallery-stations">Explore the stations</h2>
+        <ul className={styles.stations}>
+          {STATIONS.map((station) => (
+            <li key={station}>
+              <button
+                type="button"
+                className={styles.station}
+                aria-haspopup="dialog"
+                disabled={!ready}
+                onClick={(event) => onOpenStation(station, event.currentTarget)}
+              >
+                <span className={styles.stationArtwork} data-period={station} aria-hidden="true" />
+                <span className={styles.stationCaption}>
+                  <span className={styles.period}>{stationLabels[station]} · {exhibits[station].yearLabel}</span>
+                  <span className={styles.stationTitle}>{exhibits[station].title}</span>
+                  <span className={styles.stationAction}>
+                    {progress.visited.includes(station) ? 'Revisit exhibit' : 'Open exhibit'}
+                    <span aria-hidden="true">↗</span>
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className={styles.decision} aria-labelledby="gallery-decision">
+        <div>
+          <h2 className={styles.sectionTitle} id="gallery-decision">Decision chamber</h2>
+          <p>Choose the strategy that shapes your future exhibit.</p>
+        </div>
+        <button
+          type="button"
+          className={styles.primary}
+          aria-haspopup="dialog"
+          disabled={!ready}
+          onClick={(event) => onOpenDilemma(event.currentTarget)}
+        >
+          {progress.strategy === null ? 'Choose a strategy' : 'Review your strategy'}
+        </button>
+      </section>
+    </>
+  );
+}
+
+export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; preview?: boolean }) {
+  const ready = useIsHydrated();
+  const storageAvailable = useVisitorStore(selectStorageAvailable);
+  const progress = useVisitorStore((state) => state.galleries[gallery.id]);
+  const [activePanel, setActivePanel] = useState<Station | 'decision' | null>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const future = gallery.future[progress.strategy ?? STRATEGY_IDS[0]];
+  const exhibits = { past: gallery.past, present: gallery.present, future: future.exhibit };
+  const selectedExhibit = activePanel && activePanel !== 'decision' ? exhibits[activePanel] : null;
+  const strategy = gallery.dilemma.options.find((option) => option.id === progress.strategy);
+
+  function openPanel(panel: Station | 'decision', opener: HTMLButtonElement) {
+    openerRef.current = opener;
+    setActivePanel(panel);
+  }
+
+  function closePanel() {
+    setActivePanel(null);
+    openerRef.current?.focus();
+  }
+
+  function confirmStrategy(strategyId: StrategyId) {
+    visitorStore.getState().setStrategy(gallery.id, strategyId);
+  }
+
+  return (
+    <main id="main" className={styles.gallery}>
+      <nav className={styles.navigation} aria-label="Gallery navigation">
+        <Link href={ROUTES.museum}><span aria-hidden="true">←</span> Atrium</Link>
+        {preview && <span className={styles.preview}>Demo exhibits</span>}
+      </nav>
+      <header className={styles.heading}>
+        <h1>{gallery.title}</h1>
+        <p>{gallery.description}</p>
+      </header>
+      <div className={styles.progress} role="status">
+        <span>{progress.visited.length} of {STATIONS.length} stations visited</span>
+        <span>{strategy ? `Strategy confirmed · ${strategy.label}` : 'Strategy pending'}</span>
+        {isGalleryComplete(progress) && <strong>Gallery complete</strong>}
+      </div>
+      {!storageAvailable && <p role="status">Saving is unavailable. Progress lasts until you close or reload this page.</p>}
+
+      <AccessibleRoom
+        exhibits={exhibits}
+        progress={progress}
+        ready={ready}
+        onOpenStation={openPanel}
+        onOpenDilemma={(opener) => openPanel('decision', opener)}
+      />
+
+      {selectedExhibit && (
+        <GalleryPanel
+          title={selectedExhibit.title}
+          period={activePanel === 'future'
+            ? (strategy ? 'Possible 2046 scenario' : 'Possible 2046 scenario · strategy preview')
+            : selectedExhibit.yearLabel}
+          onOpened={() => visitorStore.getState().markVisited(gallery.id, selectedExhibit.period)}
+          onClose={closePanel}
+        >
+          <ExhibitDetails exhibit={selectedExhibit} />
+          {activePanel === 'future' && <FutureContext scenario={future} tier={getInvestmentTier(progress.investment)} />}
+        </GalleryPanel>
+      )}
+      {activePanel === 'decision' && (
+        <GalleryPanel title="Decision chamber" onClose={closePanel}>
+          <StrategyForm dilemma={gallery.dilemma} confirmed={progress.strategy} onConfirm={confirmStrategy} />
+        </GalleryPanel>
+      )}
+    </main>
+  );
+}
