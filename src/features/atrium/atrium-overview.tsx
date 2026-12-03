@@ -32,7 +32,7 @@ export function AtriumOverview() {
         </h2>
         {hydrated ? (
           <>
-            <p className="mt-2 font-serif text-2xl">
+            <p className="mt-2 font-serif text-2xl lining-nums">
               {completed} of {total} galleries complete
             </p>
             <p className="mt-2 text-ink-soft">

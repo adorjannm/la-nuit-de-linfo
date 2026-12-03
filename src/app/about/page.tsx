@@ -11,12 +11,12 @@ export default function AboutPage() {
     <main id="main" className="w-full flex-1">
       <div className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8 sm:py-20">
         <h1 className="text-5xl sm:text-6xl">About the museum</h1>
-        <p className="prose-serif mt-6 text-xl text-ink-soft">
+        <p className="leading-relaxed mt-6 text-xl text-ink-soft">
           MUSEUM 2046 is a virtual museum of science and society. It was built by a team of seven
           during La Nuit de l&apos;Info 2026, in a single night.
         </p>
 
-        <div className="prose-serif mt-12 space-y-10 text-lg">
+        <div className="leading-relaxed mt-12 space-y-10 text-lg">
           <section aria-labelledby="about-visit">
             <h2 id="about-visit" className="text-3xl">
               Twenty years back, twenty years ahead

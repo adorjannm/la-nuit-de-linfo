@@ -43,7 +43,7 @@ export function RoutePlaceholder({
           <h1 className="mt-3 text-[clamp(3rem,9vw,6.75rem)] leading-[1.05] tracking-[-0.03em]">
             {room.name}
           </h1>
-          <p className="prose-serif mt-6 max-w-[46ch] text-xl italic text-ink-soft">
+          <p className="mt-6 max-w-[46ch] text-xl leading-relaxed text-ink-soft">
             This gallery is being installed. Its exhibits will open here as soon as their texts
             and sources have been checked.
           </p>
@@ -61,7 +61,7 @@ export function RoutePlaceholder({
   return (
     <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-5 py-16 sm:px-8 sm:py-20">
       <h1 className="text-5xl">{title}</h1>
-      <p className="prose-serif mt-5 text-xl text-ink-soft">{purpose}</p>
+      <p className="leading-relaxed mt-5 text-xl text-ink-soft">{purpose}</p>
       {children}
       <div className="mt-10 flex flex-wrap gap-4">
         <Link href={ROUTES.museum} className={buttonClasses('primary')}>

@@ -16,6 +16,11 @@
   clip-path: inset(0 -100vmax);
 }
 
+/* The Planet's archive intake card (Data Detective) hangs on the wall after the floor band. */
+.gallery:has(> :global(#archive-intake)) {
+  padding-block-end: clamp(3rem, 6vw, 5rem);
+}
+
 .navigation,
 .progress,
 .decision,
@@ -61,10 +66,8 @@
 .heading p {
   max-width: 44ch;
   color: var(--ink-soft);
-  font-family: var(--font-serif);
-  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
-  font-style: italic;
-  line-height: 1.5;
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  line-height: 1.6;
 }
 
 /* Signage line: what is left to do in this room. */
@@ -76,8 +79,7 @@
   padding-block: 0.8rem;
   border-block: 1px solid var(--rule);
   font-family: var(--font-sans);
-  font-stretch: 88%;
-  font-weight: 560;
+  font-weight: 600;
   font-size: 0.95rem;
 }
 
@@ -90,8 +92,6 @@
   margin-inline-start: 0.5em;
   color: var(--highlight);
   font-family: var(--font-serif);
-  font-stretch: 100%;
-  font-style: italic;
   font-weight: 500;
 }
 
@@ -233,7 +233,6 @@
   align-items: baseline;
   gap: 0.15rem 0.6rem;
   font-family: var(--font-sans);
-  font-stretch: 88%;
   font-weight: 600;
   font-size: 0.9rem;
   color: var(--highlight);
@@ -242,9 +241,9 @@
 .year {
   color: var(--ink-soft);
   font-family: var(--font-serif);
-  font-stretch: 100%;
-  font-weight: 400;
-  font-size: 1rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+  font-size: 1.05rem;
 }
 
 .stationTitle {
@@ -254,9 +253,7 @@
 
 .scenarioNote {
   color: var(--ink-soft);
-  font-family: var(--font-serif);
-  font-size: 0.95rem;
-  font-style: italic;
+  font-size: 0.9rem;
 }
 
 .stationAction {
@@ -388,8 +385,8 @@
 }
 
 .exhibit {
-  font-family: var(--font-serif);
-  font-size: 1.075rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
 }
 
 .exhibit p + p {
@@ -400,7 +397,6 @@
   margin-block: 1.4rem 0.3rem;
   font-family: var(--font-sans);
   font-size: 0.95rem;
-  font-stretch: 88%;
   font-weight: 650;
   color: var(--highlight);
 }

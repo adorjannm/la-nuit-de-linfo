@@ -63,7 +63,7 @@ export function FutureArtifact({ outcome }: { outcome: Outcome }) {
           </dd>
         </dl>
 
-        <p className="prose-serif text-base">{description}</p>
+        <p className="leading-relaxed text-base">{description}</p>
 
         {tradeoff ? (
           <p className="text-sm text-ink-soft">

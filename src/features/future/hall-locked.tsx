@@ -10,7 +10,7 @@ function missingSteps(progress: GalleryProgress): string {
   const parts: string[] = [];
   if (opened < STATIONS.length) parts.push(`${opened} of ${STATIONS.length} stations opened`);
   if (progress.strategy === null) parts.push('choice pending');
-  return parts.join(', ');
+  return parts.join(' · ');
 }
 
 /** Point on the seal ring, in the door drawing's coordinates. */
@@ -103,12 +103,12 @@ export function HallLocked({
       <h1 id="hall-locked-title" className="mt-8 font-serif text-4xl sm:text-5xl">
         {title}
       </h1>
-      <p className="prose-serif mx-auto mt-4 max-w-[52ch] text-lg text-ink-soft">
+      <p className="leading-relaxed mx-auto mt-4 max-w-[52ch] text-lg text-ink-soft">
         Open the three stations and submit a choice in every gallery. Your 2046 takes shape only
         when all six are complete.
       </p>
 
-      <p className="mt-8 font-serif text-2xl text-highlight" id="hall-progress-label">
+      <p className="mt-8 font-serif text-2xl text-highlight lining-nums" id="hall-progress-label">
         {completed} of {GALLERY_IDS.length} galleries complete
       </p>
 
