@@ -29,4 +29,4 @@
 
 ## Workflow follow-up
 
-- Archive this change after the PR merges, so `openspec/specs/street-sensor/` records the sensor.
+- The code (#50) merged before this record was ready, so the follow-up PR that adds the record also archives it, creating `openspec/specs/street-sensor/`.
