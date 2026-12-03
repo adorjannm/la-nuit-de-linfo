@@ -69,7 +69,7 @@ export function mainBlobUrl(pathWithAnchor: string): string {
   return `${REPOSITORY_URL}/blob/main/${pathWithAnchor}`;
 }
 
-// Faire revenir une mascotte d'antan: AURA (D4).
+// Faire revenir une mascotte d'antan: AURA (D4, #6).
 const mascot: ChallengeEntry = {
   id: 'mascot',
   officialName: 'Faire revenir une mascotte d’antan',
@@ -85,7 +85,8 @@ const mascot: ChallengeEntry = {
   status: 'ready',
 };
 
-// Ctrl+Alt+Lab: GAIA-46 (D5). Its page belongs to PR #32, so no route is linked before it merges.
+// Ctrl+Alt+Lab: GAIA-46 (D5, #7). Its page belongs to PR #32, so nothing is linked before it
+// merges. Then: demo '/challenges/gaia-46/' (no ROUTES entry) and docs/challenges/ctrl-alt-lab.md.
 const ctrlAltLab: ChallengeEntry = {
   id: 'ctrl-alt-lab',
   officialName: 'Ctrl+Alt+Lab',
@@ -101,8 +102,9 @@ const ctrlAltLab: ChallengeEntry = {
   statusNote: 'Under review in pull request #32. Its demo and jury notes appear here once it is merged.',
 };
 
-// Bug dans la matrice: anomalies hidden in the museum (D6). No spoilers on this page: the
-// write-up (a README section) is for the jury to read after judging.
+// Bug dans la matrice: anomalies hidden in the museum (D6, #41). No spoilers on this page: the
+// write-up is for the jury to read after judging. Once merged: demo ROUTES.archive ("The
+// traveler's field notes") and the write-up at mainBlobUrl('README.md#bug-dans-la-matrice').
 const bugDansLaMatrice: ChallengeEntry = {
   id: 'bug-dans-la-matrice',
   officialName: 'Bug dans la matrice',
@@ -117,7 +119,8 @@ const bugDansLaMatrice: ChallengeEntry = {
   statusNote: 'Our write-up for the jury, a section of the README, is linked here once it is merged.',
 };
 
-// GreenSkill: a Claude skill, not part of the website (D1).
+// GreenSkill: a Claude skill, not part of the website (D1, #22). Once merged: the write-up at
+// docs/challenges/greenskill.md.
 const greenskill: ChallengeEntry = {
   id: 'greenskill',
   officialName: 'GreenSkill',
@@ -133,7 +136,8 @@ const greenskill: ChallengeEntry = {
   statusNote: 'The skill and its jury notes are linked here once they are merged.',
 };
 
-// Data Detective: the Scientific Evidence Inspector (D5).
+// Data Detective: the Scientific Evidence Inspector (D5, #18). The figure it checks in the Planet
+// gallery is #35.
 const dataDetective: ChallengeEntry = {
   id: 'data-detective',
   officialName: 'Data Detective',
