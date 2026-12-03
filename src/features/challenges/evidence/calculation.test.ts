@@ -9,6 +9,7 @@ import {
   createDecisionId,
   findDuplicates,
   getCurrentValue,
+  getLatestDecision,
   removeDuplicates,
   renewableSharePercent,
   roundOne,
@@ -121,6 +122,12 @@ describe('getCurrentValue', () => {
       percent: 71.4,
       status: 'flagged-original',
     });
+  });
+
+  it('getLatestDecision returns the last entry, or undefined when there is none', () => {
+    const last = entry('rejected', 'b');
+    expect(getLatestDecision([entry('accepted', 'a'), last])).toBe(last);
+    expect(getLatestDecision([])).toBeUndefined();
   });
 });
 
