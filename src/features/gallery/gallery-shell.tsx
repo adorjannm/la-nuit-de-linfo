@@ -8,6 +8,7 @@ import { getInvestmentTier } from '@/domain/decisions';
 import type { Exhibit, Gallery, GalleryProgress, Station, StrategyId } from '@/domain/types';
 import { useIsHydrated } from '@/state/hydration';
 import { selectStorageAvailable, useVisitorStore, visitorStore } from '@/state/visitor-store';
+import { GaiaSensorEntry } from '@/features/challenges/gaia/sensor-entry';
 import { ExhibitDetails, FutureContext, GalleryPanel, StrategyForm } from './gallery-panel';
 import styles from './gallery.module.css';
 
@@ -119,6 +120,7 @@ export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; p
         onOpenDilemma={(opener) => openPanel('decision', opener)}
       />
 
+      <GaiaSensorEntry galleryId={gallery.id} />
       {selectedExhibit && (
         <GalleryPanel
           title={selectedExhibit.title}
