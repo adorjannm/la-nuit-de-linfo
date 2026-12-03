@@ -31,6 +31,46 @@ async function seed(page: Page, galleries: Record<string, GalleryProgress>, tour
   ] as const);
 }
 
+test('entrance loads the local serif and keeps the inscription on one line', async ({ page }) => {
+  const [fontResponse] = await Promise.all([
+    page.waitForResponse((response) => response.request().resourceType() === 'font'),
+    page.goto(ROUTES.entrance),
+  ]);
+  expect(fontResponse.ok()).toBe(true);
+  const fontUrl = new URL(fontResponse.url());
+  expect(fontUrl.origin).toBe(new URL(page.url()).origin);
+  expect(fontUrl.pathname).toMatch(/\.woff2$/);
+
+  const title = page.getByRole('heading', { name: 'MUSEUM 2046' });
+  const typography = await title.evaluate(async (element) => {
+    const { fontFamily, fontWeight } = getComputedStyle(element);
+    const primaryFamily = fontFamily.split(',')[0];
+    const faces = await document.fonts.load(`${fontWeight} 32px ${primaryFamily}`, 'MUSEUM 2046');
+    const titleRange = document.createRange();
+    titleRange.selectNodeContents(element);
+    const bounds = titleRange.getBoundingClientRect();
+    return {
+      fontFamily,
+      fontWeight,
+      loadedWeights: faces.filter((face) => face.status === 'loaded').map((face) => face.weight),
+      lines: titleRange.getClientRects().length,
+      fitsViewport: bounds.left >= 0 && bounds.right <= window.innerWidth,
+    };
+  });
+  expect(typography.fontFamily).toContain('Iowan Old Style');
+  expect(typography.fontWeight).toBe('500');
+  expect(typography.loadedWeights).toEqual(['500']);
+  expect(typography.lines).toBe(1);
+  expect(typography.fitsViewport).toBe(true);
+
+  await expect(page.getByRole('heading', { name: 'How the visit works' }))
+    .toHaveCSS('font-family', typography.fontFamily);
+  const bodyFamily = await page.locator('body').evaluate((body) => getComputedStyle(body).fontFamily);
+  await expect(page.getByText('Twenty years back, twenty years ahead.'))
+    .toHaveCSS('font-family', bodyFamily);
+  await expect(page.getByText('Explore freely', { exact: true })).toHaveCSS('font-family', bodyFamily);
+});
+
 test('guided start leads to the atrium with a tour suggestion', async ({ page }) => {
   await page.goto(ROUTES.entrance);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('MUSEUM 2046');
