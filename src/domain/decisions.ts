@@ -100,3 +100,27 @@ export function getAllOutcomes(
 export function getPreviewScenario(gallery: Gallery): FutureScenario {
   return gallery.future.a;
 }
+
+export interface InvestmentPreview {
+  scenario: FutureScenario;
+  tier: InvestmentTier;
+  description: string;
+  /** True while no strategy is submitted: the UI must label the text as a preview. */
+  isPreview: boolean;
+}
+
+/**
+ * What the visitor's current allocation means for one gallery, shown next to the credit
+ * controls in the decision chamber. Uses the submitted strategy, or scenario A as a labelled
+ * preview before a choice. Invalid stored amounts count as 0 credits.
+ */
+export function getInvestmentPreview(gallery: Gallery, progress: GalleryProgress): InvestmentPreview {
+  const outcome = getOutcome(gallery, progress);
+  if (outcome) {
+    return { scenario: outcome.scenario, tier: outcome.tier, description: outcome.description, isPreview: false };
+  }
+  const scenario = getPreviewScenario(gallery);
+  const investment = isValidInvestmentAmount(progress.investment) ? progress.investment : 0;
+  const tier = getInvestmentTier(investment);
+  return { scenario, tier, description: scenario.byInvestment[tier], isPreview: true };
+}
