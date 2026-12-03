@@ -54,6 +54,15 @@ const hydrated = useIsHydrated();                  // gate future routes on this
 
 Rules: always pass a selector; never persist derived values; actions validate input and are no-ops (or return `false`) when invalid; show a notice when `storageAvailable` is false.
 
+## Shared UI (D2)
+
+- Tokens in `src/app/globals.css` (Tailwind names: `ivory`, `limestone`, `stone`, `brass`, `brass-deep`, `forest`, `forest-deep`, `charcoal`, `ink-muted`, `line`; gallery accents as `var(--gallery-<id>)`). Contrast ratios are noted in the file; brass is decorative only.
+- `@/components/ui/button`: `Button`, `ButtonLink`, `buttonClasses(variant)` (`primary` | `secondary` | `quiet`).
+- `@/components/ui/dialog`: controlled modal on native `<dialog>` (Escape/backdrop close, focus restore, `data-autofocus`).
+- `@/components/ui/storage-notice`: shows when storage is blocked.
+- `@/components/navigation/site-header`, `site-footer`, `nav-link` (sets `aria-current`).
+- `@/features/atrium/gallery-directory`: gallery names, topics and accents for wayfinding.
+
 ## Layout
 
 ```text

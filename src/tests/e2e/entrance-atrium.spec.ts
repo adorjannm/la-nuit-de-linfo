@@ -1,0 +1,125 @@
+import { expect, test, type Page } from '@playwright/test';
+import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
+import type { GalleryId, GalleryProgress } from '../../domain/types';
+
+// D2 journeys: entrance start/resume/reset and the atrium map, progress and Hall gate.
+
+const complete: GalleryProgress = { visited: ['past', 'present', 'future'], strategy: 'a', investment: 10 };
+const empty: GalleryProgress = { visited: [], strategy: null, investment: 0 };
+
+function allGalleries(progress: GalleryProgress): Record<GalleryId, GalleryProgress> {
+  return Object.fromEntries(GALLERY_IDS.map((id) => [id, progress])) as Record<GalleryId, GalleryProgress>;
+}
+
+async function seed(page: Page, galleries: Record<string, GalleryProgress>, tour = 'guided') {
+  const state = {
+    version: 1,
+    state: {
+      schemaVersion: 1,
+      started: true,
+      tour,
+      galleries,
+      preferences: { assistance: 'discreet', navigation: 'immersive' },
+      foundAnomalies: [],
+      evidenceDecisions: [],
+    },
+  };
+  await page.goto(ROUTES.privacy);
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+    VISITOR_STORAGE_KEY,
+    JSON.stringify(state),
+  ] as const);
+}
+
+test('guided start leads to the atrium with a tour suggestion', async ({ page }) => {
+  await page.goto(ROUTES.entrance);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('MUSEUM 2046');
+  await page.getByRole('button', { name: 'Take the guided tour' }).click();
+  await expect(page).toHaveURL(/\/museum\/$/);
+  await expect(page.getByRole('heading', { name: 'Guided tour' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Enter The Planet' })).toHaveAttribute(
+    'href',
+    galleryRoute('planet'),
+  );
+  await expect(page.getByText('0 of 6 galleries complete')).toBeVisible();
+});
+
+test('free start shows no tour suggestion', async ({ page }) => {
+  await page.goto(ROUTES.entrance);
+  await page.getByRole('button', { name: 'Explore freely' }).click();
+  await expect(page).toHaveURL(/\/museum\/$/);
+  await expect(page.getByText('0 of 6 galleries complete')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Guided tour' })).toHaveCount(0);
+});
+
+test('returning visitor can resume, and reset asks for confirmation', async ({ page }) => {
+  const galleries = allGalleries(empty);
+  galleries.planet = complete;
+  await seed(page, galleries);
+  await page.goto(ROUTES.entrance);
+
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(page.getByText(/completed 1 of 6 galleries/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Resume visit' })).toHaveAttribute(
+    'href',
+    ROUTES.museum,
+  );
+
+  // Escape closes the dialog and returns focus to its opener; nothing is cleared.
+  const opener = page.getByRole('button', { name: 'Start a new visit' });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'Start a new visit?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Keep my visit' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+
+  // Confirming clears progress and moves focus to the new choices.
+  await opener.click();
+  await dialog.getByRole('button', { name: 'Clear progress' }).click();
+  await expect(page.getByRole('heading', { name: 'Begin your visit' })).toBeFocused();
+  await page.goto(ROUTES.museum);
+  await expect(page.getByText('0 of 6 galleries complete')).toBeVisible();
+});
+
+test('atrium map shows progress and keeps the Hall locked until all six are complete', async ({
+  page,
+}) => {
+  const galleries = allGalleries(complete);
+  galleries.essentials = { visited: ['past'], strategy: null, investment: 0 };
+  await seed(page, galleries, 'free');
+  await page.goto(ROUTES.museum);
+
+  await expect(page.getByText('5 of 6 galleries complete')).toBeVisible();
+  await expect(page.getByText('50 of 100 credits allocated, 50 remaining.')).toBeVisible();
+  const plan = page.getByRole('navigation', { name: 'Floor plan' });
+  await expect(plan.getByRole('link', { name: /^The Essentials.*In progress$/ })).toBeVisible();
+  await expect(plan.getByRole('link', { name: /Hall of Tomorrow/ })).toHaveCount(0);
+  await expect(page.getByText(/Locked\. Complete 1 more gallery/)).toBeVisible();
+});
+
+test('atrium opens the Hall once all six galleries are complete', async ({ page }) => {
+  await seed(page, allGalleries(complete));
+  await page.goto(ROUTES.museum);
+  await expect(page.getByText('6 of 6 galleries complete')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Enter the Hall of Tomorrow' })).toHaveAttribute(
+    'href',
+    ROUTES.future,
+  );
+  await expect(
+    page.getByRole('navigation', { name: 'Floor plan' }).getByRole('link', { name: /Hall of Tomorrow/ }),
+  ).toHaveAttribute('href', ROUTES.future);
+});
+
+test('atrium galleries are reachable by keyboard', async ({ page }) => {
+  await page.goto(ROUTES.museum);
+  const planetLink = page
+    .getByRole('navigation', { name: 'Floor plan' })
+    .getByRole('link', { name: /^The Planet/ });
+  await planetLink.focus();
+  await expect(planetLink).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/museum\/planet\/$/);
+});
