@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { ButtonLink } from '@/components/ui/button';
 import { ROUTES } from '@/domain/constants';
 import type { GalleryId } from '@/domain/types';
@@ -33,7 +34,7 @@ function statusNote(record: IntakeRecord): string {
     case 'unreviewed':
       return 'As the city reported it. Not checked yet.';
     case 'corrected':
-      return 'Corrected after review: a duplicated solar reading was removed from the city’s data.';
+      return 'Corrected after review: the duplicated solar reading is left out of the calculation. The reported rows are kept.';
     case 'flagged-original':
       return `Kept as reported but flagged: the proposed correction to ${formatPercent(record.correctedPercent)} was rejected, so the suspected duplicate is left for verification.`;
   }
@@ -82,7 +83,7 @@ function Trail({ record, hydrated }: { record: IntakeRecord; hydrated: boolean }
                 <time dateTime={latest.recordedAt}>{formatRecordedAt(latest.recordedAt)}</time>
               </dd>
               <dt className="font-semibold">Reason</dt>
-              <dd className="line-clamp-3 break-words">“{latest.reason}”</dd>
+              <dd className="break-words">“{latest.reason}”</dd>
             </>
           )}
           <dt className="font-semibold">On record</dt>
@@ -110,6 +111,17 @@ export function ArchiveIntake({ galleryId }: { galleryId: GalleryId }) {
 function ArchiveIntakeRecord() {
   const hydrated = useIsHydrated();
   const decisions = useVisitorStore((s) => s.evidenceDecisions);
+  const section = useRef<HTMLElement>(null);
+
+  // Arriving at #archive-intake (the inspector's way back, or a shared link): Next scrolls to
+  // the record but leaves focus on <body>. Move focus here so keyboard and screen-reader
+  // visitors continue from the record, not from the top of the gallery.
+  useEffect(() => {
+    if (window.location.hash === `#${ARCHIVE_INTAKE_ID}`) {
+      section.current?.focus({ preventScroll: true });
+    }
+  }, []);
+
   // The static HTML cannot know the visitor's decisions: no figure until they have been read.
   const record = getIntakeRecord(hydrated ? decisions : []);
   if (!record) return null;
@@ -117,8 +129,10 @@ function ArchiveIntakeRecord() {
 
   return (
     <section
+      ref={section}
       id={ARCHIVE_INTAKE_ID}
       aria-labelledby={TITLE_ID}
+      tabIndex={-1}
       className="mt-16 scroll-mt-6 border border-dashed border-line p-5 sm:p-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -130,8 +144,8 @@ function ArchiveIntakeRecord() {
         </p>
       </div>
       <p className="mt-2 max-w-[62ch]">
-        Before a figure joins the museum, someone has to check it. This one, submitted by a
-        fictional city, is waiting at the archive desk.
+        Before a figure joins the museum, someone checks it at the archive desk. This one was
+        submitted by a fictional city.
       </p>
 
       <div className="mt-6 grid gap-x-12 gap-y-8 md:grid-cols-2">
@@ -149,7 +163,7 @@ function ArchiveIntakeRecord() {
                   className={`inline-flex items-center gap-1.5 rounded-[3px] border-2 px-2 py-0.5 text-sm font-semibold ${stamp.className}`}
                 >
                   {stamp.symbol && <span aria-hidden="true">{stamp.symbol}</span>}
-                  {stamp.label}
+                  <span>{stamp.label}</span>
                 </span>
               </p>
               <p className="mt-2 max-w-[48ch] text-sm">{statusNote(record)}</p>

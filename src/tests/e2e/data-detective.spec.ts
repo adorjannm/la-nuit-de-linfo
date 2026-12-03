@@ -23,7 +23,7 @@ test('the Planet figure opens its check, and each decision updates the figure', 
   const record = intakeRecord(page);
   await expect(record).toContainText('Synthetic training record');
   await expect(record).toContainText('71.4%');
-  await expect(record).toContainText('Unreviewed');
+  await expect(record.getByText('Unreviewed', { exact: true })).toBeVisible();
   await expect(record).toContainText('None yet');
 
   // Accept the correction: the gallery now shows the corrected figure and why.
@@ -34,9 +34,11 @@ test('the Planet figure opens its check, and each decision updates the figure', 
 
   await expect(page).toHaveURL(new RegExp(`${galleryRoute('planet')}#archive-intake$`));
   await expect(record).toBeInViewport();
+  // Focus lands on the record, so keyboard and screen-reader visitors continue from it.
+  await expect(record).toBeFocused();
   await expect(record).toContainText('60.0%');
   await expect(record.getByRole('deletion')).toContainText('71.4%');
-  await expect(record).toContainText('Corrected');
+  await expect(record.getByText('Corrected', { exact: true })).toBeVisible();
   await expect(record).toContainText('Correction accepted');
   await expect(record).toContainText('Row 4 repeats the solar meter export.');
   await expect(record).toContainText('1 decision');
@@ -44,7 +46,8 @@ test('the Planet figure opens its check, and each decision updates the figure', 
   // The decision is stored: a reload shows the same figure.
   await page.reload();
   await expect(record).toContainText('60.0%');
-  await expect(record).toContainText('Corrected');
+  await expect(record.getByText('Corrected', { exact: true })).toBeVisible();
+  await expect(record).toBeFocused();
 
   // A later rejection wins: the reported figure returns, flagged for verification.
   await record.getByRole('link', { name: 'Inspect this figure' }).click();
@@ -55,9 +58,10 @@ test('the Planet figure opens its check, and each decision updates the figure', 
   await page.getByRole('link', { name: BACK }).first().click();
 
   await expect(page).toHaveURL(new RegExp(`${galleryRoute('planet')}#archive-intake$`));
+  await expect(record).toBeFocused();
   await expect(record).toContainText('71.4%');
   await expect(record.getByRole('deletion')).toHaveCount(0);
-  await expect(record).toContainText('Flagged for verification');
+  await expect(record.getByText('Flagged for verification', { exact: true })).toBeVisible();
   await expect(record).toContainText('Correction rejected');
   await expect(record).toContainText('Ask the city whether row 4 is a second solar plant.');
   await expect(record).toContainText('2 decisions');
