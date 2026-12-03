@@ -2,7 +2,7 @@
  * Pure budget and outcome derivation (TECHNICAL_SPEC.md §5). No React or Zustand imports.
  * Owned by D7. Outcomes are derived on demand from stored inputs and never persisted.
  */
-import { BUDGET_TOTAL, GALLERY_IDS, TIER_THRESHOLDS } from './constants';
+import { BUDGET_TOTAL, GALLERY_IDS, STRATEGY_IDS, TIER_THRESHOLDS } from './constants';
 import { isGalleryId, isStrategyId, isValidInvestmentAmount } from './guards';
 import type {
   FutureScenario,
@@ -11,6 +11,7 @@ import type {
   GalleryProgress,
   InvestmentTier,
   Outcome,
+  StrategyId,
   VisitorState,
 } from './types';
 
@@ -99,4 +100,46 @@ export function getAllOutcomes(
  */
 export function getPreviewScenario(gallery: Gallery): FutureScenario {
   return gallery.future.a;
+}
+
+export interface AlternativeFuture {
+  strategyId: StrategyId;
+  scenario: FutureScenario;
+  description: string;
+}
+
+/**
+ * The two paths not taken in a gallery, described at the visitor's current investment tier,
+ * so the Hall can show what the same credits would have built elsewhere. Read-only: never
+ * changes the submitted strategy. Order follows `STRATEGY_IDS`.
+ */
+export function getAlternativeFutures(gallery: Gallery, outcome: Outcome): AlternativeFuture[] {
+  return STRATEGY_IDS.filter((id) => id !== outcome.scenario.strategyId).map((strategyId) => {
+    const scenario = gallery.future[strategyId];
+    return { strategyId, scenario, description: scenario.byInvestment[outcome.tier] };
+  });
+}
+
+export interface InvestmentPreview {
+  scenario: FutureScenario;
+  tier: InvestmentTier;
+  description: string;
+  /** True while no strategy is submitted: the UI must label the text as a preview. */
+  isPreview: boolean;
+}
+
+/**
+ * What the visitor's current allocation means for one gallery, shown next to the credit
+ * controls in the decision chamber. Uses the submitted strategy, or scenario A as a labelled
+ * preview before a choice. Invalid stored amounts count as 0 credits.
+ */
+export function getInvestmentPreview(gallery: Gallery, progress: GalleryProgress): InvestmentPreview {
+  const outcome = getOutcome(gallery, progress);
+  if (outcome) {
+    return { scenario: outcome.scenario, tier: outcome.tier, description: outcome.description, isPreview: false };
+  }
+  const scenario = getPreviewScenario(gallery);
+  const investment = isValidInvestmentAmount(progress.investment) ? progress.investment : 0;
+  const tier = getInvestmentTier(investment);
+  return { scenario, tier, description: scenario.byInvestment[tier], isPreview: true };
 }
