@@ -24,8 +24,7 @@
  *   Plain brass (#ab9270) is decorative on paper (2.7:1) and below 4.5:1 on the teal wall:
  *   never use it for text there. Rules on dark walls are UI boundaries only.
  *
- * Type: Brygada 1918 (serif: headings, wall labels, reading text) and Archivo (sans: wayfinding,
- * controls, data), both SIL OFL 1.1, self-hosted from public/assets/fonts (see ASSET_CREDITS.md).
+ * The display serif is loaded locally in the root layout. Body copy uses the platform UI face.
  */
 :root {
   /* Spec tokens */
@@ -196,10 +195,9 @@ main:has(.hall-open) {
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-serif: var(--font-brygada), "Iowan Old Style", "Palatino Linotype", Palatino,
-    "Book Antiqua", Georgia, serif;
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-museum-serif);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
 }
 
 @layer base {
@@ -218,6 +216,12 @@ main:has(.hall-open) {
   body > main {
     background-color: var(--surface);
     color: var(--ink);
+    /*
+     * Width-limited pages (reading pages, challenges) still paint their surface edge to edge.
+     * A border-image outset paints outside the box without adding scrollable overflow or
+     * clipping anything inside, unlike a spread shadow with clip-path.
+     */
+    border-image: linear-gradient(var(--surface), var(--surface)) fill 0 / 0 / 0 100vmax;
   }
 
   h1,
@@ -254,23 +258,17 @@ main:has(.hall-open) {
 .inscription {
   font-family: var(--font-serif);
   font-weight: 500;
-  letter-spacing: 0.18em;
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0.14em;
   line-height: 1;
   /* Optical centring: letter-spacing adds trailing space after the last glyph. */
-  margin-inline-end: -0.18em;
+  margin-inline-end: -0.14em;
 }
 
-/* Serif reading text gets a little more leading than sans labels. */
-.prose-serif {
-  font-family: var(--font-serif);
-  line-height: 1.6;
-}
-
-/* Wayfinding signage: Archivo narrowed, medium weight, sentence case. */
+/* Wayfinding signage: the UI sans, semibold, sentence case. */
 .signage {
   font-family: var(--font-sans);
-  font-stretch: 88%;
-  font-weight: 560;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useState, type FormEvent } from 'react';
 import { useIsHydrated } from '@/state/hydration';
 import { selectStorageAvailable, useVisitorStore } from '@/state/visitor-store';
@@ -12,12 +13,14 @@ import {
   type Analysis,
   type DecisionChoice,
 } from './calculation';
+import { ARCHIVE_INTAKE_HREF, formatPercent, formatUtcTime } from './intake-record';
 
 const ANALYSIS = analyse(DATASET_V1) as Analysis;
 const DUPLICATE_OF = new Map(ANALYSIS.findings.map((f) => [f.duplicateId, f.originalId]));
 const rowNumber = (id: string) => DATASET_V1.findIndex((r) => r.id === id) + 1;
 
-const pct = (value: number) => `${value.toFixed(1)}%`;
+// Shared with the Planet's archive intake record, so both write figures the same way.
+const pct = formatPercent;
 const pp = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)} pp`;
 
 const STATUS_TEXT = {
@@ -86,7 +89,7 @@ export function EvidenceInspector() {
     setAnnouncement(
       choice === 'accepted'
         ? `Correction accepted. The renewable share is now ${pct(corrected.percent)}.`
-        : `Correction rejected. The original ${pct(original.percent)} is kept and flagged.`,
+        : `Correction rejected. The original ${pct(original.percent)} is kept and flagged for verification.`,
     );
   }
 
@@ -255,9 +258,28 @@ export function EvidenceInspector() {
             Record decision
           </button>
         </form>
-        <p role="status" aria-live="polite" className="sr-only">
+        {/* Always mounted so the live region announces; visible once a decision is recorded. */}
+        <p
+          role="status"
+          aria-live="polite"
+          className={
+            announcement
+              ? 'mt-6 max-w-xl rounded-sm border border-forest/40 bg-white/60 px-4 py-3'
+              : 'sr-only'
+          }
+        >
           {announcement}
         </p>
+        {announcement && (
+          <p className="mt-3">
+            <Link
+              href={ARCHIVE_INTAKE_HREF}
+              className="font-semibold text-forest underline underline-offset-4"
+            >
+              Back to the figure in The Planet
+            </Link>
+          </p>
+        )}
       </section>
 
       <section aria-labelledby="ev-audit">
@@ -289,9 +311,7 @@ export function EvidenceInspector() {
                 {decisions.map((d) => (
                   <tr key={d.id} className="border-b border-charcoal/10 align-top">
                     <td className="py-2 pr-4 tabular-nums">
-                      <time dateTime={d.recordedAt}>
-                        {d.recordedAt.slice(0, 19).replace('T', ' ')}
-                      </time>
+                      <time dateTime={d.recordedAt}>{formatUtcTime(d.recordedAt)}</time>
                     </td>
                     <td className="py-2 pr-4">{d.decision === 'accepted' ? 'Accepted' : 'Rejected'}</td>
                     <td className="py-2 pr-4 text-right tabular-nums">{pct(d.originalPercent)}</td>

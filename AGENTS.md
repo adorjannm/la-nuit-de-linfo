@@ -40,7 +40,7 @@ Use these proactively; they are installed for a reason. Check `/skills` and `/mc
 
 - **Context7 MCP**: fetch current docs before writing library-specific code (Next.js 16.5, React, Three.js, Vitest, Playwright, etc.); do not rely on memory for APIs.
 - **Context Mode MCP**: search long test, build or lint logs and return only the relevant failures instead of dumping them.
-- **OpenSpec skills** (`openspec-propose`, `openspec-apply-change`, `openspec-archive-change`): propose non-trivial changes with a testable acceptance criterion, implement from tasks, archive after merge.
+- **OpenSpec skills** (`openspec`, `openspec-propose`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`, `openspec-explore`; committed in `.claude/skills/` and `.agents/skills/`): required for every change, see "Working protocol".
 - **`frontend-design`** and **`web-design-guidelines`**: building or reviewing any UI, accessibility and visual polish.
 - **`systematic-debugging`**: any bug or failing test, before proposing a fix.
 - **`verification-before-completion`**: before claiming done, committing or opening a PR.
@@ -54,7 +54,15 @@ If an MCP server fails to connect, tell your supervising dev and continue withou
 
 Before editing: inspect `git status`, relevant files, task owner and interfaces. Read only the sections relevant to the task. State a brief plan and identify integration dependencies; resolve them yourself where possible (see "Autonomy"). Implement the smallest complete vertical slice, then polish. Use existing components/tokens and real typed data. Avoid unrelated formatting, dependency churn, broad refactors and duplicate state. Add focused tests for changed logic. Run available checks; report what passed, failed or was not run. Never fake execution, benchmark numbers, citations, asset licenses or completion.
 
-Use branch `feat/<owner>-<short-task>` from current main (or assigned worktree). Never overwrite someone else's changes, force push, reset shared branches, auto-merge unresolved conflicts, or commit secrets. Prefer not to edit another owner's files; when a small edit there is the simplest unblocker, get your supervising dev's OK, keep it minimal and call it out in the PR so the owner can review asynchronously. D1 owns root config, dependencies/lockfile and shared store; contract changes still need D1 (and D7 for domain) review before merge, but you may open the PR without waiting. Commit small, reviewable changes and merge early through PRs. Integrator resolves cross-feature changes. No destructive commands or external publication without team authorization.
+OpenSpec is mandatory from now on. Every feature, behavior change or contract change starts as an OpenSpec change in `openspec/changes/<owner>-<short-task>/` (`openspec-propose`) with proposal, delta specs, a testable acceptance criterion and tasks, committed in the task's PR. Implement from its `tasks.md` (`openspec-apply-change`), ticking tasks as you go; revise it with `openspec-update-change` when scope shifts instead of drifting from it. Run `npx openspec validate <change>` before marking the PR ready. After merge, archive it (`openspec-archive-change`) so `openspec/specs/` stays the current truth. Only typo, copy-only, dependency-bump or pure test/CI fixes may skip OpenSpec; say so in the PR.
+
+PR flow for every task:
+1. Start a new branch `feat/<owner>-<short-task>` from the latest `origin/main` (or assigned worktree). Never commit directly to `main`.
+2. Push early and open a **draft** PR (`gh pr create --draft`) as soon as there is a first commit; keep pushing small commits to it.
+3. When the task is complete and checks pass (`verification-before-completion`), fill in the PR description with the handoff report, then mark it ready (`gh pr ready`).
+4. Request merge from `adorjannm` (`gh pr edit --add-reviewer adorjannm`). Do not merge your own PR or enable auto-merge; `adorjannm` merges.
+
+Never overwrite someone else's changes, force push, reset shared branches, auto-merge unresolved conflicts, or commit secrets. Prefer not to edit another owner's files; when a small edit there is the simplest unblocker, get your supervising dev's OK, keep it minimal and call it out in the PR so the owner can review asynchronously. D1 owns root config, dependencies/lockfile and shared store; contract changes still need D1 (and D7 for domain) review before merge, but you may open the PR without waiting. Commit small, reviewable changes and get them merged early. Integrator resolves cross-feature changes. No destructive commands or external publication without team authorization.
 
 ## Workstreams
 

@@ -52,7 +52,7 @@ export default function EntrancePage() {
       </header>
 
       <section aria-label="Your visit" className="px-5 pb-16 pt-4 sm:px-8">
-        <p className="prose-serif text-center text-xl italic text-ink-soft sm:text-2xl">
+        <p className="text-center text-xl leading-relaxed text-ink-soft sm:text-2xl">
           Twenty years back, twenty years ahead.
         </p>
         <div className="mx-auto mt-10 flex max-w-md flex-col gap-6">
@@ -71,13 +71,13 @@ export default function EntrancePage() {
               <li key={step.title} className="flex gap-5 md:flex-col md:gap-4">
                 <span
                   aria-hidden="true"
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full border border-highlight font-serif text-xl text-highlight"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full border border-highlight font-serif text-xl text-highlight lining-nums"
                 >
                   {index + 1}
                 </span>
                 <div>
                   <h3 className="text-2xl">{step.title}</h3>
-                  <p className="prose-serif mt-2 max-w-[38ch] text-lg text-ink-soft">{step.body}</p>
+                  <p className="leading-relaxed mt-2 max-w-[38ch] text-lg text-ink-soft">{step.body}</p>
                 </div>
               </li>
             ))}

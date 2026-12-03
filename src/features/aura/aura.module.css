@@ -197,8 +197,14 @@
   }
 }
 
+/* Spacer after the page; aura.tsx sizes it to the fixed widget's footprint. */
+.clearance {
+  flex-shrink: 0;
+}
+
 @media print {
-  .widget {
+  .widget,
+  .clearance {
     display: none;
   }
 }

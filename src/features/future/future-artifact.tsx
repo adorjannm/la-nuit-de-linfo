@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { galleryRoute } from '@/domain/constants';
+import { getAlternativeFutures } from '@/domain/decisions';
 import type { Outcome } from '@/domain/types';
 import { galleryTitle, HALL_GALLERIES, strategyLabel, TIER_LABELS, TIER_LEVEL } from './gallery-registry';
 
@@ -11,6 +12,7 @@ export function FutureArtifact({ outcome }: { outcome: Outcome }) {
   const tradeoff = gallery?.dilemma.options.find((o) => o.id === scenario.strategyId)?.tradeoff;
   const level = TIER_LEVEL[tier];
   const headingId = `artifact-${galleryId}`;
+  const alternatives = gallery ? getAlternativeFutures(gallery, outcome) : [];
 
   return (
     <article
@@ -73,6 +75,45 @@ export function FutureArtifact({ outcome }: { outcome: Outcome }) {
           <span className="font-semibold text-ink">Remaining challenge: </span>
           {scenario.remainingChallenge}
         </p>
+
+        <details className="group rounded border border-charcoal/10 bg-ivory/60 px-3 py-2 text-sm">
+          <summary className="cursor-pointer font-medium marker:text-brass">
+            How this future came about
+          </summary>
+          <div className="mt-2 space-y-2 text-charcoal/85">
+            <p>{scenario.exhibit.summary}</p>
+            <p>
+              <span className="font-semibold">Foundations: </span>
+              {scenario.foundations}
+            </p>
+            <p>
+              <span className="font-semibold">What made it possible: </span>
+              {scenario.enablingConditions}
+            </p>
+          </div>
+        </details>
+
+        {alternatives.length > 0 ? (
+          <details className="rounded border border-charcoal/10 bg-ivory/60 px-3 py-2 text-sm">
+            <summary className="cursor-pointer font-medium marker:text-brass">
+              Paths not taken, with the same credits
+            </summary>
+            <ul className="mt-2 space-y-2">
+              {alternatives.map((alternative) => (
+                <li key={alternative.strategyId}>
+                  <p className="font-semibold">
+                    {alternative.strategyId.toUpperCase()} ·{' '}
+                    {strategyLabel(galleryId, alternative.strategyId)}
+                  </p>
+                  <p className="text-charcoal/85">{alternative.description}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-charcoal/60">
+              To choose another path, revisit the gallery and confirm a different strategy.
+            </p>
+          </details>
+        ) : null}
 
         <Link
           href={galleryRoute(galleryId)}

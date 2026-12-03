@@ -7,7 +7,7 @@
  */
 import { CircleCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { buttonClasses } from '@/components/ui/button';
 import { canEnterFuture, getCompletedCount, isGalleryComplete } from '@/domain/completion';
 import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
@@ -32,7 +32,13 @@ function TierMeter({ amount }: { amount: number }) {
   );
 }
 
-function GalleryRow({
+/**
+ * One gallery's allocation controls. Memoized (GreenSkill, docs/challenges/greenskill.md): a
+ * ±5 click replaces only that gallery's progress object in the store, so the five other rows
+ * keep identical props and are skipped instead of re-rendering on every click. Keep the
+ * props stable: `onChange` comes from `useCallback` in `CouncilBoard`.
+ */
+const GalleryRow = memo(function GalleryRow({
   id,
   progress,
   rejected,
@@ -70,7 +76,7 @@ function GalleryRow({
           <span className="sr-only"> credits from {title}</span>
         </button>
         <p id={amountId} className="w-24 text-center">
-          <span className="font-serif text-2xl">{amount}</span>
+          <span className="font-serif text-2xl lining-nums tabular-nums">{amount}</span>
           <span className="text-sm text-ink-soft"> credits</span>
         </p>
         <button
@@ -109,7 +115,7 @@ function GalleryRow({
       ) : null}
     </li>
   );
-}
+});
 
 export function CouncilBoard() {
   const hydrated = useIsHydrated();
@@ -117,6 +123,17 @@ export function CouncilBoard() {
   const setInvestment = useVisitorStore((s) => s.setInvestment);
   const setInvestments = useVisitorStore((s) => s.setInvestments);
   const [rejectedGallery, setRejectedGallery] = useState<GalleryId | null>(null);
+
+  // Stable across renders so the memoized rows are not invalidated by a new function on every
+  // click. Declared before the early return below (rules of hooks).
+  const change = useCallback(
+    (id: GalleryId, amount: number) => {
+      const accepted = setInvestment(id, amount);
+      if (!accepted) emitCuratorEvent({ type: 'insufficient-credits', galleryId: id });
+      setRejectedGallery(accepted ? null : id);
+    },
+    [setInvestment],
+  );
 
   if (!hydrated) {
     return (
@@ -130,12 +147,6 @@ export function CouncilBoard() {
   const remaining = getRemaining({ galleries });
   const completed = getCompletedCount({ galleries });
   const unlocked = canEnterFuture({ galleries });
-
-  function change(id: GalleryId, amount: number) {
-    const accepted = setInvestment(id, amount);
-    if (!accepted) emitCuratorEvent({ type: 'insufficient-credits', galleryId: id });
-    setRejectedGallery(accepted ? null : id);
-  }
 
   function clearAll() {
     setInvestments(Object.fromEntries(GALLERY_IDS.map((id) => [id, 0])));
@@ -162,11 +173,11 @@ export function CouncilBoard() {
         <div aria-live="polite" className="grid grid-cols-2 gap-4 text-center">
           <p>
             <span className="signage block text-sm text-ink-soft">Spent</span>
-            <span className="font-serif text-5xl">{spent}</span>
+            <span className="font-serif text-5xl lining-nums tabular-nums">{spent}</span>
           </p>
           <p>
             <span className="signage block text-sm text-ink-soft">Remaining</span>
-            <span className="font-serif text-5xl">{remaining}</span>
+            <span className="font-serif text-5xl lining-nums tabular-nums">{remaining}</span>
             <span className="text-ink-soft"> / {BUDGET_TOTAL}</span>
           </p>
         </div>

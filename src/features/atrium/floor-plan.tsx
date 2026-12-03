@@ -70,7 +70,7 @@ function position(rect: Rect) {
 // Colour is set per room: ivory on the dark floors, charcoal on the lit Hall.
 const roomLabel =
   'absolute flex flex-col items-center justify-center gap-1 px-[2.5cqi] py-2 text-center';
-const roomName = 'font-serif text-[clamp(0.8rem,3.3cqi,1.55rem)] leading-tight';
+const roomName = 'text-[clamp(0.8rem,3.3cqi,1.55rem)] font-medium leading-tight';
 const roomTopic = 'text-[clamp(0.7rem,1.9cqi,0.9rem)] leading-snug text-ink-soft';
 const roomMeta = 'flex items-center gap-1.5 text-[clamp(0.7rem,1.7cqi,0.875rem)]';
 const roomHover = 'transition-colors outline-offset-[-3px] hover:bg-white/[0.06]';

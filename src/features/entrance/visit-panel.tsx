@@ -122,7 +122,7 @@ export function VisitPanel() {
                   : 'border border-rule-strong text-ink hover:border-ink hover:bg-surface-raised'
               }`}
             >
-              <span id={`tour-${choice.tour}-label`} className="font-serif text-xl">
+              <span id={`tour-${choice.tour}-label`} className="text-lg font-medium">
                 {choice.label}
               </span>
               <span

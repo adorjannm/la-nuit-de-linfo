@@ -6,24 +6,16 @@ import { Aura } from '@/features/aura/aura';
 import { VisitorStateHydrator } from '@/state/hydration';
 import './globals.css';
 
-// Self-hosted, SIL OFL 1.1 (registered in src/content/assets.ts). Latin subset only; the
-// fallback stacks in globals.css cover any other glyph.
-const brygada = localFont({
-  src: [
-    { path: '../../public/assets/fonts/brygada-1918-latin-wght-normal.woff2', weight: '400 700', style: 'normal' },
-    { path: '../../public/assets/fonts/brygada-1918-latin-wght-italic.woff2', weight: '400 700', style: 'italic' },
+const museumSerif = localFont({
+  src: '../../public/assets/fonts/cormorant-garamond-medium-latin.woff2',
+  weight: '500',
+  display: 'swap',
+  variable: '--font-museum-serif',
+  adjustFontFallback: false,
+  fallback: [
+    'Iowan Old Style', 'Palatino Linotype', 'Palatino', 'Book Antiqua',
+    'URW Palladio L', 'P052', 'Georgia', 'Cambria', 'serif',
   ],
-  variable: '--font-brygada',
-  display: 'swap',
-  adjustFontFallback: 'Times New Roman',
-});
-
-const archivo = localFont({
-  src: '../../public/assets/fonts/archivo-latin-wdth-wght-normal.woff2',
-  weight: '100 900',
-  variable: '--font-archivo',
-  display: 'swap',
-  declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
 });
 
 export const metadata: Metadata = {
@@ -38,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`h-full antialiased ${brygada.variable} ${archivo.variable}`}>
+    <html lang="en" className={`${museumSerif.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"

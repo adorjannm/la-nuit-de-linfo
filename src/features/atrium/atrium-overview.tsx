@@ -113,7 +113,7 @@ export function AtriumOverview() {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <Link
                     href={galleryRoute(id)}
-                    className="font-serif text-lg underline-offset-4 hover:underline"
+                    className="text-lg font-medium underline-offset-4 hover:underline"
                   >
                     {name}
                   </Link>
