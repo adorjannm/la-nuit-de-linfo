@@ -158,12 +158,22 @@ export function buildDecision(input: {
   return isEvidenceDecision(decision) ? { ok: true, decision } : { ok: false, error: 'invalid' };
 }
 
+/**
+ * The decision in force for the current dataset: the latest one recorded. Earlier entries stay
+ * in the audit trail but no longer decide the figure.
+ */
+export function getLatestDecision(
+  decisions: readonly EvidenceDecision[],
+): EvidenceDecision | undefined {
+  return decisions.filter((d) => d.datasetVersion === DATASET_VERSION).at(-1);
+}
+
 /** Value currently in force: the corrected one if the latest decision accepted it. */
 export function getCurrentValue(
   analysis: Analysis,
   decisions: readonly EvidenceDecision[],
 ): { percent: number; status: 'unreviewed' | 'corrected' | 'flagged-original' } {
-  const latest = decisions.filter((d) => d.datasetVersion === DATASET_VERSION).at(-1);
+  const latest = getLatestDecision(decisions);
   if (!latest) return { percent: analysis.original.percent, status: 'unreviewed' };
   return latest.decision === 'accepted'
     ? { percent: analysis.corrected.percent, status: 'corrected' }
