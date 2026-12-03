@@ -1,0 +1,200 @@
+.widget {
+  --aura-ink: #e8f3ed;
+  --aura-muted: #c1d9cb;
+  --aura-surface: #1d3029;
+  --aura-edge: #648677;
+  position: fixed;
+  inset-inline-end: max(1.25rem, env(safe-area-inset-right));
+  inset-block-end: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  justify-items: end;
+  gap: 0.6rem;
+  pointer-events: none;
+}
+
+.widget :is(button, a, select):focus-visible {
+  outline: 2px solid #c5f9ec;
+  outline-offset: 3px;
+}
+
+.launcher,
+.panel {
+  border: 1px solid var(--aura-edge);
+  background: var(--aura-surface);
+  color: var(--aura-ink);
+  box-shadow: 0 8px 26px #14272038;
+  pointer-events: auto;
+}
+
+.launcher {
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-block-size: 2.75rem;
+  padding: 0.45rem 1rem 0.45rem 0.65rem;
+  border-radius: 2rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+  letter-spacing: 0.17em;
+  cursor: pointer;
+}
+
+.launcher:hover,
+.dismiss:hover {
+  background: #304b3e;
+}
+
+.widget .launcher:focus-visible {
+  outline-color: #28483c;
+  box-shadow: 0 0 0 3px #d8f6e8, 0 8px 26px #14272038;
+}
+
+.launcher:disabled {
+  cursor: default;
+}
+
+.emblem {
+  display: grid;
+  place-items: center;
+  inline-size: 1.65rem;
+  block-size: 1.65rem;
+  border: 1px solid var(--aura-edge);
+  border-radius: 100%;
+  color: #b8edda;
+  letter-spacing: normal;
+}
+
+.panel {
+  position: relative;
+  grid-row: 1;
+  inline-size: min(25rem, calc(100vw - 2.5rem));
+  max-block-size: calc(100dvh - 5.5rem);
+  overflow: auto;
+  padding: 1rem;
+  border-radius: 0.9rem;
+  color-scheme: dark;
+}
+
+.dismiss {
+  position: absolute;
+  inset-block-start: 0.35rem;
+  inset-inline-end: 0.35rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  font-size: 1.55rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(3.2rem, 0.3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.8rem;
+}
+
+.portrait {
+  inline-size: 100%;
+  max-inline-size: 5.7rem;
+}
+
+.copy h2 {
+  margin-inline-end: 2rem;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.copy p {
+  margin-block-start: 0.45rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.copy a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.1rem;
+  margin-block-start: 0.15rem;
+  color: #bcf2dd;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.preferences {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.7rem;
+  border-block-start: 1px solid var(--aura-edge);
+  font-size: 0.875rem;
+}
+
+.preferences select {
+  min-block-size: 2.75rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--aura-edge);
+  border-radius: 0.35rem;
+  background: #263d33;
+  color: var(--aura-ink);
+}
+
+.preferences p {
+  grid-column: 1 / -1;
+  color: var(--aura-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.scan {
+  opacity: 0;
+  animation: project 1.35s ease-out 1;
+}
+
+@keyframes project {
+  25% { opacity: 0.5; }
+  100% { transform: translateY(57px); }
+}
+
+@media (max-width: 40rem) {
+  .widget {
+    position: sticky;
+    inset-inline-end: auto;
+    inset-block-end: 0;
+    align-self: stretch;
+    padding: 0.5rem max(0.75rem, env(safe-area-inset-right))
+      max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .panel {
+    inline-size: min(25rem, 100%);
+    max-block-size: min(22rem, 50dvh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan {
+    display: none;
+    animation: none;
+  }
+}
+
+/* Spacer after the page; aura.tsx sizes it to the fixed widget's footprint. */
+.clearance {
+  flex-shrink: 0;
+}
+
+@media print {
+  .widget,
+  .clearance {
+    display: none;
+  }
+}
