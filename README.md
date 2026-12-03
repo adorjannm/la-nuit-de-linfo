@@ -70,6 +70,8 @@ docs/challenges/      jury evidence per challenge
 
 ## Deploy (Vercel)
 
+Live: https://la-nuit-de-linfo-two.vercel.app/ (auto-deploys `main`).
+
 Import the repo, framework preset **Next.js**, build command `npm run build`, output directory `out`. No environment variables or secrets. Any static server can host `out/`.
 
 ## License
