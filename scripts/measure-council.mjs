@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
  * GreenSkill evidence (docs/challenges/greenskill.md): how much work the Council does each time
- * a visitor moves credits. Runs against a production static export, never the dev server.
+ * a visitor moves credits. Runs against production static exports, never the dev server.
  *
- *   npm run build
- *   node scripts/measure-council.mjs --out out --port 4181 --runs 7
+ *   node scripts/measure-council.mjs --out <before-export> --out <after-export> --runs 9
  *
- * Every run uses a fresh browser context (empty storage) and the Council at /council/.
+ * Give one `--out` per build to compare (default: `out`). Runs are interleaved, alternating the
+ * order on every run, so background load on the machine affects every build alike. Each export
+ * is served on its own port from `--port` (default 4181) upwards. Every measurement uses a fresh
+ * browser context (empty storage) and the Council at /council/.
  *
  * 1. Counts (deterministic). With `.claude/skills/greenskill-analyser/scripts/browser-probe.js`
  *    loaded, click "+5 credits to The Planet" `--clicks` times (default 20: 5 → 100 credits)
@@ -18,7 +20,7 @@
  *    render and commit and the store's storage write in microtasks before the next click, so
  *    the loop measures main-thread JavaScript per click, without paint and without Playwright.
  *
- * Prints the environment, every run and the medians as JSON. Measurement tooling only.
+ * Prints the environment, every run and per-build medians as JSON. Measurement tooling only.
  */
 import { execSync } from 'node:child_process';
 import { createReadStream, existsSync, statSync } from 'node:fs';
@@ -32,15 +34,20 @@ const ROWS = 'section[aria-labelledby="galleries-heading"] li';
 const PLUS = '+5 credits to The Planet';
 const MINUS = '−5 credits from The Planet';
 
-const options = { out: 'out', port: 4181, runs: 7, clicks: 20, iterations: 400 };
+const options = { out: [], port: 4181, runs: 7, clicks: 20, iterations: 400 };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i += 1) {
   const key = argv[i].replace(/^--/, '');
   if (!(key in options)) throw new Error(`Unknown option ${argv[i]}`);
-  options[key] = key === 'out' ? argv[(i += 1)] : Number(argv[(i += 1)]);
+  i += 1;
+  if (key === 'out') options.out.push(argv[i]);
+  else options[key] = Number(argv[i]);
 }
-if (!existsSync(join(options.out, 'council', 'index.html'))) {
-  throw new Error(`No static export in ${options.out}/. Run \`npm run build\` first.`);
+if (options.out.length === 0) options.out.push('out');
+for (const dir of options.out) {
+  if (!existsSync(join(dir, 'council', 'index.html'))) {
+    throw new Error(`No static export in ${dir}/. Run \`npm run build\` first.`);
+  }
 }
 
 const TYPES = {
@@ -57,7 +64,7 @@ const TYPES = {
   '.ico': 'image/x-icon',
 };
 
-/** Minimal static file server for the export (directory URLs resolve to index.html). */
+/** Minimal static file server for an export (directory URLs resolve to index.html). */
 function serveStatic(root, port) {
   const base = resolve(root);
   const server = createServer((request, response) => {
@@ -124,10 +131,11 @@ async function timeRun(browser, origin) {
   const result = await page.evaluate(
     async ({ plusLabel, minusLabel, iterations }) => {
       const button = (label) =>
-        [...document.querySelectorAll('button')].find((b) => b.textContent.replace(/\s+/g, ' ').trim() === label);
+        [...document.querySelectorAll('button')].find(
+          (candidate) => candidate.textContent.replace(/\s+/g, ' ').trim() === label,
+        );
       const plus = button(plusLabel);
       const minus = button(minusLabel);
-      const amount = () => document.querySelector('#council-amount-planet').textContent;
       const cycle = async (count) => {
         for (let i = 0; i < count; i += 1) {
           plus.click();
@@ -140,48 +148,57 @@ async function timeRun(browser, origin) {
       const start = performance.now();
       await cycle(iterations / 2);
       const elapsed = performance.now() - start;
-      return { elapsed, finalAmount: amount() };
+      return { elapsed, finalAmount: document.querySelector('#council-amount-planet').textContent };
     },
     { plusLabel: PLUS, minusLabel: MINUS, iterations: options.iterations },
   );
   await context.close();
-  if (!result.finalAmount.startsWith('0')) throw new Error(`Unexpected final amount: ${result.finalAmount}`);
+  // Every +5 was undone by a −5: anything else means a click was lost and the timing is invalid.
+  if (result.finalAmount !== '0 credits') throw new Error(`Unexpected amount: ${result.finalAmount}`);
   return { msPerClick: round(result.elapsed / options.iterations, 4) };
 }
 
-const server = await serveStatic(options.out, options.port);
-const origin = `http://localhost:${options.port}`;
+const summarize = (runs) =>
+  Object.fromEntries(
+    Object.keys(runs[0]).map((key) => {
+      const values = runs.map((run) => run[key]);
+      return [key, { median: round(median(values), 4), min: Math.min(...values), max: Math.max(...values) }];
+    }),
+  );
+
+const builds = await Promise.all(
+  options.out.map(async (dir, index) => {
+    const port = options.port + index;
+    return { dir, origin: `http://localhost:${port}`, server: await serveStatic(dir, port), counts: [], timings: [] };
+  }),
+);
 const browser = await chromium.launch();
 try {
-  const counts = [];
-  const timings = [];
   for (let run = 0; run < options.runs; run += 1) {
-    counts.push(await countRun(browser, origin));
-    timings.push(await timeRun(browser, origin));
+    const order = run % 2 === 0 ? builds : [...builds].reverse();
+    for (const build of order) {
+      build.counts.push(await countRun(browser, build.origin));
+      build.timings.push(await timeRun(browser, build.origin));
+    }
   }
-  const summarize = (runs) =>
-    Object.fromEntries(
-      Object.keys(runs[0]).map((key) => {
-        const values = runs.map((run) => run[key]);
-        return [key, { median: round(median(values), 4), min: Math.min(...values), max: Math.max(...values) }];
-      }),
-    );
   const report = {
     environment: {
-      commit: execSync('git rev-parse --short HEAD').toString().trim(),
+      checkout: execSync('git rev-parse --short HEAD').toString().trim(),
       workingTreeClean: execSync('git status --porcelain').toString().trim() === '',
       os: `${os.type()} ${os.release()} (${os.arch()})`,
       cpu: os.cpus()[0]?.model,
       node: process.version,
       browser: `Chromium ${browser.version()} (Playwright, headless)`,
-      export: resolve(options.out),
     },
     options,
-    counts: { runs: counts, summary: summarize(counts) },
-    scriptTime: { runs: timings, summary: summarize(timings) },
+    builds: builds.map(({ dir, counts, timings }) => ({
+      export: resolve(dir),
+      counts: { summary: summarize(counts), runs: counts },
+      scriptTime: { summary: summarize(timings), runs: timings },
+    })),
   };
   console.log(JSON.stringify(report, null, 2));
 } finally {
   await browser.close();
-  server.close();
+  for (const build of builds) build.server.close();
 }
