@@ -84,12 +84,18 @@ export function ChallengeCard({ entry, number }: { entry: ChallengeEntry; number
             <dd className="mt-1 max-w-[65ch] leading-relaxed">{entry.demonstrates}</dd>
           </div>
         </dl>
-        {/* The demo, when there is one, gets its own row above the outbound links. */}
+        {/* Demos, in the order a juror should follow, get their own row above the outbound links. */}
         <div className="mt-6 flex flex-col items-start gap-2">
-          {entry.demo ? (
-            <ButtonLink href={entry.demo.href} variant="secondary">
-              {entry.demo.label}
-            </ButtonLink>
+          {entry.demos.length > 0 ? (
+            <ul className="flex flex-wrap gap-3">
+              {entry.demos.map((demo) => (
+                <li key={demo.href}>
+                  <ButtonLink href={demo.href} variant="secondary">
+                    {demo.label}
+                  </ButtonLink>
+                </li>
+              ))}
+            </ul>
           ) : null}
           <ul className="flex flex-wrap gap-x-6">
             {entry.evidenceUrl ? (

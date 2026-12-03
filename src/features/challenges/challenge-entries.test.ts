@@ -67,24 +67,26 @@ describe('CHALLENGE_ENTRIES', () => {
   });
 
   it('links demos only to pages of this site', () => {
-    for (const { id, demo } of CHALLENGE_ENTRIES) {
-      if (demo === null) continue;
-      // Trailing slash, like every exported route (next.config.ts: trailingSlash).
-      expect(demo.href, id).toMatch(SITE_PATH);
-      expect(isSitePage(demo.href), `${id}: ${demo.href} is an exported page`).toBe(true);
+    for (const { id, demos } of CHALLENGE_ENTRIES) {
+      for (const { href } of demos) {
+        // Trailing slash, like every exported route (next.config.ts: trailingSlash).
+        expect(href, id).toMatch(SITE_PATH);
+        expect(isSitePage(href), `${id}: ${href} is an exported page`).toBe(true);
+      }
     }
   });
 
-  it('gives every demo link its own label', () => {
-    const labels = CHALLENGE_ENTRIES.flatMap((entry) => (entry.demo ? [entry.demo.label] : []));
-    expect(new Set(labels).size).toBe(labels.length);
-    expect(labels.every((label) => label.trim().length > 0)).toBe(true);
+  it('gives every demo link its own label and target', () => {
+    const demos = CHALLENGE_ENTRIES.flatMap((entry) => entry.demos);
+    expect(new Set(demos.map(({ label }) => label)).size).toBe(demos.length);
+    expect(new Set(demos.map(({ href }) => href)).size).toBe(demos.length);
+    expect(demos.every(({ label }) => label.trim().length > 0)).toBe(true);
   });
 
   it('calls an entry ready only when it links something, and explains every other status', () => {
     for (const entry of CHALLENGE_ENTRIES) {
       if (entry.status === 'ready') {
-        expect(entry.demo ?? entry.evidenceUrl, entry.id).not.toBeNull();
+        expect(entry.demos.length > 0 || entry.evidenceUrl !== null, entry.id).toBe(true);
       } else {
         expect(entry.statusNote?.trim(), entry.id).toBeTruthy();
       }
@@ -93,8 +95,8 @@ describe('CHALLENGE_ENTRIES', () => {
 
   it('links Data Detective through the shared route with a clearly named link (#18)', () => {
     const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective');
-    expect(entry?.demo?.href).toBe(ROUTES.dataDetective);
-    expect(entry?.demo?.label).toContain('Data Detective');
+    const inspector = entry?.demos.find(({ href }) => href === ROUTES.dataDetective);
+    expect(inspector?.label).toContain('Data Detective');
   });
 });
 
