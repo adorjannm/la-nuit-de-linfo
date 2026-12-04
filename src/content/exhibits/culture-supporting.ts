@@ -30,7 +30,7 @@ export const cultureSupporting: readonly SupportingInstallation[] = [
     id: 'voice-of-humanity',
     title: 'The Voice of Humanity',
     summary:
-      'A bronze listening post for everything people pass on by voice: languages, oral histories and songs. Listening is optional, and every recording comes with a transcript. No recordings are installed yet: only openly licensed recordings will be added.',
+      'A bronze listening post for what people pass on by voice. It holds the same words in six languages: Article 1 of the Universal Declaration of Human Rights, read in Arabic, Hindi, Japanese, Kapampangan, Mandarin Chinese and Southern Sotho. In English: "All human beings are born free and equal in dignity and rights." Listening is optional, and every recording has a transcript.',
   },
   {
     id: 'voices-of-identity',

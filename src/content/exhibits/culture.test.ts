@@ -80,6 +80,18 @@ describe('Culture supporting installations', () => {
       image: audio('culture-voice-image', 'image'),
     };
     expect(voiceRecordings(registry).map((r) => r.id)).toEqual(['culture-voice-a', 'culture-voice-b']);
-    expect(voiceRecordings()).toEqual([]);
+    const installed = voiceRecordings();
+    expect(installed.map((r) => r.id)).toEqual([
+      'culture-voice-arabic',
+      'culture-voice-hindi',
+      'culture-voice-japanese',
+      'culture-voice-kapampangan',
+      'culture-voice-mandarin',
+      'culture-voice-southern-sotho',
+    ]);
+    for (const recording of installed) {
+      expect(recording.alt, recording.id).toMatch(/born free and equal in dignity and rights/);
+      expect(recording.sourceUrl, recording.id).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    }
   });
 });

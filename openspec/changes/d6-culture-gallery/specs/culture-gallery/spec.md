@@ -28,7 +28,12 @@ Exhibit text SHALL NOT contain numeric impact weights, scores, outcome bands, re
 
 The Memory Core, The Voice of Humanity and Voices of Identity SHALL be listed in the room as supporting installations, with plain-text summaries and IDs that are not exhibit IDs. They SHALL NOT add elimination choices. Voices of Identity SHALL NOT store or send the visitor's answer. The Voice of Humanity SHALL play only registered, openly licensed audio, never automatically, and each recording SHALL have a transcript.
 
-#### Scenario: No recordings yet
+#### Scenario: Six readings of Article 1
+
+- **WHEN** the listening post renders
+- **THEN** it lists the six registered `culture-voice-*` readings (Arabic, Hindi, Japanese, Kapampangan, Mandarin Chinese, Southern Sotho), each with an on-demand player, its credit and a transcript
+
+#### Scenario: No recordings registered
 
 - **WHEN** no audio asset with the `culture-voice-` prefix is registered
 - **THEN** the listening post says that no recordings are installed yet and renders no player
