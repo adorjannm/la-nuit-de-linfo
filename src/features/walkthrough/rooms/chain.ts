@@ -23,7 +23,7 @@ export const ROOM_INFO: Record<RoomId, RoomInfo> = {
   planet: { title: 'Planet', description: PREPARING, accent: '#6fa883' },
   society: { title: 'Society', description: 'The Human Forum: how humanity connects, works, travels and learns, and what each advance costs.', accent: '#c48b5c' },
   health: { title: 'Health', description: healthRoomIntro, accent: '#7fb6c4' },
-  technology: { title: 'Technology', description: PREPARING, accent: '#8f9bd6' },
+  technology: { title: 'Technology', description: 'The Innovation Engine: AI data centres, smartphones, facial recognition and autonomous machines. Technology extends what humanity can do. Its value depends not only on its power, but on how responsibly we develop and use it.', accent: '#8f9bd6' },
   culture: { title: 'Culture', description: PREPARING, accent: '#c97a9a' },
   exploration: { title: 'Exploration', description: PREPARING, accent: '#d4b062' },
 };
