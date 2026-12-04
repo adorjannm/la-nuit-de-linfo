@@ -4,7 +4,7 @@
 
 **Where:**
 - The anomalies are in `/museum/planet/`, `/museum/` and `/council/`.
-- The investigation page is `/archive/`. It is linked as *Field notes* in the footer of the entrance, the atrium and the challenges page, from the challenges page entry, and from each find.
+- The investigation page is `/archive/`. It is linked as *Field notes* in the footer of every page and from the challenges page entry. Each find's confirmation line links to it too, except on the floor plan.
 
 **Code:**
 - `src/features/challenges/archive/`: the anomaly records and pure logic, each with unit tests, plus `spots.tsx` and `field-notes.tsx`.
@@ -17,7 +17,7 @@ The museum's archive came back from 2046, and it did not travel well. Four detai
 
 ## Demo steps for the jury
 
-1. Open `/archive/` from *Field notes* in the atrium's footer. It reads *0 of 4 fragments restored* and shows four cards. Each card has a clue, a *Visit …* link, a hint and an answer box.
+1. Open `/archive/` from *Field notes* in the footer. It reads *0 of 4 fragments restored* and shows four cards. Each card has a clue, a *Visit …* link, a hint and an answer box.
 2. **Plaque.** Follow *Visit The Planet*.
    1. Open the **Past** station. The plaque's last line reads *Archive no. 2046.PL.01*.
    2. Close it and open the **Present** station. This plaque reads *Archive no. 1846.PL.02*.
@@ -69,10 +69,12 @@ Finds are stored only in this browser, as IDs in `foundAnomalies` under the `loc
 
 `npm run test:e2e` (Playwright, Chromium desktop and Pixel 7) runs `archive.spec.ts`:
 - the misfiled plaque logged by keyboard, with the exhibit kept open, and the same line height and cursor as an ordinary plaque;
+- the clock, the ledger stamp and the floor plan marker in the colour and type of the text they imitate;
+- the clock's time read before its status line;
 - the clock counting backwards second by second, stopping at 20:46:00 and staying stopped after a reload;
 - the floor plan marker, with the plan's arrow cursor and a confirmation for screen readers only, gone once the Hall opens;
 - the ledger stamp, leaving credits unchanged;
-- typed answers in English and French, with a wrong answer refused;
+- typed answers in English and French, with a wrong answer refused and announced again when repeated;
 - the closing note at 4 of 4;
 - AURA's reaction in Discreet mode, with its link to the field notes.
 

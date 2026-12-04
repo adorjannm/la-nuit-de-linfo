@@ -94,8 +94,8 @@ docs/challenges/      jury evidence per challenge
 
 ### How the investigation works
 
-- **Field notes.** The page is `/archive/`. It is linked as *Field notes* in the footer of the entrance, the atrium and the challenges page, and from each find. It counts *n of 4 fragments restored* and has one card per anomaly. Each card has a clue that names a place but not the fault, a *Visit …* link, a hint behind a disclosure, and an answer box.
-- **Logging a find.** Select the odd detail where it appears. Each anomaly is a real button that looks exactly like the text around it: the same cursor and line height, no hover change, the usual keyboard focus ring. Or type what you noticed in its card. Answers are accepted in English or French, in digits or in words, ignoring case, accents and punctuation.
+- **Field notes.** The page is `/archive/`. It is linked as *Field notes* in the footer of every page and from the challenges page. Each find's confirmation line links to it too, except on the floor plan, where AURA does in Discreet and Guided modes. It counts *n of 4 fragments restored* and has one card per anomaly. Each card has a clue that names a place but not the fault, a *Visit …* link, a hint behind a disclosure, and an answer box.
+- **Logging a find.** Select the odd detail where it appears. Each anomaly is a real button that looks exactly like the text around it: the same colour, type, cursor and line height on the museum's light and dark surfaces, no hover change, the usual keyboard focus ring. Or type what you noticed in its card. Answers are accepted in English or French, in digits or in words, ignoring case, accents and punctuation.
 - **Feedback.** A line under the detail says *Logged in your field notes.* and links to them. The floor plan has no room for that line, so there it is read to screen readers only. A small ✦ then marks the detail. AURA has its own line for each find in Discreet and Guided modes and stays quiet in Silent. The card shows what was wrong.
 - **Replay.** Finds are saved with the visit in this browser. To start over, open a private window, or use *Start a new visit* on the entrance page. That button appears once a visit has started, and it clears progress and finds.
 
@@ -153,7 +153,8 @@ Once all four anomalies are logged, the field notes end with *A note in your own
   - the field notes (`field-notes.tsx`). The route is `src/app/archive/`.
 - `src/tests/e2e/archive.spec.ts` runs on desktop and mobile. It covers:
   - each anomaly found with a pointer or the keyboard;
-  - the misfiled number with the same line height and cursor as an ordinary one;
+  - each anomaly's colour, type, line height and cursor checked against the text it imitates;
+  - the clock's time read before its status line, and a repeated wrong answer announced again;
   - the clock counting backwards and stopping;
   - finds kept after a reload;
   - typed answers in English and French;

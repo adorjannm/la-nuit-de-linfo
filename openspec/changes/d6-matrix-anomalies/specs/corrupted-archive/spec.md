@@ -56,16 +56,21 @@ While the Hall of Tomorrow is locked, the atrium floor plan SHALL show "You were
 
 ### Requirement: Spots look like their surroundings
 
-Each anomaly SHALL be a keyboard-focusable control styled like the text around it, with the same cursor and line height.
+Each anomaly SHALL be a keyboard-focusable control styled like the text around it, with the same colour, type, cursor and line height on light and dark surfaces.
 
 #### Scenario: Nothing gives a spot away
 
 - **WHEN** a visitor compares the misfiled plaque number with an ordinary one
 - **THEN** both lines have the same height and the same text cursor
 
+#### Scenario: Ledger stamp on the dark Council board
+
+- **WHEN** a visitor views the ledger stamp under the credits meter
+- **THEN** it has the colour and type of the board's own captions
+
 ### Requirement: Logging a find in place
 
-Selecting an anomaly SHALL save its ID in the visitor's finds once, confirm "Logged in your field notes." with a link to the field notes, and mark the anomaly with ✦. Selecting it again SHALL say "Already in your field notes."
+Selecting an anomaly SHALL save its ID in the visitor's finds once, confirm "Logged in your field notes.", and mark the anomaly with ✦. A visible confirmation SHALL link to the field notes. Selecting it again SHALL say "Already in your field notes."
 
 #### Scenario: Logging by keyboard
 

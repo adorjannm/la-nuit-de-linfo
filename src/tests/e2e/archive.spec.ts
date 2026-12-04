@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { GALLERY_IDS, ROUTES, STATIONS, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
 import type { AssistanceMode } from '../../domain/types';
 import { createInitialVisitorState } from '../../domain/visitor';
@@ -42,6 +42,14 @@ function shownSeconds(text: string | null): number {
 }
 
 const logged = 'Logged in your field notes. Open field notes';
+
+/** Computed styles, to check that a spot looks exactly like the text it imitates. */
+function looks(locator: Locator, ...properties: string[]) {
+  return locator.evaluate(
+    (element, names) => names.map((name) => getComputedStyle(element).getPropertyValue(name)),
+    properties,
+  );
+}
 
 test('a plaque catalogued in 1846 is logged from its exhibit and kept in the field notes', async ({ page }) => {
   await seed(page);
@@ -91,6 +99,11 @@ test('the archive clock runs backwards until it is logged, then rests at 20:46:0
   await openAtrium(page);
   const clock = page.getByRole('button', { name: 'Archive clock' });
   await expect(clock).toHaveText(/^Archive clock · \d\d:\d\d:\d\d$/);
+  expect(await looks(clock, 'color')).toEqual(await looks(page.getByText(/credits allocated/), 'color'));
+  // Screen readers get the time right after the button, before its status line.
+  const following = clock.locator('xpath=following-sibling::*');
+  await expect(following.first()).toHaveText(/\d\d:\d\d:\d\d/);
+  await expect(following.nth(1)).toHaveAttribute('role', 'status');
 
   // Freeze time a minute later (the clock crosses midnight), then let exactly three seconds pass.
   await page.clock.pauseAt(new Date(start.getTime() + 60_000));
@@ -112,6 +125,8 @@ test('the floor plan remembers the visitor inside the locked Hall until the Hall
   const plan = page.getByRole('navigation', { name: 'Floor plan' });
   const marker = plan.getByRole('button', { name: 'You were here' });
   await expect(plan.getByRole('link', { name: /Hall of Tomorrow/ })).toHaveCount(0);
+  const youAreHere = page.getByText('You are here', { exact: true });
+  expect(await looks(marker, 'color', 'font-size')).toEqual(await looks(youAreHere, 'color', 'font-size'));
   // The plan's text cannot be selected, so its cursor is the arrow, like the labels around it.
   await expect(marker).toHaveCSS('cursor', 'default');
   await marker.click();
@@ -133,6 +148,8 @@ test('the Council ledger is certified in 2047, and logging it moves no credits',
   await expect(meter).toHaveAttribute('aria-valuenow', '45');
   const stamp = page.getByRole('button', { name: /Ledger certified/ });
   await expect(stamp.locator('time')).toHaveAttribute('datetime', '2047-12-03');
+  const type = ['color', 'font-family', 'font-size', 'font-weight'];
+  expect(await looks(stamp, ...type)).toEqual(await looks(page.getByText('Spent', { exact: true }), ...type));
   await stamp.click();
   await expect(page.getByRole('status').filter({ hasText: 'Logged in your field notes.' })).toHaveText(logged);
   await expect(meter).toHaveAttribute('aria-valuenow', '45');
@@ -147,10 +164,29 @@ test('field notes restore typed answers in English or French and end with a note
   // Naming the room is not enough: the answer is what the plan says.
   const plan = page.getByRole('article', { name: 'The atrium floor plan' });
   const answer = plan.getByRole('textbox', { name: 'What does the floor plan say, and where?' });
+  const restore = plan.getByRole('button', { name: 'Restore' });
+  const live = page.getByRole('main').getByRole('status');
+  // Record every change of the live region, to hear what a screen reader would hear.
+  await live.evaluate((node) => {
+    const heard: string[] = [];
+    (window as unknown as { heard: string[] }).heard = heard;
+    new MutationObserver(() => heard.push(node.textContent ?? '')).observe(node, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
   await answer.fill('The Hall of Tomorrow');
-  await plan.getByRole('button', { name: 'Restore' }).click();
+  await restore.click();
   await expect(answer).toHaveAttribute('aria-invalid', 'true');
   await expect(answer).toHaveAccessibleDescription(/doesn’t match the archive yet/);
+  // The same wrong answer twice is heard twice: the region empties, then fills again.
+  const refused = 'Fragment 4: that does not match the archive yet.';
+  await expect(live).toHaveText(refused);
+  await restore.click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard))
+    .toEqual([refused, '', refused]);
   await answer.fill('It says “You were here”, in the Hall');
   await answer.press('Enter');
   await expect(plan.getByText(/Inside the locked Hall of Tomorrow/)).toBeFocused();

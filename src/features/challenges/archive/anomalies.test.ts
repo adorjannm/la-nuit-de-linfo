@@ -47,15 +47,21 @@ describe('archive anomalies', () => {
     expect(accepts('atrium-clock', 'It is counting down')).toBe(true);
     expect(accepts('atrium-clock', 'Elle compte à rebours')).toBe(true);
     expect(accepts('atrium-clock', 'Elle tourne en arrière')).toBe(true);
+    expect(accepts('atrium-clock', 'L’horloge recule')).toBe(true);
+    expect(accepts('atrium-clock', 'It counts downwards')).toBe(true);
     expect(accepts('council-ledger', 'Two thousand and forty-seven')).toBe(true);
     expect(accepts('atrium-floor-plan', 'I was here, in the Hall')).toBe(true);
     expect(accepts('atrium-floor-plan', 'Vous étiez ici')).toBe(true);
+    expect(accepts('atrium-floor-plan', "J'étais là, dans le Hall")).toBe(true);
+    expect(accepts('atrium-floor-plan', 'Nous étions ici')).toBe(true);
 
     expect(accepts('planet-archive-number', '2046')).toBe(false);
     expect(accepts('atrium-clock', 'It runs fast')).toBe(false);
     expect(accepts('atrium-clock', 'It is slow')).toBe(false);
     expect(accepts('council-ledger', '2046')).toBe(false);
     expect(accepts('atrium-floor-plan', 'You are here')).toBe(false);
+    // Without accents "là" reads as "la": naming the room must still fail.
+    expect(accepts('atrium-floor-plan', 'C’était la salle verrouillée')).toBe(false);
   });
 
   it('points every card to a page that exists without completing the visit', () => {

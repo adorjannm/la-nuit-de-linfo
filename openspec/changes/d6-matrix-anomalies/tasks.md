@@ -26,6 +26,8 @@
 - [x] 5.2 Read the clock's time before its status line, and announce a repeated field notes message again. Verify both in the browser's accessibility tree and live region.
 - [x] 5.3 Accept spelled-out years and natural phrasings, and keep hints and questions free of answers. Verify with `anomalies.test.ts`.
 - [x] 5.4 Correct the README section, the demo notes and this change, then run `npx openspec validate d6-matrix-anomalies --strict`.
+- [x] 5.5 Follow main's dark redesign: semantic colours matching each spot's neighbours, the Hall's label chip for the marker, and no page-level header or footer on `/archive/`. Verify with the look checks in `archive.spec.ts` and contrast measured in the browser.
+- [x] 5.6 Refuse "C'était la salle" ("là" reads as "la" without accents), accept French plurals and more clock phrasings, and test the clock's reading order and a repeated announcement in `archive.spec.ts`.
 
 ## Workflow follow-up
 

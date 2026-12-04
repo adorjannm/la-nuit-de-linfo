@@ -14,7 +14,7 @@ The anomalies must not touch the museum's sourced facts or the rules of the visi
   - a ledger stamp on the Council's budget board;
   - a "You were here" label in the locked Hall of Tomorrow on the atrium floor plan.
 - **Logging in place.** A visitor can select each anomaly where it appears, by mouse, touch or keyboard. The find is saved with the visit and confirmed in place.
-- **Field notes page.** A new page at `/archive/` (a new `ROUTES.archive` entry) is linked from the site footer, which the entrance, the atrium and the challenges page show.
+- **Field notes page.** A new page at `/archive/` (a new `ROUTES.archive` entry) is linked from the site footer on every page.
   - It has one card per anomaly, with a clue, a hint and an answer box that accepts English or French.
   - It shows progress, and a closing note once all four anomalies are found.
 - **AURA** reacts to each find with its own line, in Discreet and Guided modes.
