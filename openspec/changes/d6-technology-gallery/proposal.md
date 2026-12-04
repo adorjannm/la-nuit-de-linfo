@@ -24,7 +24,8 @@ None. The room chain (`walkthrough-rooms`, PR #73) and the shared exhibit catalo
 ## Impact
 
 - Code: `src/content/exhibits/technology.ts`, `src/content/sources/technology.ts` (plus one import line in `src/content/sources/index.ts`), `src/features/exhibits/installations/technology.tsx`, `src/features/walkthrough/rooms/technology.tsx`, and the `technology` line of `ROOM_INFO` in `src/features/walkthrough/rooms/chain.ts`.
-- Shared contract: none changed. The `MuseumExhibit` and `ExhibitId` types are declared locally with `TODO(integration)` until the foundation change lands, and must then be imported from `@/domain/exhibits`.
+- Shared contract: none changed. The `MuseumExhibit` and `ExhibitId` types are declared locally with `TODO(integration)` until the foundation change lands, and must then be imported from `@/domain/exhibits`. The room uses a local `TechExhibit` cast of the kit's `<Exhibit>` (also `TODO(integration)`) because the kit's props currently type `id` as `never`; the foundation PR fixes that in `kit.tsx`.
+- Tests: `src/tests/e2e/technology-room.spec.ts` covers the room without WebGL.
 - Assets: none downloaded. All room geometry, textures and the synthetic faces are original code.
 - Privacy: no camera, microphone or biometric data is ever used. The facial-recognition installation runs on fictional, simulated data only.
 - Dependencies: none added.

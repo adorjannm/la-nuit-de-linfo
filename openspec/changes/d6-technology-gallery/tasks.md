@@ -12,9 +12,9 @@
 
 ## 3. Room
 
-- [ ] 3.1 Compose `src/features/walkthrough/rooms/technology.tsx`: graphite architecture, circuit inlays, the Computing Core with cooling and power plant (`T1`), the smartphone and timeline (`T2`), the camera and synthetic face (`T3`), the vehicle and robot arm (`T4`), and the inscribed final reflection; verify in the browser with WebGL and with reduced motion.
-- [ ] 3.2 Point the room's exhibits at `T1`–`T4` with the plaque summaries as descriptions and update the Technology line of `ROOM_INFO`; verify the static build exports `/rooms/technology/`.
+- [x] 3.1 Compose `src/features/walkthrough/rooms/technology.tsx`: graphite architecture, circuit inlays, the Computing Core with cooling and power plant (`T1`), the smartphone and timeline (`T2`), the camera and synthetic face (`T3`), the vehicle and robot arm (`T4`), and the inscribed final reflection; verify in the browser with WebGL and with reduced motion.
+- [x] 3.2 Point the room's exhibits at `T1`–`T4` with the plaque summaries as descriptions and update the Technology line of `ROOM_INFO`; verify the static build exports `/rooms/technology/`.
 
 ## 4. Verification
 
-- [ ] 4.1 Add an e2e check that the Technology room lists the four exhibits and shows a plaque summary without WebGL; run it with lint, typecheck, unit tests and build.
+- [x] 4.1 Add an e2e check that the Technology room lists the four exhibits and shows a plaque summary without WebGL; run it with lint, typecheck, unit tests and build.
