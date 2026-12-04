@@ -1,5 +1,5 @@
 import { Environment, Lightformer } from '@react-three/drei';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import {
   BoxGeometry,
   Color,
@@ -301,7 +301,8 @@ function TrackLight({ x, color }: { x: number; color: string }) {
  * A procedural environment filmed once into a cube map: ceiling strips and a soft front panel.
  * It gives the brass and the polished floor something to reflect without downloading an HDR.
  */
-function RoomEnvironment() {
+// Memoised: drei re-films the cube map and regenerates its PMREM whenever these children re-render.
+const RoomEnvironment = memo(function RoomEnvironment() {
   return (
     <Environment frames={1} resolution={128} environmentIntensity={0.55}>
       <color attach="background" args={['#101a15']} />
@@ -313,13 +314,14 @@ function RoomEnvironment() {
       <Lightformer form="rect" intensity={0.7} color="#c79c5d" position={[7, 1.6, 0]} rotation-y={-Math.PI / 2} scale={[12, 1.4, 1]} />
     </Environment>
   );
-}
+});
 
 /**
  * `full` adds the shadow-casting key light and a track spotlight per plinth. `lite` is for
  * software renderers: the same room lit by the environment, hemisphere and key light only.
  */
-export function RoomArt({ quality }: { quality: 'full' | 'lite' }) {
+// Memoised: the room is static, so station changes in the scene must not reconcile ~200 meshes.
+export const RoomArt = memo(function RoomArt({ quality }: { quality: 'full' | 'lite' }) {
   const full = quality === 'full';
   return (
     <>
@@ -359,4 +361,4 @@ export function RoomArt({ quality }: { quality: 'full' | 'lite' }) {
       <FutureSculpture />
     </>
   );
-}
+});
