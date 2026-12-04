@@ -3,7 +3,13 @@ import { sources } from '@/content/sources';
 import { planetGallery } from '@/content/galleries/planet';
 import type { Gallery, Source } from '@/domain/types';
 import { PUBLISHED_GALLERIES } from './published-galleries';
-import { buildSourceIndex, formatSourceDate, galleryExhibits } from './source-index';
+import {
+  OTHER_ROOM,
+  buildSourceIndex,
+  formatSourceDate,
+  galleryExhibits,
+  sourceAnchor,
+} from './source-index';
 
 const src = (id: string): Source => ({
   id,
@@ -48,7 +54,65 @@ describe('buildSourceIndex', () => {
   it('drops galleries with no citations', () => {
     expect(buildSourceIndex([withCitations([], [])], {}).groups).toEqual([]);
   });
+
+  it('keeps a shared report under both rooms, each with a unique anchor', () => {
+    const planet = withCitations(['shared', 'x'], []);
+    const essentials = asRoom(withCitations([], ['shared']), 'essentials');
+    const index = buildSourceIndex([planet, essentials], {
+      shared: src('shared'),
+      x: src('x'),
+    });
+
+    const rows = allRows(index);
+    const shared = rows.filter((r) => r.sourceId === 'shared');
+    expect(shared.map((r) => r.room)).toEqual(['planet', 'essentials']);
+    // Both citations lead to the same original report…
+    expect(new Set(shared.map((r) => r.url))).toEqual(new Set(['https://example.org/shared']));
+    // …and every row on the page keeps its own anchor.
+    expect(new Set(rows.map((r) => r.anchor)).size).toBe(rows.length);
+    expect(index.groups[1].entries[0].citedBy[0].exhibitId).toBe('essentials-future-a');
+  });
 });
+
+function asRoom(gallery: Gallery, id: Gallery['id']): Gallery {
+  const relabel = <T extends { id: string; galleryId: Gallery['id'] }>(e: T): T => ({
+    ...e,
+    id: e.id.replace(/^planet-/, `${id}-`),
+    galleryId: id,
+  });
+  return {
+    ...gallery,
+    id,
+    title: `Room ${id}`,
+    past: relabel(gallery.past),
+    present: relabel(gallery.present),
+    future: {
+      a: { ...gallery.future.a, exhibit: relabel(gallery.future.a.exhibit) },
+      b: { ...gallery.future.b, exhibit: relabel(gallery.future.b.exhibit) },
+      c: { ...gallery.future.c, exhibit: relabel(gallery.future.c.exhibit) },
+    },
+  };
+}
+
+/** The rows the Sources page renders, with the anchor each one gets. */
+function allRows(index: ReturnType<typeof buildSourceIndex>) {
+  return [
+    ...index.groups.flatMap((g) =>
+      g.entries.map((e) => ({
+        room: g.galleryId as string,
+        sourceId: e.source.id,
+        url: e.source.url,
+        anchor: sourceAnchor(g.galleryId, e.source.id),
+      })),
+    ),
+    ...index.uncited.map((s) => ({
+      room: OTHER_ROOM as string,
+      sourceId: s.id,
+      url: s.url,
+      anchor: sourceAnchor(OTHER_ROOM, s.id),
+    })),
+  ];
+}
 
 describe('published museum sources', () => {
   const index = buildSourceIndex(PUBLISHED_GALLERIES, sources);
@@ -65,8 +129,17 @@ describe('published museum sources', () => {
     expect(shown.sort()).toEqual(Object.keys(sources).sort());
   });
 
+  it('gives every rendered row a unique anchor', () => {
+    const anchors = allRows(index).map((r) => r.anchor);
+    expect(new Set(anchors).size).toBe(anchors.length);
+  });
+
   it('covers every exhibit of every published gallery', () => {
     for (const g of PUBLISHED_GALLERIES) expect(galleryExhibits(g)).toHaveLength(5);
+  });
+
+  it('lists Planet and Essentials as rooms, in museum order', () => {
+    expect(index.groups.slice(0, 2).map((g) => g.galleryId)).toEqual(['planet', 'essentials']);
   });
 
   it('only links to https URLs', () => {
