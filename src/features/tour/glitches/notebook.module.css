@@ -1,0 +1,54 @@
+/*
+ * Where the notebook sits. Desktop: along the bottom edge, just right of the Places list, clear of
+ * the signage in the scene, the exhibit panel (right) and the mascot (bottom right).
+ * Phones: right, under the top bar.
+ * Below the HUD's dialogs in the stack.
+ */
+.toggle,
+.panel,
+.status {
+  position: fixed;
+  z-index: 15;
+  left: 21.25rem;
+}
+
+.toggle {
+  bottom: 1rem;
+}
+
+.status {
+  bottom: 4.4rem;
+  margin: 0;
+}
+
+.panel {
+  bottom: 4.4rem;
+  width: min(24rem, calc(100vw - 22.5rem));
+  max-height: calc(100dvh - 13rem);
+  overflow-y: auto;
+}
+
+@media (max-width: 759px) {
+  .toggle,
+  .panel,
+  .status {
+    left: auto;
+    right: 0.75rem;
+    bottom: auto;
+  }
+
+  .toggle {
+    top: 6.4rem;
+  }
+
+  .status,
+  .panel {
+    top: 9.8rem;
+  }
+
+  .panel {
+    left: 0.75rem;
+    width: auto;
+    max-height: calc(100dvh - 17rem);
+  }
+}
