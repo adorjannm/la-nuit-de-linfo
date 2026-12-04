@@ -2,7 +2,7 @@
 
 import '@fontsource-variable/bricolage-grotesque';
 import Link from 'next/link';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { ROOM_IDS, type RoomId, type TopicId } from '../contracts';
 import { MUSEUM, TOPICS } from '../content';
 import { ROOM_LAYOUTS, getWaypoint, isRoomReachable, isTopicRoom } from '../layout';
@@ -128,12 +128,21 @@ function TopBar({ room }: { room: RoomId }) {
   );
 }
 
+const WIDE = '(min-width: 760px)';
+function subscribeWide(onChange: () => void): () => void {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
 function Places({ room }: { room: RoomId }) {
   const deletions = useTourStore((state) => state.deletions);
   const location = useTourStore((state) => state.location);
   const travel = useTourStore((state) => state.travel);
   const requestMove = useTourStore((state) => state.requestMove);
-  const [open, setOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 760px)').matches);
+  const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
+  const [toggled, setOpen] = useState<boolean | null>(null);
+  const open = toggled ?? wide;
   const here = travel ?? location;
   return (
     <nav className={styles.places} aria-label="Places in this room">
