@@ -21,8 +21,8 @@
 ## 4. Integration
 
 - [x] 4.1 Run `npm run check` and the full e2e suite against the static export; verify both pass.
+- [x] 4.2 Merge main with #49 and #65; keep #49's Bug dans la matrice entry with its field-notes link written as `demos`; verify `npm run check` and the full e2e suite pass.
 
 ## Workflow follow-up
 
 - After the merge, archive this change with `openspec-archive-change`, so `openspec/specs/challenges-hub/` holds the hub's current requirements.
-- If #49 lands after this change, its `demo` line becomes `demos`.

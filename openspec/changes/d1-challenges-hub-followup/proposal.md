@@ -6,12 +6,11 @@ The jury hub at `/challenges/` (#45) was merged at a head that predates its revi
 
 ## What Changes
 
-- An entry lists its demo links in the order a juror should follow (`demos` replaces the single `demo`). Ctrl+Alt+Lab, set to ready by #50, keeps its GAIA-46 link in the new form. **BREAKING** for #49, which sets `demo`: its line becomes `demos: [{…}]`.
+- An entry lists its demo links in the order a juror should follow (`demos` replaces the single `demo`). Ctrl+Alt+Lab (#50) and Bug dans la matrice (#49), both set to ready on main, keep their links in the new form. **BREAKING** for any branch that still sets `demo`: that line becomes `demos: [{…}]`.
 - GreenSkill is ready to review and links its jury notes. Its text quotes only figures measured in `docs/challenges/greenskill.md`.
 - Data Detective links the figure on display in The Planet first, then the inspector.
 - Only the official names in French are marked as French.
 - The copy states only what is on main:
-  - Bug dans la matrice no longer says its anomalies are in the museum.
   - AURA points to the atrium rather than suggesting a gallery.
   - The page intro and the README no longer promise a demo for every entry.
 
@@ -34,4 +33,4 @@ D1 files only:
 - `README.md`;
 - the hub's unit and e2e tests.
 
-There is no route, dependency, shared type, store or persisted-format change. Open PR #49 needs its `demo` line turned into `demos` if it lands after this change.
+There is no route, dependency, shared type, store or persisted-format change. #49 and #50 landed before this change, and merging main converted their `demo` lines to `demos`.
