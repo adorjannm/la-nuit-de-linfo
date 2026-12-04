@@ -22,6 +22,7 @@ export function DeviceOverlay() {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const first = el.querySelector<HTMLElement>('button');
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -43,7 +44,10 @@ export function DeviceOverlay() {
       }
     };
     el.addEventListener('keydown', onKey);
-    return () => el.removeEventListener('keydown', onKey);
+    return () => {
+      el.removeEventListener('keydown', onKey);
+      previous?.focus();
+    };
   }, [closeOverlay]);
 
   const rows = history.slice(-TABLE_ROWS).reverse();
@@ -53,6 +57,7 @@ export function DeviceOverlay() {
     <section
       ref={root}
       role="dialog"
+      aria-modal="true"
       aria-labelledby="device-title"
       className="pointer-events-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-black/70 p-5 text-white shadow-2xl backdrop-blur-md"
       style={{ borderColor: breach ? ALARM_RED : undefined }}
