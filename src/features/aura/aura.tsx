@@ -112,11 +112,25 @@ export function Aura() {
       const tourPath = path === '/';
       // Title screen: launcher only, nothing automatic.
       if (tourPath && !tour.started) return;
-      if (!tourPath && isModalOpen()) return;
       const next = getAutomaticPrompt(event, state.preferences.assistance, lastAutomatic.current, performance.now());
       if (!next) return;
       lastAutomatic.current = next;
       clearTimeout(clippyTimer.current);
+      if (!tourPath && isModalOpen()) {
+        // Older pages: the dialog that caused this is closing. Speak once it has, instead of over it.
+        const message = next.message;
+        const speakWhenClosed = (attempt: number) => {
+          if (!isModalOpen()) {
+            setManual(false);
+            setPrompt(message);
+            setAlerts((count) => count + 1);
+          } else if (attempt < 20) {
+            setTimeout(() => speakWhenClosed(attempt + 1), 150);
+          }
+        };
+        setTimeout(() => speakWhenClosed(0), 0);
+        return;
+      }
       if (tourPath && (tour.overlay !== null || isModalOpen())) {
         // A dialog is open: keep the line for later and show an unread dot on the launcher.
         pending.current = next.message;
@@ -260,7 +274,7 @@ export function Aura() {
           ref={launcher}
           onClick={summon}
           disabled={!hydrated}
-          aria-expanded={visible !== null && !held}
+          aria-expanded={visible !== null && !(held && !manual)}
           aria-controls={panelId}
           aria-label={unread ? 'AURA, new message' : undefined}
         >
@@ -274,7 +288,7 @@ export function Aura() {
           id={panelId}
           aria-labelledby={headingId}
           className={styles.panel}
-          hidden={visible === null || held}
+          hidden={visible === null || (held && !manual)}
         >
           <button type="button" className={styles.dismiss} onClick={dismiss} aria-label="Minimise AURA">
             <span aria-hidden="true">–</span>
@@ -343,7 +357,7 @@ export function Aura() {
           </div>
         </section>
         <div role="status" className="sr-only">
-          {visible && !held ? `${visible.title}. ${visible.text}` : ''}
+          {visible && !(held && !manual) ? `${visible.title}. ${visible.text}` : ''}
         </div>
       </aside>
       {/* In-flow room after the page, sized to the fixed widget's footprint by the effect above. */}
