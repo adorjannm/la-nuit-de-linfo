@@ -7,7 +7,7 @@ After the six galleries the visitor walks through Exploration's last doorway and
 ## What changes
 
 - A seventh walkable room, `chamber` (`/rooms/chamber/`), after Exploration in the room chain: Exploration's next doorway joins it with the usual continuous doorway walk, and its own next doorway leads to the Hall of Tomorrow.
-- In the middle of the room, an open book on a lectern is the room's one exhibit. Walking to it (click, tap, or the "Walk to" button) opens the existing Decision Chamber form in a modal dialog; closing the dialog leaves the visitor at the book, and a button reopens it.
+- In the middle of the room, an open book on a lectern is the room's one exhibit. On entering, the visitor walks to it by themselves, and arriving opens the existing Decision Chamber form in a modal dialog; closing the dialog leaves the visitor at the book, and a button reopens it.
 - Entering the chamber room does not count as visiting a gallery. The form keeps its gate: before all six rooms are entered it lists the missing rooms.
 - `/council/` stays as the direct, flat version of the same form (direct URL, Hall link, accessible fallback). AURA's "Open the Decision Chamber" leads to the room.
 - A room exhibit may declare a `dialog`: content shown in a modal when the visitor arrives at it.

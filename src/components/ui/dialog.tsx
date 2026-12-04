@@ -70,6 +70,9 @@ export function Dialog({
         onClose();
       }}
       onClose={() => {
+        // The close event is dispatched asynchronously: if the dialog was reopened meanwhile (a
+        // remount closes and reopens it, as React's development StrictMode does), it is stale.
+        if (ref.current?.open) return;
         restoreFocus();
         if (open) onClose();
       }}

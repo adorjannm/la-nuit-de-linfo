@@ -9,10 +9,11 @@ import type { RoomDefinition, Vec3 } from './types';
 /*
  * The Decision Chamber (D7, docs/decision-chamber.md): the room after the six galleries. A dark
  * round hall; six pillars, one per gallery in its accent colour, stand in a ring around a low
- * dais. On the dais a lectern holds the Book of Time, open and softly lit. Walking to the book
- * opens the Decision Chamber form in a dialog (the exhibit's `dialog`), so the decision is made
- * on the book itself. The HUD lists the book as a "Walk to" button, so it works with a keyboard,
- * a screen reader and without WebGL. Original geometry only: no image or model files.
+ * dais. On the dais a lectern holds the Book of Time, open and softly lit. On entering, the
+ * visitor walks to the book by themselves (`autoVisit`), and arriving opens the Decision Chamber
+ * form in a dialog (the exhibit's `dialog`), so the decision is made on the book itself. Without
+ * WebGL the visitor arrives at once; the HUD's "Walk to" button and "Open the book" bring the
+ * form back after it is closed. Original geometry only: no image or model files.
  */
 
 /** The kit types `<Exhibit>` with the group's numeric `id`; same adapter as the gallery rooms. */
@@ -138,6 +139,8 @@ export const chamberRoom: RoomDefinition = {
     previous: { wall: 'front', offset: 0 },
     next: { wall: 'right', offset: 2.4 },
   },
+  // The visitor walks straight to the book on entering; arriving opens the form.
+  autoVisit: 'book',
   exhibits: [
     {
       id: 'book',

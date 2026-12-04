@@ -16,14 +16,14 @@ The Decision Chamber SHALL be a walkable room after the Exploration room. Walkin
 
 ### Requirement: The book opens the decision
 
-An open book SHALL stand in the middle of the chamber room. When the visitor arrives at the book, the Decision Chamber form SHALL open in a modal dialog. The book SHALL be reachable with a keyboard, a screen reader and without WebGL through the room's exhibit list.
+An open book SHALL stand in the middle of the chamber room. On entering the room, the visitor SHALL walk to the book by themselves, without any click, and on arriving the Decision Chamber form SHALL open in a modal dialog. The book SHALL be reachable with a keyboard, a screen reader and without WebGL through the room's exhibit list.
 
 #### Scenario: Walking to the book
-- **WHEN** a visitor who has entered all six rooms walks to the book
+- **WHEN** a visitor who has entered all six rooms walks into the chamber room and does nothing else
 - **THEN** a dialog shows the Decision Chamber form with four items per gallery
 
 #### Scenario: Without WebGL
-- **WHEN** a visitor without WebGL activates "Walk to" the book
+- **WHEN** a visitor without WebGL opens the chamber room
 - **THEN** the Decision Chamber dialog opens
 
 ### Requirement: The book can be closed and reopened

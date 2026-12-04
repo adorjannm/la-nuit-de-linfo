@@ -33,13 +33,13 @@ async function seedAllVisited(page: Page) {
   ] as const);
 }
 
-test('walking to the book opens the chamber form; Escape closes it and the book reopens it', async ({ page }) => {
+test('the visitor walks to the book by themselves and the form opens; Escape closes it and the book reopens it', async ({ page }) => {
   await disableWebGL(page);
   await seedAllVisited(page);
   await page.goto(room);
-  await expect(page.getByRole('heading', { level: 1, name: 'Decision Chamber' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Decision Chamber' })).toBeAttached();
 
-  await page.getByRole('group', { name: 'Exhibits' }).getByRole('button', { name: /The Book of Time/ }).click();
+  // No click: entering the room walks the visitor to the book, which opens the form.
   const book = page.getByRole('dialog', { name: 'The Book of Time' });
   await expect(book).toBeVisible();
   await expect(book.getByRole('radio')).toHaveCount(GALLERY_IDS.length * 4);
@@ -58,7 +58,6 @@ test('walking to the book opens the chamber form; Escape closes it and the book 
 test('the chamber room does not count as a gallery and keeps the form gated', async ({ page }) => {
   await disableWebGL(page);
   await page.goto(room);
-  await page.getByRole('group', { name: 'Exhibits' }).getByRole('button', { name: /The Book of Time/ }).click();
   const book = page.getByRole('dialog', { name: 'The Book of Time' });
   await expect(book.getByRole('heading', { name: 'Visit every gallery first' })).toBeVisible();
   await expect(book.getByText('0 of 6 visited.')).toBeVisible();
@@ -68,6 +67,7 @@ test('the chamber room does not count as a gallery and keeps the form gated', as
 test('the chamber leads on to the Hall of Tomorrow', async ({ page }) => {
   await disableWebGL(page);
   await page.goto(room);
+  await page.keyboard.press('Escape');
   const rooms = page.getByRole('navigation', { name: 'Rooms' });
   await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', '/rooms/exploration/');
   await expect(rooms.getByRole('link', { name: /Next room/ })).toHaveAttribute('href', ROUTES.future);

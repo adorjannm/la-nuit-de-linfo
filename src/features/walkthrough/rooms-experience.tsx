@@ -123,6 +123,15 @@ function RoomsStage({ id, children }: { id: RoomId; children: ReactNode }) {
     setDestination(target);
   }, []);
 
+  // A room built around one exhibit (the chamber's book): once the visitor stands at the entrance
+  // or just inside the doorway, they walk on to it by themselves. Waits for the scene to load, so
+  // the walk is shown rather than skipped; without WebGL they arrive at once.
+  const autoVisit = room.autoVisit;
+  const entering = destination === null || (destination.kind === 'arrival' && atDestination);
+  useEffect(() => {
+    if (autoVisit && entering && sceneStatus !== 'loading') select({ kind: 'exhibit', id: autoVisit });
+  }, [autoVisit, entering, sceneStatus, select]);
+
   const handleArrive = useCallback((key: string) => {
     setArrived(key);
     if (!key.startsWith('door:')) return;

@@ -121,7 +121,7 @@ test('a fresh visit walks from the entrance through every room to the book in th
   // Entering the six rooms opened the chamber: its book holds one radio per item, four per gallery.
   await expect(page).toHaveURL('/rooms/chamber/');
   await expect(page.getByRole('heading', { level: 1, name: 'Decision Chamber' })).toBeVisible();
-  await page.getByRole('group', { name: 'Exhibits' }).getByRole('button', { name: /The Book of Time/ }).click();
+  // The visitor walks on to the book by themselves, and the form opens.
   const book = page.getByRole('dialog', { name: 'The Book of Time' });
   await expect(book.getByRole('heading', { name: 'Visit every gallery first' })).toHaveCount(0);
   await expect(book.getByRole('radio')).toHaveCount(24);
