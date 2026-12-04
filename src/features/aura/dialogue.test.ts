@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GALLERY_IDS, ROUTES, STATIONS, galleryRoute } from '@/domain/constants';
+import { GALLERY_IDS, ROUTES, STATIONS } from '@/domain/constants';
 import type { CuratorEvent, GalleryProgress } from '@/domain/types';
 import { createInitialVisitorState } from '@/domain/visitor';
 import {
@@ -45,12 +45,12 @@ describe('AURA prompting', () => {
 
   it('matches only routes with dedicated automatic reactions', () => {
     expect(getRouteEvent(ROUTES.entrance)).toEqual(welcome);
-    expect(getRouteEvent(galleryRoute('planet'))).toEqual({ type: 'gallery-enter', galleryId: 'planet' });
+    expect(getRouteEvent('/rooms/planet/')).toBeUndefined();
     expect(getRouteEvent(ROUTES.future)).toEqual({ type: 'future-enter' });
     expect(getRouteEvent(ROUTES.council)).toBeUndefined();
     expect(getRouteEvent(ROUTES.letter)).toBeUndefined();
-    expect(getRouteEvent('/museum/mars/')).toBeUndefined();
-    expect(getRouteEvent('/museum/planet/unknown/')).toBeUndefined();
+    expect(getRouteEvent('/museum/')).toBeUndefined();
+    expect(getRouteEvent('/museum/planet/')).toBeUndefined();
   });
 
   it('offers useful manual help from the current balance and Hall gate', () => {

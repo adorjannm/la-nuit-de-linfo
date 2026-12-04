@@ -104,8 +104,8 @@ function RoomsStage({ id, children }: { id: RoomId; children: ReactNode }) {
     if (!key.startsWith('door:')) return;
     const doorway = key.slice(5) as Doorway;
     leaving.current = true;
-    // Into a neighbouring room the scene carries on, so keep the scroll position; the Atrium and
-    // the Hall are other pages.
+    // Into a neighbouring room the scene carries on, so keep the scroll position; the entrance
+    // and the Hall are other pages.
     if (neighbourRoom(id, doorway)) router.push(doors[doorway].href, { scroll: false });
     else router.push(doors[doorway].href);
   }, [doors, id, router]);
