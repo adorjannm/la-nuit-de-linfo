@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { canEnterFuture } from '@/domain/completion';
 import { ASSISTANCE_MODES, ROUTES } from '@/domain/constants';
 import { isAssistanceMode } from '@/domain/guards';
@@ -18,7 +18,8 @@ import {
   type CuratorMessage,
   type PresentedPrompt,
 } from './dialogue';
-import { emitCuratorEvent, subscribeToCuratorEvents } from './events';
+import { emitCuratorEvent, runCuratorAction, subscribeToCuratorEvents } from './events';
+import { getMuted, getServerMuted, setMuted, subscribeToMuted } from './mute';
 import { AuraPortrait } from './portrait';
 import styles from './aura.module.css';
 
@@ -26,7 +27,25 @@ const assistanceLabels: Record<AssistanceMode, string> = {
   silent: 'Silent',
   discreet: 'Discreet',
   guided: 'Guided',
+  chatty: 'Chatty',
+  clippy: 'Clippy mode',
 };
+
+const assistanceHints: Record<AssistanceMode, string> = {
+  silent: 'Only when you call her.',
+  discreet: 'Milestones and warnings that prevent a mistake.',
+  guided: 'Adds tips for each room.',
+  chatty: 'Tips twice as often.',
+  clippy: 'A joke about 1997: she comments on every step and will not stay closed.',
+};
+
+/** Clippy mode re-opens a dismissed AURA after this delay. */
+const CLIPPY_RETURN_MS = 6_000;
+
+/** A modal dialog is open: AURA must not pop up over it. */
+function isModalOpen(): boolean {
+  return document.querySelector('dialog[open]:modal, [aria-modal="true"]') !== null;
+}
 
 export function Aura() {
   const pathname = usePathname();
@@ -40,6 +59,10 @@ export function Aura() {
   const [promptPath, setPromptPath] = useState(path);
   const [visible, setPrompt] = useState<CuratorMessage | null>(null);
   const [clearance, setClearance] = useState(0);
+  const [alerts, setAlerts] = useState(0);
+  const muted = useSyncExternalStore(subscribeToMuted, getMuted, getServerMuted);
+  const onTour = path === '/';
+  const clippyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const widget = useRef<HTMLElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -65,10 +88,13 @@ export function Aura() {
       }
       // An automatic update must not replace a control someone is using.
       if (panel.current?.contains(document.activeElement)) return;
+      if (getMuted() || isModalOpen()) return;
       const next = getAutomaticPrompt(event, state.preferences.assistance, lastAutomatic.current, performance.now());
       if (!next) return;
       lastAutomatic.current = next;
+      clearTimeout(clippyTimer.current);
       setPrompt(next.message);
+      setAlerts((count) => count + 1);
     });
   }, [path]);
 
@@ -118,9 +144,23 @@ export function Aura() {
     };
   }, []);
 
+  useEffect(() => () => clearTimeout(clippyTimer.current), []);
+
   function dismiss() {
     if (panel.current?.contains(document.activeElement)) launcher.current?.focus();
     setPrompt(null);
+    clearTimeout(clippyTimer.current);
+    // Clippy mode is deliberately persistent: she comes back on her own.
+    if (visitorStore.getState().preferences.assistance === 'clippy' && !getMuted()) {
+      clippyTimer.current = setTimeout(() => {
+        if (getMuted() || isModalOpen() || visitorStore.getState().preferences.assistance !== 'clippy') return;
+        setPrompt({
+          title: 'It looks like you closed me!',
+          text: 'Would you like help closing me? Move the frequency slider down to send me back to 2046, or mute me.',
+        });
+        setAlerts((count) => count + 1);
+      }, CLIPPY_RETURN_MS);
+    }
   }
 
   function summon() {
@@ -136,7 +176,9 @@ export function Aura() {
       <aside
         ref={widget}
         aria-label="Museum curator"
-        className={styles.widget}
+        className={onTour ? `${styles.widget} ${styles.tour}` : styles.widget}
+        data-alert={alerts % 2 === 0 ? 'even' : 'odd'}
+        data-muted={muted || undefined}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && visible) {
             event.stopPropagation();
@@ -155,6 +197,7 @@ export function Aura() {
         >
           <span className={styles.emblem} aria-hidden="true">✦</span>
           AURA
+          {muted && <span className={styles.mutedTag}>muted</span>}
         </button>
         <section
           ref={panel}
@@ -163,15 +206,28 @@ export function Aura() {
           className={styles.panel}
           hidden={visible === null}
         >
-          <button type="button" className={styles.dismiss} onClick={dismiss} aria-label="Dismiss AURA">
-            <span aria-hidden="true">×</span>
+          <button type="button" className={styles.dismiss} onClick={dismiss} aria-label="Minimise AURA">
+            <span aria-hidden="true">–</span>
           </button>
           <div className={styles.intro}>
             <AuraPortrait />
             <div className={styles.copy}>
               <h2 id={headingId}>{visible?.title}</h2>
               <p>{visible?.text}</p>
-              {visible?.action && visible.action.href !== path && (
+              {visible?.action && 'actionId' in visible.action && (
+                <button
+                  type="button"
+                  className={styles.act}
+                  onClick={() => {
+                    const action = visible.action;
+                    if (action && 'actionId' in action) runCuratorAction(action.actionId);
+                    dismiss();
+                  }}
+                >
+                  {visible.action.label}
+                </button>
+              )}
+              {visible?.action && 'href' in visible.action && visible.action.href !== path && (
                 <Link href={visible.action.href} onClick={() => setPrompt(null)}>
                   {visible.action.label}
                 </Link>
@@ -179,21 +235,40 @@ export function Aura() {
             </div>
           </div>
           <div className={styles.preferences}>
-            <label htmlFor={frequencyId}>AURA frequency</label>
-            <select
+            <label htmlFor={frequencyId}>
+              How often AURA speaks: <strong>{assistanceLabels[assistance]}</strong>
+            </label>
+            <button
+              type="button"
+              className={styles.mute}
+              aria-pressed={muted}
+              onClick={() => setMuted(!muted)}
+            >
+              {muted ? 'Unmute' : 'Mute'}
+            </button>
+            <input
               id={frequencyId}
+              type="range"
+              min={0}
+              max={ASSISTANCE_MODES.length - 1}
+              step={1}
               aria-describedby={hintId}
-              value={assistance}
+              aria-valuetext={assistanceLabels[assistance]}
+              value={ASSISTANCE_MODES.indexOf(assistance)}
               onChange={(event) => {
-                const mode = event.currentTarget.value;
+                const mode = ASSISTANCE_MODES[Number(event.currentTarget.value)];
                 if (isAssistanceMode(mode)) setAssistance(mode);
               }}
-            >
+            />
+            <ol className={styles.stops} aria-hidden="true">
               {ASSISTANCE_MODES.map((mode) => (
-                <option key={mode} value={mode}>{assistanceLabels[mode]}</option>
+                <li key={mode} data-active={mode === assistance || undefined}>{assistanceLabels[mode]}</li>
               ))}
-            </select>
-            <p id={hintId}>Silent on request only · Discreet for milestones · Guided for more tips</p>
+            </ol>
+            <p id={hintId}>
+              {assistanceHints[assistance]}
+              {muted && ' Muted: nothing automatic until you unmute.'}
+            </p>
             {visible && !storageAvailable && <p>AURA can keep your frequency setting for this visit only.</p>}
           </div>
         </section>

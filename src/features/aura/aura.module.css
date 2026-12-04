@@ -208,3 +208,147 @@
     display: none;
   }
 }
+
+/* ───────── Tour controls: the action button, mute, the frequency slider ───────── */
+
+.act,
+.mute {
+  min-block-size: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--aura-edge);
+  border-radius: 2rem;
+  background: rgb(111 214 255 / 0.12);
+  color: var(--aura-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.act {
+  margin-block-start: 0.55rem;
+}
+
+.act:hover,
+.mute:hover {
+  background: rgb(111 214 255 / 0.24);
+}
+
+.mute[aria-pressed='true'] {
+  background: rgb(255 177 74 / 0.2);
+  border-color: rgb(255 177 74 / 0.6);
+}
+
+.preferences input[type='range'] {
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  accent-color: #6fd6ff;
+}
+
+.stops {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+  margin: -0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--aura-muted);
+  font-size: 0.7rem;
+}
+
+.stops [data-active] {
+  color: #6fd6ff;
+  font-weight: 700;
+}
+
+.mutedTag {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid rgb(255 177 74 / 0.6);
+  border-radius: 1rem;
+  color: #ffcf8f;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ───────── Hologram life: a breathing light, and a flare when she has something to say ───────── */
+
+.emblem {
+  animation: breathe 4.2s ease-in-out infinite;
+}
+
+.widget[data-muted] .emblem {
+  animation: none;
+  opacity: 0.55;
+}
+
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(111 214 255 / 0); }
+  50% { box-shadow: 0 0 14px 2px rgb(111 214 255 / 0.45); }
+}
+
+.widget[data-alert='odd'] .panel:not([hidden]) {
+  animation: flare-a 0.8s ease-out 1;
+}
+
+.widget[data-alert='even'] .panel:not([hidden]) {
+  animation: flare-b 0.8s ease-out 1;
+}
+
+@keyframes flare-a {
+  0% { opacity: 0; transform: translateY(8px); filter: brightness(1.8); }
+  40% { opacity: 1; }
+  100% { transform: none; filter: none; }
+}
+
+@keyframes flare-b {
+  0% { opacity: 0; transform: translateY(8px); filter: brightness(1.8); }
+  40% { opacity: 1; }
+  100% { transform: none; filter: none; }
+}
+
+/* ───────── On the tour (/): fixed in the corner at every width, glass over the scene ───────── */
+
+.tour {
+  --aura-surface: rgb(8 14 22 / 0.62);
+  --aura-edge: rgb(111 214 255 / 0.32);
+  position: fixed;
+  z-index: 60;
+  font-family: var(--font-display, 'Bricolage Grotesque Variable', system-ui, sans-serif);
+}
+
+.tour .launcher,
+.tour .panel {
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow:
+    inset 0 0 0 1px rgb(111 214 255 / 0.08),
+    0 12px 36px rgb(0 0 0 / 0.5),
+    0 0 24px rgb(111 214 255 / 0.12);
+}
+
+.tour .copy h2 {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 40rem) {
+  .tour {
+    position: fixed;
+    inset-inline: auto max(0.75rem, env(safe-area-inset-right));
+    inset-block-end: max(0.75rem, env(safe-area-inset-bottom));
+    padding: 0;
+  }
+
+  .tour .panel {
+    inline-size: min(25rem, calc(100vw - 1.5rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emblem,
+  .widget[data-alert] .panel:not([hidden]) {
+    animation: none;
+  }
+}
