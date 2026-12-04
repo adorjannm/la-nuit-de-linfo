@@ -66,3 +66,32 @@ export function nextLightningDelay(random: number): number {
   const clamped = Math.min(1, Math.max(0, random));
   return Math.round(LIGHTNING_GAP_MS.min + clamped * (LIGHTNING_GAP_MS.max - LIGHTNING_GAP_MS.min));
 }
+
+/*
+ * Entering the museum: the visitor walks the paved axis, climbs the stair and steps through the
+ * doorway into the light, with the camera following; then the first room opens.
+ */
+
+/** How long the walk from the plaza into the doorway takes. */
+export const ENTER_MS = 6000;
+
+/** Height of the ground on the axis at `z`: the plaza, then the stair, then the podium. */
+export function groundAt(z: number, stairFoot: number, podium: number): number {
+  if (z >= stairFoot) return 0;
+  if (z <= 0) return podium;
+  return ((stairFoot - z) / stairFoot) * podium;
+}
+
+const SET_OFF = 0.12;
+
+/**
+ * How far along the walk the visitor is, 0..1, `elapsed` milliseconds after setting off: a short
+ * acceleration, then a steady pace with no slowing at the end, since the door opens onto the
+ * first room.
+ */
+export function enterProgress(elapsed: number): number {
+  const t = Math.min(1, Math.max(0, elapsed / ENTER_MS));
+  // A quadratic start that hands over to the linear pace with matching position and speed.
+  if (t < SET_OFF) return (t * t) / (2 * SET_OFF * (1 - SET_OFF / 2));
+  return (t - SET_OFF / 2) / (1 - SET_OFF / 2);
+}

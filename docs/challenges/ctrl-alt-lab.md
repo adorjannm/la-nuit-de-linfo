@@ -3,7 +3,7 @@
 [Official brief](https://www.nuitdelinfo.com/defis/01a21de8-b424-7777-ba0f-f255a4769b1a): give life to an imaginary connected object, as a digital twin inside the team's site.
 
 **Where:**
-- In the museum: The Planet gallery (`/museum/planet/`). The **Street sensor GAIA-46** card sits below the decision chamber and leads to the sensor with **Watch the live sensor**.
+- In the museum: the **Street sensor GAIA-46** card lived in the 2D Planet gallery, removed when the museum became a walk through the rooms (#74). The card will move into the Planet room (`TODO(integration)`); meanwhile the sensor page is reached directly, and its back link returns to the entrance.
 - Direct: `/challenges/gaia-46/` (`ROUTES.gaia46`). It is a static page: no account, and it works offline once loaded.
 
 **Code:** `src/features/challenges/gaia/`:
@@ -79,7 +79,7 @@ The button **« Simuler un dépassement »** is the one the brief requires. Its 
 
 ## Demo steps for the jury
 
-1. Open The Planet gallery (`/museum/planet/`). Scroll below the decision chamber to **Street sensor GAIA-46** and select **Watch the live sensor**. You can also open `/challenges/gaia-46/` directly.
+1. Open `/challenges/gaia-46/` directly (also listed on `/challenges/`).
 2. Read **The device**: its name, what it measures, where it would be installed and why it matters.
 3. Watch the readings. The clock starts at 06:00 and moves 15 simulated minutes per reading:
    - within about 15 seconds, PM2.5 rises for the morning rush hour, which peaks around 08:00;

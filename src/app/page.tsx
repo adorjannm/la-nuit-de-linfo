@@ -2,58 +2,18 @@ import Link from 'next/link';
 import { StorageNotice } from '@/components/ui/storage-notice';
 import { ROUTES } from '@/domain/constants';
 import { EntranceHero } from '@/features/entrance/entrance-hero';
-import { VisitPanel } from '@/features/entrance/visit-panel';
 
-const STEPS = [
-  {
-    title: 'Walk the six galleries',
-    body: 'Each one starts with a breakthrough from 2006 to 2025, shows where that work stands in 2026, then opens onto three possible versions of 2046. Energy, medicine, artificial intelligence, space, society and food.',
-  },
-  {
-    title: 'Choose and invest',
-    body: 'In every gallery, pick the strategy you believe in and decide how many of your 100 credits it receives. You can rebalance in the Council at any time.',
-  },
-  {
-    title: 'Enter the Hall of Tomorrow',
-    body: 'Once all six galleries are complete, the Hall opens on the world your choices describe, and a letter from 2046 is waiting for you.',
-  },
-] as const;
-
+/** The entrance: the museum from outside. The visit continues through its doorway, room by room. */
 export default function EntrancePage() {
   return (
     <main id="main" className="surface-night flex-1">
       <EntranceHero />
 
-      <section aria-label="Your visit" className="px-5 pb-16 pt-4 sm:px-8">
-        <div className="mx-auto mt-6 flex max-w-md flex-col gap-6">
-          <VisitPanel />
-          <StorageNotice />
-        </div>
-      </section>
-
-      <section aria-labelledby="story-heading" className="border-t border-rule bg-surface-sunken">
-        <div className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
-          <h2 id="story-heading" className="text-3xl sm:text-4xl">
-            How the visit works
-          </h2>
-          <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-12">
-            {STEPS.map((step, index) => (
-              <li key={step.title} className="flex gap-5 md:flex-col md:gap-4">
-                <span
-                  aria-hidden="true"
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full border border-highlight font-serif text-xl text-highlight lining-nums"
-                >
-                  {index + 1}
-                </span>
-                <div>
-                  <h3 className="text-2xl">{step.title}</h3>
-                  <p className="leading-relaxed mt-2 max-w-[38ch] text-lg text-ink-soft">{step.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-12 max-w-[70ch] text-ink-soft">
-            The 2046 rooms are imagined scenarios, not predictions.{' '}
+      <section aria-label="About your visit" className="px-5 pb-14 pt-6 sm:px-8">
+        <div className="mx-auto flex max-w-2xl flex-col gap-6 text-center">
+          <p className="text-ink-soft">
+            Six rooms, from a breakthrough of the past twenty years to where it stands in 2026 and
+            what 2046 could hold. The 2046 rooms are imagined scenarios, not predictions.{' '}
             <Link href={ROUTES.sources} className="text-link">
               How the scenarios are made
             </Link>
@@ -63,6 +23,7 @@ export default function EntrancePage() {
             </Link>
             .
           </p>
+          <StorageNotice />
         </div>
       </section>
     </main>

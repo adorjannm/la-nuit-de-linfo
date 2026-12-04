@@ -1,7 +1,7 @@
 'use client';
 
-import { Environment, Lightformer } from '@react-three/drei';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Html, Lightformer, useCursor } from '@react-three/drei';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   ACESFilmicToneMapping,
@@ -14,6 +14,7 @@ import {
   PerspectiveCamera,
   Vector3,
   type DirectionalLight,
+  type Group,
   type HemisphereLight,
   type Mesh,
   type MeshBasicMaterial,
@@ -25,12 +26,16 @@ import {
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { Block } from '@/features/walkthrough/room-kit';
 import { doorwayGlowTexture } from '@/features/walkthrough/room-textures';
+import { VisitorFigure, emptyLimbs, poseStride, type VisitorLimbs } from '@/features/walkthrough/visitor-figure';
 import { probeWebGL, type SceneQuality } from '@/lib/webgl-probe';
 import { BOLT_WORLD, CHEST_WORLD, ColossusArt } from './colossus-art';
 import {
+  ENTER_MS,
   FIRST_LIGHTNING_MS,
   INTRO_MS,
   LIGHTNING_MS,
+  enterProgress,
+  groundAt,
   introLevels,
   lightningEnvelope,
   nextLightningDelay,
@@ -57,8 +62,21 @@ const LITE_DPR = 0.75;
 const MAX_YAW = 0.38;
 const DRAG_THRESHOLD = 6;
 
+/** Where the visitor waits on the paved axis, facing the temple, and where the walk ends: inside the doorway. */
+const VISITOR_START_Z = 18;
+const VISITOR_END_Z = CELLA_FRONT - 1.8;
+/** Once it has caught up, the camera follows this far behind the visitor and this high above their feet. */
+const FOLLOW_GAP = 6.5;
+const FOLLOW_HEIGHT = 2.3;
+
 export interface EntranceSceneProps {
   reducedMotion: boolean;
+  /** True once the visitor has chosen to go in: the walk to the doorway plays. */
+  entering: boolean;
+  /** The visitor clicked the doorway in the scene. */
+  onEnterRequest: () => void;
+  /** The walk has reached the doorway. */
+  onEntered: () => void;
   onAvailabilityChange: (available: boolean) => void;
 }
 
@@ -350,7 +368,7 @@ function Choreography({
 }
 
 /** Horizontal drag turns the view around the building; vertical touch gestures still scroll. */
-function LookAround({ reducedMotion }: { reducedMotion: boolean }) {
+function LookAround({ reducedMotion, enabled }: { reducedMotion: boolean; enabled: boolean }) {
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
   const view = useRef({ yaw: 0, target: 0, start: -1 });
@@ -358,6 +376,8 @@ function LookAround({ reducedMotion }: { reducedMotion: boolean }) {
   const base = useMemo(() => new Vector3(), []);
 
   useEffect(() => {
+    // Once the visitor sets off, the walk owns the camera.
+    if (!enabled) return;
     let drag: { id: number; x: number; moved: boolean } | null = null;
     function start(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0) return;
@@ -390,9 +410,10 @@ function LookAround({ reducedMotion }: { reducedMotion: boolean }) {
       window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('blur', cancel);
     };
-  }, [canvas, invalidate]);
+  }, [canvas, enabled, invalidate]);
 
   useFrame(({ camera }, delta) => {
+    if (!enabled) return;
     const state = view.current;
     const now = performance.now();
     if (state.start < 0) state.start = now;
@@ -408,6 +429,141 @@ function LookAround({ reducedMotion }: { reducedMotion: boolean }) {
   });
 
   return null;
+}
+
+// The visitor sets off at a walking pace, so the stride count follows the distance.
+const STRIDE_LENGTH = 0.78;
+
+/**
+ * The visitor on the plaza, facing the temple. Once `entering`, they walk the axis, climb the
+ * stair and step into the doorway's light while the camera follows them to the threshold.
+ */
+function Visitor({ entering, onEntered }: { entering: boolean; onEntered: () => void }) {
+  const figure = useRef<Group>(null);
+  const limbs = useRef<VisitorLimbs>(emptyLimbs());
+  const invalidate = useThree((state) => state.invalidate);
+  const pool = useMemo(() => haloMaterial(NIGHT.lamp, 0.4), []);
+  useEffect(() => () => pool.dispose(), [pool]);
+  const walk = useRef({
+    startedAt: -1,
+    done: false,
+    cameraStart: new Vector3(),
+    lookStart: new Vector3(),
+    look: new Vector3(),
+  });
+
+  useEffect(() => {
+    if (entering) invalidate();
+  }, [entering, invalidate]);
+
+  useFrame(({ camera, gl }) => {
+    const person = figure.current;
+    const state = walk.current;
+    if (!entering || !person || state.done) return;
+    const now = performance.now();
+    if (state.startedAt < 0) {
+      state.startedAt = now;
+      state.cameraStart.copy(camera.position);
+      // Where the camera looks now: straight ahead, at the distance of the temple front.
+      camera.getWorldDirection(state.lookStart).multiplyScalar(camera.position.z).add(camera.position);
+    }
+    const elapsed = now - state.startedAt;
+    const progress = enterProgress(elapsed);
+    const z = MathUtils.lerp(VISITOR_START_Z, VISITOR_END_Z, progress);
+    person.position.set(0, groundAt(z, STAIR_FOOT, PODIUM), z);
+    // Past the threshold the visitor is inside the light.
+    person.visible = z > CELLA_FRONT - 0.7;
+
+    const steps = Math.round((VISITOR_START_Z - VISITOR_END_Z) / STRIDE_LENGTH);
+    const phase = progress * Math.PI * steps;
+    const envelope = Math.min(1, elapsed / 300);
+    poseStride(limbs.current, Math.sin(phase) * 0.55 * envelope, Math.abs(Math.sin(phase)) * envelope);
+
+    // The camera closes in behind the visitor, then follows at a steady distance up the stair and
+    // to the threshold, looking past them into the doorway's light.
+    const ground = person.position.y;
+    const close = MathUtils.smoothstep(progress, 0, 0.7);
+    camera.position.set(
+      MathUtils.lerp(state.cameraStart.x, 0, close),
+      MathUtils.lerp(state.cameraStart.y, ground + FOLLOW_HEIGHT, close),
+      z + MathUtils.lerp(state.cameraStart.z - VISITOR_START_Z, FOLLOW_GAP, close),
+    );
+    state.look.set(0, ground + 1.3, z - 8);
+    state.look.lerpVectors(state.lookStart, state.look, MathUtils.smoothstep(progress, 0, 0.55));
+    camera.lookAt(state.look);
+    gl.shadowMap.needsUpdate = true;
+
+    if (elapsed < ENTER_MS) {
+      invalidate();
+      return;
+    }
+    state.done = true;
+    onEntered();
+  });
+
+  return (
+    <>
+      <group ref={figure} position={[0, 0, VISITOR_START_Z]} rotation-y={Math.PI}>
+        <VisitorFigure limbsRef={limbs} />
+      </group>
+      {/* A pool of lamplight marks where the visitor waits. */}
+      <mesh material={pool} position={[0, 0.03, VISITOR_START_Z]} rotation-x={-Math.PI / 2} visible={!entering}>
+        <planeGeometry args={[3.4, 3.4]} />
+      </mesh>
+    </>
+  );
+}
+
+/**
+ * The doorway, the stair and the portico are one invisible target: clicking them sends the
+ * visitor in. A label over the doorway says so; the page repeats it as a real link.
+ */
+function DoorTarget({ entering, onEnterRequest }: { entering: boolean; onEnterRequest: () => void }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  const [hovered, setHovered] = useState(false);
+  useCursor(hovered && !entering, 'pointer', 'grab', canvas);
+  const height = PODIUM + DOOR.height + 0.6;
+
+  function choose(event: ThreeEvent<MouseEvent>) {
+    if (event.delta > DRAG_THRESHOLD || entering) return;
+    event.stopPropagation();
+    onEnterRequest();
+  }
+
+  return (
+    <>
+      <mesh
+        position={[0, height / 2, (STAIR_FOOT + CELLA_FRONT) / 2]}
+        visible={false}
+        onClick={choose}
+        onPointerOver={() => setHovered(true)}
+        onPointerOut={() => setHovered(false)}
+      >
+        <boxGeometry args={[DOOR.width + 4.4, height, STAIR_FOOT - CELLA_FRONT]} />
+      </mesh>
+      {/* Always mounted and only hidden: unmounting drei's Html root during a render warns in React 19. */}
+      <Html
+        center
+        position={[0, PODIUM + DOOR.height + 1.3, CELLA_FRONT + 0.4]}
+        zIndexRange={[7, 1]}
+        style={{
+          display: entering ? 'none' : 'block',
+          pointerEvents: 'none',
+          borderRadius: '999px',
+          padding: '0.3rem 0.8rem',
+          whiteSpace: 'nowrap',
+          fontSize: '0.75rem',
+          fontWeight: 650,
+          color: hovered ? '#1e1d19' : '#f3ead6',
+          background: hovered ? '#ffe1a8' : 'rgb(17 26 21 / 0.82)',
+          border: '1px solid rgb(205 176 131 / 0.5)',
+          boxShadow: hovered ? '0 0 1.6rem #ffe1a873' : 'none',
+        }}
+      >
+        <span aria-hidden="true">Enter the museum</span>
+      </Html>
+    </>
+  );
 }
 
 function Exterior({ quality, reducedMotion }: { quality: SceneQuality; reducedMotion: boolean }) {
@@ -565,12 +721,11 @@ function Exterior({ quality, reducedMotion }: { quality: SceneQuality; reducedMo
       <TempleArt materials={materials} door={glows.door} doorVeil={glows.doorVeil} flame={glows.flame} onInscriptionReady={redraw} />
       <ColossusArt materials={materials} boltCore={glows.boltCore} boltHalo={glows.boltHalo} />
       <Choreography rigRef={rigRef} stageRef={stageRef} quality={quality} reducedMotion={reducedMotion} />
-      <LookAround reducedMotion={reducedMotion} />
     </>
   );
 }
 
-export default function EntranceScene({ reducedMotion, onAvailabilityChange }: EntranceSceneProps) {
+export default function EntranceScene({ reducedMotion, entering, onEnterRequest, onEntered, onAvailabilityChange }: EntranceSceneProps) {
   const [probe] = useState(probeWebGL);
   if (!probe.available) return <Unavailable onAvailabilityChange={onAvailabilityChange} />;
   const full = probe.quality === 'full';
@@ -593,6 +748,9 @@ export default function EntranceScene({ reducedMotion, onAvailabilityChange }: E
         <Availability onAvailabilityChange={onAvailabilityChange} />
         <ResponsiveCamera />
         <Exterior quality={probe.quality} reducedMotion={reducedMotion} />
+        <LookAround reducedMotion={reducedMotion} enabled={!entering} />
+        <Visitor entering={entering} onEntered={onEntered} />
+        <DoorTarget entering={entering} onEnterRequest={onEnterRequest} />
       </Canvas>
     </SceneBoundary>
   );

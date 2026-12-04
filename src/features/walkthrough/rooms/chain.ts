@@ -42,7 +42,10 @@ export interface Neighbour {
   accent: string;
 }
 
-const ATRIUM: Neighbour = { href: ROUTES.museum, name: 'The Atrium', accent: '#8a7a5a' };
+/** Where the visit begins: the entrance's doorway opens into the first room. */
+export const FIRST_ROOM_HREF = roomRoute(ROOM_IDS[0]);
+
+const ENTRANCE: Neighbour = { href: ROUTES.entrance, name: 'The Entrance', accent: '#8a7a5a' };
 const HALL: Neighbour = { href: ROUTES.future, name: 'Hall of Tomorrow', accent: '#5fcfa8' };
 
 function neighbour(id: RoomId): Neighbour {
@@ -50,11 +53,11 @@ function neighbour(id: RoomId): Neighbour {
   return { href: roomRoute(id), name: title, accent };
 }
 
-/** The rooms beyond each doorway: the first room opens back onto the Atrium, the last onto the Hall. */
+/** The rooms beyond each doorway: the first room opens back onto the entrance, the last onto the Hall. */
 export function neighbours(id: RoomId): Record<Doorway, Neighbour> {
   const index = ROOM_IDS.indexOf(id);
   return {
-    previous: index > 0 ? neighbour(ROOM_IDS[index - 1]) : ATRIUM,
+    previous: index > 0 ? neighbour(ROOM_IDS[index - 1]) : ENTRANCE,
     next: index < ROOM_IDS.length - 1 ? neighbour(ROOM_IDS[index + 1]) : HALL,
   };
 }

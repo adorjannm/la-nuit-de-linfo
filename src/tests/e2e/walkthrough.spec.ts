@@ -1,5 +1,5 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import { ROUTES, galleryRoute } from '../../domain/constants';
+import { ROUTES } from '../../domain/constants';
 
 const planet = '/rooms/planet/';
 const society = '/rooms/society/';
@@ -68,12 +68,6 @@ async function observeCameraViews(stage: Locator) {
   });
 }
 
-test('the Planet gallery links to the Planet room', async ({ page }) => {
-  await page.goto(galleryRoute('planet'));
-  const entry = page.getByRole('link', { name: 'Try the 3D walkthrough' });
-  await expect(entry).toHaveAttribute('href', planet);
-});
-
 test('without WebGL the rooms say so and stay navigable by keyboard', async ({ page }) => {
   await disableWebGL(page);
   await page.goto(planet);
@@ -82,7 +76,7 @@ test('without WebGL the rooms say so and stay navigable by keyboard', async ({ p
   await expect(page.getByText('No exhibits in this room yet.')).toBeVisible();
 
   const rooms = page.getByRole('navigation', { name: 'Rooms' });
-  await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', ROUTES.museum);
+  await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', ROUTES.entrance);
   const next = rooms.getByRole('link', { name: /Next room/ });
   await expect(next).toHaveAttribute('href', society);
   await next.focus();
@@ -92,7 +86,7 @@ test('without WebGL the rooms say so and stay navigable by keyboard', async ({ p
   await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', planet);
 });
 
-test('the chain runs from the Atrium to the Hall of Tomorrow, and unknown rooms are not found', async ({ page }) => {
+test('the chain runs from the entrance to the Hall of Tomorrow, and unknown rooms are not found', async ({ page }) => {
   await disableWebGL(page);
   await page.goto('/rooms/exploration/');
   const rooms = page.getByRole('navigation', { name: 'Rooms' });

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { GALLERY_IDS, ROUTES, STATIONS, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
+import { GALLERY_IDS, ROUTES, STATIONS, VISITOR_STORAGE_KEY } from '../../domain/constants';
+import { FIRST_ROOM_HREF } from '../../features/walkthrough/rooms/chain';
 import type { GalleryId, GalleryProgress, StrategyId } from '../../domain/types';
 import { createInitialVisitorState } from '../../domain/visitor';
 
@@ -34,10 +35,7 @@ test.describe('Hall of Tomorrow gate', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow is sealed');
     await expect(page.getByText('5 of 6 galleries complete')).toBeVisible();
     await expect(page.getByText('2 of 3 stations opened · choice pending')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Visit The Essentials' })).toHaveAttribute(
-      'href',
-      galleryRoute('essentials'),
-    );
+    await expect(page.getByRole('link', { name: 'Walk the rooms' })).toHaveAttribute('href', FIRST_ROOM_HREF);
     await expect(page.getByRole('main').getByRole('article')).toHaveCount(0);
 
     await page.goto(ROUTES.letter);
@@ -110,10 +108,7 @@ test.describe('Council budget', () => {
     await seed(page, { planet: done('c', 10) });
     await page.goto(ROUTES.council);
     await expect(page.getByText('1 of 6 complete')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Visit The Human Body to complete' })).toHaveAttribute(
-      'href',
-      galleryRoute('human-body'),
-    );
+    await expect(page.getByText('Not complete The Human Body')).toBeVisible();
     await expect(page.getByText('Complete 5 more galleries to open the Hall of Tomorrow.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Enter the Hall of Tomorrow' })).toHaveCount(0);
   });
