@@ -204,7 +204,7 @@ function TopicComparison({ topicId }: { topicId: TopicId }) {
               {milestone.title} <span className={styles.chip} data-status={milestone.status}>{STATUS_LABEL[milestone.status]}</span>
             </p>
             <p className={styles.witnessedText}>
-              <span className={styles.tag}>Witnessed</span> {milestone.witnessed}
+              <span className={styles.tag}>On record</span> {milestone.witnessed}
             </p>
             <p className={styles.yoursText}>
               <span className={styles.tag}>Yours</span> {milestone.status === 'intact' ? 'The same: nothing you erased touched it.' : milestone.yours}
@@ -288,7 +288,7 @@ function WholePicture() {
       <div
         className={styles.chartRows}
         role="img"
-        aria-label="Bars of the 2046 index per topic, witnessed against yours. The table below has the same numbers."
+        aria-label="Bars of the 2046 index per topic, on record against yours. The table below has the same numbers."
       >
         {TOPIC_IDS.map((id) => {
           const future = report.topics[id];
@@ -314,7 +314,7 @@ function WholePicture() {
           <thead>
             <tr>
               <th scope="col">Topic</th>
-              <th scope="col">Witnessed</th>
+              <th scope="col">On record</th>
               <th scope="col">Yours</th>
               <th scope="col">Change</th>
               <th scope="col">Verdict</th>

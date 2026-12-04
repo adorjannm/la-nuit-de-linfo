@@ -1,6 +1,6 @@
 /**
  * Glitch in the Matrix: the five anomalies hidden in the museum, as pure data and logic.
- * The visitor came back from 2046 with fading memories; reality shows seams where it was edited.
+ * The museum keeps a record of 2046; reality shows seams where it was edited.
  */
 import { ROOM_IDS, type RoomId, type TourLocation } from '../contracts';
 
@@ -46,7 +46,7 @@ export const GLITCHES: readonly GlitchDef[] = [
     vague: 'The museum miscounts itself.',
     specific: 'Read the brass sign beside the gallery door at the far end of the lobby.',
     noticed: 'The sign by the gallery door announces galleries 1 to 8. There are only seven themed rooms.',
-    why: 'An eighth room existed in the 2046 you saw. Someone erased it before you did.',
+    why: 'An eighth room existed in the 2046 on record. Someone erased it before you did.',
     statements: [
       'The sign by the gallery door lists galleries 1 to 6.',
       'The sign by the gallery door lists galleries 1 to 8, but there are seven.',

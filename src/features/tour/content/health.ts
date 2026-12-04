@@ -132,7 +132,7 @@ export const health: TopicContent = {
   future: {
     headline: 'In 2046 the diseases that once defined whole generations have become rare or treatable.',
     summary:
-      'The traveller saw clinics that vaccinate first and treat later, and a health system that learns faster than the viruses do. Despite some terrible events along the way, medicine had found a smart way to keep pace with new threats. Fiction, but it is built from the four exhibits you just walked past.',
+      'The record shows clinics that vaccinate first and treat later, and a health system that learns faster than the viruses do. Despite some terrible events along the way, medicine had found a smart way to keep pace with new threats. Fiction, but it is built from the four exhibits you just walked past.',
     baseline: 80,
     milestones: [
       {
@@ -214,8 +214,8 @@ export const health: TopicContent = {
     ],
     verdicts: {
       better:
-        'Your 2046 keeps its health gains and finds a few more, so people there live longer and better than the traveller found.',
-      same: 'Your 2046 looks much like the one the traveller saw: vaccinated, treated and, mostly, well.',
+        'Your 2046 keeps its health gains and finds a few more, so people there live longer and better than the record shows.',
+      same: 'Your 2046 looks much like the one on record: vaccinated, treated and, mostly, well.',
       worse: 'Your 2046 falls short in health: diseases that were fading return and treatments arrive years too late.',
       collapsed: 'Your 2046 is unrecognisable in health: old diseases are back and new ones find no defence.',
     },

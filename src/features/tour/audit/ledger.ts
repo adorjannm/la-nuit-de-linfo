@@ -24,7 +24,7 @@ export interface LedgerRow {
 }
 
 export const AUDIT_RULE_TEXT =
-  'For each topic, the 2046 index is the witnessed baseline plus the points of every erased item that ripples into that topic, kept between 0 and 100. Each ripple weight counts for 60 % of its raw value, rounded, and never less than one point. The overall index is the mean of the seven topics, rounded.';
+  'For each topic, the 2046 index is the on-record baseline plus the points of every erased item that ripples into that topic, kept between 0 and 100. Each ripple weight counts for 60 % of its raw value, rounded, and never less than one point. The overall index is the mean of the seven topics, rounded.';
 export const AUDIT_FORMULA = `index(topic) = clamp(baseline(topic) + Σ round(${RIPPLE_SCALE} × ripple(erased item → topic)), 0, 100)`;
 export const DUPLICATE_RULE_TEXT =
   'A row is counted twice when the same erased item moves the same topic more than once. Each erased item can move each topic only once, so every repeat after the first is flagged.';
@@ -40,7 +40,7 @@ export function buildLedger(deletions: Deletions, topics: Record<TopicId, TopicC
       kind: 'baseline',
       topic,
       points: topics[topic].future.baseline,
-      note: `Witnessed 2046 baseline for ${topics[topic].name}.`,
+      note: `2046-on-record baseline for ${topics[topic].name}.`,
     });
   }
   for (const fromTopic of TOPIC_IDS) {

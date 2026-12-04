@@ -222,7 +222,7 @@ function Core({ report, lite, spin }: { report: FutureReport; lite: boolean; spi
   );
   const gold = metal(THEME.trim);
   const title = report.archetype.title.toUpperCase();
-  const caption = report.divergence === 0 ? 'the two 2046s agree' : `${report.divergence}% away from the 2046 you witnessed`;
+  const caption = report.divergence === 0 ? 'the two 2046s agree' : `${report.divergence}% away from the 2046 on record`;
 
   return (
     <group position={[CX, 0, CZ]}>

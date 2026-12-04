@@ -200,7 +200,7 @@ function Miniature({ animate }: { animate: boolean }) {
 
 /** A few words each: the HUD carries the full text of `MUSEUM.brief`. */
 const BRIEF: readonly (readonly [string, string])[] = [
-  ['YOU SAW 2046', 'and came back to tell it'],
+  ['WELCOME TO 2046', 'twenty years back, twenty ahead'],
   ['28 REAL ACHIEVEMENTS', 'seven rooms, 2006 to today'],
   ['ERASE ONE PER ROOM', 'see what it costs in 2046'],
 ];

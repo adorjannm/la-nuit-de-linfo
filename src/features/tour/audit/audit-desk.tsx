@@ -74,7 +74,7 @@ function RowsTable({ rows, flagged, caption }: { rows: readonly LedgerRow[]; fla
                 <td style={cell}>{row.fromTopic ? TOPICS[row.fromTopic].name : 'Baseline'}</td>
                 <td style={cell}>
                   {isFlagged ? <strong style={{ color: FLAG }}>Counted twice: </strong> : null}
-                  {row.itemTitle ?? '(witnessed 2046)'}
+                  {row.itemTitle ?? '(2046 on record)'}
                 </td>
                 <td style={cell}>{TOPICS[row.topic].name}</td>
                 <td style={{ ...cell, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
@@ -158,7 +158,7 @@ export function AuditDesk() {
       <section style={section} aria-labelledby={`${ids.topic}-result`}>
         <h3 id={`${ids.topic}-result`} style={h3}>1. The result</h3>
         <p style={{ margin: '0 0 8px', fontSize: 18 }}>
-          Your 2046: <strong style={{ color: TIMELINE_COLORS.yours }}>{yoursOverall}</strong> · witnessed:{' '}
+          Your 2046: <strong style={{ color: TIMELINE_COLORS.yours }}>{yoursOverall}</strong> · on record:{' '}
           <strong style={{ color: TIMELINE_COLORS.witnessed }}>{witnessedOverall}</strong> (overall)
         </p>
         <label htmlFor={ids.topic} style={{ marginRight: 8 }}>Topic</label>
@@ -168,7 +168,7 @@ export function AuditDesk() {
           ))}
         </select>
         <p style={{ margin: '8px 0 0', fontSize: 18 }}>
-          {TOPICS[topic].name}: your 2046 <strong style={{ color: TIMELINE_COLORS.yours }}>{yours}</strong> · witnessed:{' '}
+          {TOPICS[topic].name}: your 2046 <strong style={{ color: TIMELINE_COLORS.yours }}>{yours}</strong> · on record:{' '}
           <strong style={{ color: TIMELINE_COLORS.witnessed }}>{witnessed}</strong>
         </p>
       </section>

@@ -129,7 +129,7 @@ export const exploration: TopicContent = {
   future: {
     headline: 'In 2046 people look farther, reach orbit by timetable and keep watch on the sky.',
     summary:
-      'The traveller found a crowded, busy sky where launches were routine and the first galaxies had names. A watch for dangerous asteroids ran quietly in the background. Not every mission went well, but each failure was studied openly.',
+      'The record shows a crowded, busy sky where launches were routine and the first galaxies had names. A watch for dangerous asteroids ran quietly in the background. Not every mission went well, but each failure was studied openly.',
     baseline: 82,
     milestones: [
       {
@@ -203,9 +203,9 @@ export const exploration: TopicContent = {
       },
     ],
     verdicts: {
-      better: 'Your 2046 looks farther and reaches higher than the one the traveller saw.',
-      same: 'Your 2046 explores much as the traveller’s did, with the same telescopes, launches and watch on the sky.',
-      worse: 'Your 2046 sees less of the sky and reaches orbit less often than the one the traveller saw.',
+      better: 'Your 2046 looks farther and reaches higher than the one on record.',
+      same: 'Your 2046 explores much like the one on record, with the same telescopes, launches and watch on the sky.',
+      worse: 'Your 2046 sees less of the sky and reaches orbit less often than the one on record.',
       collapsed: 'Your 2046 has stopped looking out: missions are rare, and the sky holds more unknowns than answers.',
     },
   },

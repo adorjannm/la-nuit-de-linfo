@@ -142,7 +142,7 @@ export const technology: TopicContent = {
   future: {
     headline: 'In 2046 machines are trusted collaborators, and people still decide what they are for.',
     summary:
-      'The traveller saw tools that explain themselves, laboratories where models propose and people test, and rules that keep the machines accountable. Despite some terrible events along the way, humanity had found a smart way to build and grow. Fiction, but it grows from the four exhibits in this room.',
+      'The record shows tools that explain themselves, laboratories where models propose and people test, and rules that keep the machines accountable. Despite some terrible events along the way, humanity had found a smart way to build and grow. Fiction, but it grows from the four exhibits in this room.',
     baseline: 78,
     milestones: [
       {
@@ -221,8 +221,8 @@ export const technology: TopicContent = {
       },
     ],
     verdicts: {
-      better: 'Your 2046 builds tools that are more useful and more accountable than the ones the traveller met.',
-      same: "Your 2046 looks much like the traveller's: the tools are capable, widely shared and, mostly, answerable.",
+      better: 'Your 2046 builds tools that are more useful and more accountable than the ones on record.',
+      same: "Your 2046 looks much like the one on record: the tools are capable, widely shared and, mostly, answerable.",
       worse: 'Your 2046 falls short in technology: the tools arrive late, thin or in too few hands.',
       collapsed: 'Your 2046 is unrecognisable in technology: the machines that now anchor daily life never took shape.',
     },

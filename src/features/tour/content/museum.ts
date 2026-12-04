@@ -24,10 +24,10 @@ export const MUSEUM: MuseumCopy = {
   name: 'MUSEUM 2046',
   tagline: 'Twenty years back. Twenty years ahead. One thing you take away.',
   brief: [
-    'Welcome. You typed a few random words into an obscure AI, and it threw you twenty years ahead. You saw 2046. Despite some terrible events along the way, humanity had found a smart way to live and grow.',
-    'Then you came back to 2026, and the memories started to fade. You wanted to share them before they went. This museum is what is left.',
-    'Seven rooms hold twenty-eight real achievements from 2006 to today, four in each. Walk in, and you walk toward the present.',
-    'At the end of each room the gate is sealed. It opens when you erase one of the four achievements. In the Hall of Tomorrow you will see what that costs.',
+    'Welcome to MUSEUM 2046: twenty years of human achievement behind you, twenty more ahead.',
+    'Seven rooms. In each, four things people really did between 2006 and today.',
+    'Every room ends at a sealed gate. It opens when you erase one of the four from history.',
+    'In the Hall of Tomorrow, the 2046 on record stands beside the 2046 your choices leave.',
   ],
   tutorial: [
     { title: 'Move', text: 'Select a glowing marker on the floor, or an exhibit, and you walk there.' },
@@ -38,8 +38,8 @@ export const MUSEUM: MuseumCopy = {
   rule: 'Nothing is erased for free. Each achievement holds up other things, often in a different room.',
   hall: {
     title: 'Hall of Tomorrow',
-    intro: 'Two versions of 2046 stand side by side: the one you saw, and the one your erasures made.',
-    witnessedLabel: 'The 2046 you witnessed',
+    intro: 'Two versions of 2046 stand side by side: the one on record, and the one your erasures made.',
+    witnessedLabel: 'The 2046 on record',
     yoursLabel: 'The 2046 you made',
     disclaimer: 'Both 2046s are fiction. The exhibits from 2006 to 2026 are real and sourced.',
   },
@@ -59,7 +59,7 @@ export const MUSEUM: MuseumCopy = {
   },
   farewell: {
     title: 'Thank you for visiting',
-    text: 'The future you saw is not guaranteed, and the one you made is not final either. Whatever you remember, tell someone.',
+    text: 'The future on record is not guaranteed, and the one you made is not final either. Whatever you remember, tell someone.',
     reviewPrompt: 'Tell us how the visit went. One line is enough.',
     restartLabel: 'Visit again, with other choices',
   },
@@ -67,7 +67,7 @@ export const MUSEUM: MuseumCopy = {
     echo: {
       id: 'echo',
       title: 'The Echo',
-      description: 'Your 2046 is almost the one the traveller saw. History absorbed your erasures and kept its course.',
+      description: 'Your 2046 is almost the one on record. History absorbed your erasures and kept its course.',
     },
     brighter: {
       id: 'brighter',
