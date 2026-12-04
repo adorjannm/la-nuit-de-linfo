@@ -285,6 +285,9 @@ canEnterFuture(state: VisitorState): boolean
 getOutcome(gallery: Gallery, progress: GalleryProgress): Outcome | null
 getAllOutcomes(state: VisitorState, galleries: Record<GalleryId, Gallery>): Outcome[]
 buildLetter(outcomes: Outcome[]): { salutation: string; paragraphs: string[]; closing: string }
+getPreviewScenario(gallery: Gallery): FutureScenario // scenario A, labelled preview, never saved
+getInvestmentPreview(gallery: Gallery, progress: GalleryProgress): InvestmentPreview // tier text for the current allocation; isPreview before a choice
+getAlternativeFutures(gallery: Gallery, outcome: Outcome): AlternativeFuture[] // the two paths not taken, at the same tier
 ```
 
 Initial state: `started=false`, free tour, six progress records with `visited=[]`, `strategy=null`, `investment=0`; discreet assistance, immersive navigation; empty anomaly and evidence lists. Budget 100, step 5. Integer 0–100 per gallery and aggregate <=100. Tiers: 0 none; 5–10 limited; 15–25 moderate; 30–100 high. Store only inputs, not computed outcomes, completion flags or remaining budget. `getOutcome` returns null before choice; gallery preview uses scenario A with explicit preview label, never saves a strategy. Deterministic output from strategy + tier, with factual caveats. Hall order is `GALLERY_IDS`.
@@ -355,7 +358,7 @@ Unit: all budget boundary cases (negative, fractional, nonfinite, over-limit, ex
 | D6 Content | other four gallery files, conditional archive; other owners help sources/assets |
 | D7 Future | features/council/future, domain decisions/completion/letter, Hall gate |
 
-D1 and D7 agree domain/state interface first; D2 and D3 agree shell/theme; D3 and D4 agree event API; D5/D6 agree content schema and split assets/sources registry via separate files or coordinated edits. D1 owns lockfile changes. Keep branches small, merge working vertical slices early. Hour 3 fallback decision, hour 8 integrated primary functionality, hour 10 freeze, hours 10–14 test/deploy/submission. No broad refactors during freeze. Document actual challenge requirements before claiming satisfaction; status of Bug dans la matrice remains unverified.
+D1 and D7 agree domain/state interface first; D2 and D3 agree shell/theme; D3 and D4 agree event API; D5/D6 agree content schema and split assets/sources registry via separate files or coordinated edits. D1 owns lockfile changes. Keep branches small, merge working vertical slices early. Hour 3 fallback decision, hour 8 integrated primary functionality, hour 10 freeze, hours 10–14 test/deploy/submission. No broad refactors during freeze. Document actual challenge requirements before claiming satisfaction; registration for all five challenges, Bug dans la matrice included, was confirmed on 2026-12-03 (#10).
 
 ## 11. Technical assumptions and open decisions
 

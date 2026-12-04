@@ -13,7 +13,7 @@ Build an English, elegant hybrid 2.5D virtual museum for La Nuit de l'Info 2026.
 - `README.md`: commands, shared contract modules and store usage.
 - Next.js 16.5 differs from older training data: read the relevant guide in `node_modules/next/dist/docs/` before writing Next-specific code.
 - Actual code and committed lockfile define installed versions. If code conflicts with specs, flag it to your supervising dev; do not silently change contract. Latest explicit team decisions override proposed defaults; update specs with agreement.
-- Selected challenges: Mascotte d'antan, Ctrl+Alt+Lab, Bug dans la matrice (registration unverified), GreenSkill, Data Detective. Never silently substitute or claim registration/compliance.
+- Selected challenges: Mascotte d'antan, Ctrl+Alt+Lab, Bug dans la matrice, GreenSkill, Data Detective. Team Mekk & Co. is registered for all five (checked 2026-12-03, #10) and registration is closed. Never silently substitute a challenge or claim compliance.
 
 ## Non-negotiables
 
@@ -40,7 +40,7 @@ Use these proactively; they are installed for a reason. Check `/skills` and `/mc
 
 - **Context7 MCP**: fetch current docs before writing library-specific code (Next.js 16.5, React, Three.js, Vitest, Playwright, etc.); do not rely on memory for APIs.
 - **Context Mode MCP**: search long test, build or lint logs and return only the relevant failures instead of dumping them.
-- **OpenSpec skills** (`openspec-propose`, `openspec-apply-change`, `openspec-archive-change`): propose non-trivial changes with a testable acceptance criterion, implement from tasks, archive after merge.
+- **OpenSpec skills** (`openspec`, `openspec-propose`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`, `openspec-explore`; committed in `.claude/skills/` and `.agents/skills/`): required for every change, see "Working protocol".
 - **`frontend-design`** and **`web-design-guidelines`**: building or reviewing any UI, accessibility and visual polish.
 - **`systematic-debugging`**: any bug or failing test, before proposing a fix.
 - **`verification-before-completion`**: before claiming done, committing or opening a PR.
@@ -53,6 +53,8 @@ If an MCP server fails to connect, tell your supervising dev and continue withou
 ## Working protocol
 
 Before editing: inspect `git status`, relevant files, task owner and interfaces. Read only the sections relevant to the task. State a brief plan and identify integration dependencies; resolve them yourself where possible (see "Autonomy"). Implement the smallest complete vertical slice, then polish. Use existing components/tokens and real typed data. Avoid unrelated formatting, dependency churn, broad refactors and duplicate state. Add focused tests for changed logic. Run available checks; report what passed, failed or was not run. Never fake execution, benchmark numbers, citations, asset licenses or completion.
+
+OpenSpec is mandatory from now on. Every feature, behavior change or contract change starts as an OpenSpec change in `openspec/changes/<owner>-<short-task>/` (`openspec-propose`) with proposal, delta specs, a testable acceptance criterion and tasks, committed in the task's PR. Implement from its `tasks.md` (`openspec-apply-change`), ticking tasks as you go; revise it with `openspec-update-change` when scope shifts instead of drifting from it. Run `npx openspec validate <change>` before marking the PR ready. After merge, archive it (`openspec-archive-change`) so `openspec/specs/` stays the current truth. Only typo, copy-only, dependency-bump or pure test/CI fixes may skip OpenSpec; say so in the PR.
 
 PR flow for every task:
 1. Start a new branch `feat/<owner>-<short-task>` from the latest `origin/main` (or assigned worktree). Never commit directly to `main`.
@@ -84,7 +86,7 @@ After scaffold, use `npm ci`, `npm run dev`, `npm run lint`, `npm run typecheck`
 
 ## Deadlines
 
-Hour 1 contracts/scaffold; hour 3 one polished gallery end-to-end or switch renderer; hour 6 reusable museum works; hour 8 core integrated; hour 10 feature freeze; hour 12 QA and challenge evidence; hour 13 deployed verification; hour 14 submission. Extra media and optional anomalies are cut before core content/accessibility. Bug dans la matrice availability must be checked by a human immediately; if unavailable, defer replacement to team decision.
+Hour 1 contracts/scaffold; hour 3 one polished gallery end-to-end or switch renderer; hour 6 reusable museum works; hour 8 core integrated; hour 10 feature freeze; hour 12 QA and challenge evidence; hour 13 deployed verification; hour 14 submission. Extra media and optional anomalies are cut before core content/accessibility. Challenge registration is confirmed and closed (#10), so the selection is final.
 
 ## Handoff format
 
