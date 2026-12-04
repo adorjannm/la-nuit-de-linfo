@@ -55,7 +55,7 @@ function roomHint(room: RoomId): TourHint {
       id: 'room-hall',
       level: 'tip',
       title: 'Reading the Hall of Tomorrow',
-      text: 'Cyan light is the 2046 we witnessed. Amber is yours, shaped by what you erased. Where they part, your choices changed the future.',
+      text: 'Cyan light is the 2046 on record. Amber is yours, shaped by what you erased. Where they part, your choices changed the future.',
     };
   }
   if (room === 'shop') {
@@ -189,8 +189,19 @@ export function TourMascotBridge() {
       if (!state.hydrated || !state.started) return;
       if (!previous.started && !greeted.has(state.location.room)) {
         greeted.add(state.location.room);
-        if (state.location.room === 'entrance') goto({ room: 'entrance', waypoint: 'hologram' });
-        emit(roomHint(state.location.room));
+        if (state.location.room === 'entrance') {
+          // The welcome is a key line: AURA greets every visitor, even in the Discreet setting.
+          goto({ room: 'entrance', waypoint: 'hologram' });
+          emit({
+            id: 'welcome',
+            level: 'key',
+            title: 'Welcome to MUSEUM 2046',
+            text: 'I’m AURA, your guide. I will walk ahead of you. Start at the hologram: it explains the visit.',
+            action: { label: 'Take me there', actionId: GOTO_ACTION },
+          });
+        } else {
+          emit(roomHint(state.location.room));
+        }
       }
       if (state.location !== previous.location || state.travel !== previous.travel) restartIdle();
       if (state.location !== previous.location && !state.travel) onArrive(state, previous);
