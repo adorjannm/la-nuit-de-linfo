@@ -19,7 +19,12 @@ export interface RoomInfo {
 const PREPARING = 'This room is being prepared. Walk around, then continue through a doorway.';
 
 export const ROOM_INFO: Record<RoomId, RoomInfo> = {
-  planet: { title: 'Planet', description: PREPARING, accent: '#6fa883' },
+  planet: {
+    title: 'Planet',
+    description:
+      'The Earth Observatory. Four stations around a turning Earth: coal power, fast fashion, solar and wind power, and electric mobility. Humanity has developed powerful ways to transform its planet. But every environmental decision also affects the people, industries and cultures that depend on it.',
+    accent: '#4f7d6c',
+  },
   society: { title: 'Society', description: PREPARING, accent: '#c48b5c' },
   health: { title: 'Health', description: PREPARING, accent: '#7fb6c4' },
   technology: { title: 'Technology', description: PREPARING, accent: '#8f9bd6' },
