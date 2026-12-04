@@ -21,7 +21,7 @@ const PREPARING = 'This room is being prepared. Walk around, then continue throu
 
 export const ROOM_INFO: Record<RoomId, RoomInfo> = {
   planet: { title: 'Planet', description: PREPARING, accent: '#6fa883' },
-  society: { title: 'Society', description: PREPARING, accent: '#c48b5c' },
+  society: { title: 'Society', description: 'The Human Forum: how humanity connects, works, travels and learns, and what each advance costs.', accent: '#c48b5c' },
   health: { title: 'Health', description: healthRoomIntro, accent: '#7fb6c4' },
   technology: { title: 'Technology', description: PREPARING, accent: '#8f9bd6' },
   culture: { title: 'Culture', description: PREPARING, accent: '#c97a9a' },
