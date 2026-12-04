@@ -1,18 +1,11 @@
 import { CircleCheck } from 'lucide-react';
 import Link from 'next/link';
-import { isGalleryComplete } from '@/domain/completion';
-import { GALLERY_IDS, ROUTES, STATIONS } from '@/domain/constants';
-import { FIRST_ROOM_HREF } from '@/features/walkthrough/rooms/chain';
+import { buttonClasses } from '@/components/ui/button';
+import { isGalleryVisited } from '@/domain/completion';
+import { GALLERY_IDS, ROUTES } from '@/domain/constants';
+import { FIRST_ROOM_HREF, roomRoute } from '@/features/walkthrough/rooms/chain';
 import type { GalleryId, GalleryProgress } from '@/domain/types';
-import { galleryTitle, strategyLabel } from './gallery-registry';
-
-function missingSteps(progress: GalleryProgress): string {
-  const opened = STATIONS.filter((station) => progress.visited.includes(station)).length;
-  const parts: string[] = [];
-  if (opened < STATIONS.length) parts.push(`${opened} of ${STATIONS.length} stations opened`);
-  if (progress.strategy === null) parts.push('choice pending');
-  return parts.join(' · ');
-}
+import { galleryTitle } from './gallery-registry';
 
 /** Point on the seal ring, in the door drawing's coordinates. */
 function ringPoint(angle: number, r: number) {
@@ -79,7 +72,11 @@ function SealedDoors({ done }: { done: readonly boolean[] }) {
   );
 }
 
-/** Sealed Hall or letter: what is left to do, with direct links. Shown after hydration only. */
+/**
+ * Sealed Hall or letter: what is left to do, with direct links. Shown after hydration only.
+ * The seal lights one segment per visited gallery; once all six are visited, the remaining step
+ * is confirming six erasures in the Decision Chamber.
+ */
 export function HallLocked({
   galleries,
   title = 'The Hall of Tomorrow is sealed',
@@ -87,8 +84,9 @@ export function HallLocked({
   galleries: Record<GalleryId, GalleryProgress>;
   title?: string;
 }) {
-  const done = GALLERY_IDS.map((id) => isGalleryComplete(galleries[id]));
+  const done = GALLERY_IDS.map((id) => isGalleryVisited(galleries[id]));
   const completed = done.filter(Boolean).length;
+  const allVisited = completed === GALLERY_IDS.length;
 
   return (
     <section aria-labelledby="hall-locked-title" className="mx-auto max-w-2xl text-center">
@@ -105,45 +103,57 @@ export function HallLocked({
         {title}
       </h1>
       <p className="leading-relaxed mx-auto mt-4 max-w-[52ch] text-lg text-ink-soft">
-        Open the three stations and submit a choice in every gallery. Your 2046 takes shape only
-        when all six are complete.
+        {allVisited
+          ? 'You have seen every gallery. In the Decision Chamber, erase one moment from each timeline and confirm: your 2046 takes shape from those six erasures.'
+          : 'Walk through every gallery, then erase one moment per gallery in the Decision Chamber. Your 2046 takes shape from those six erasures.'}
       </p>
 
       <p className="mt-8 font-serif text-2xl text-highlight lining-nums" id="hall-progress-label">
-        {completed} of {GALLERY_IDS.length} galleries complete
+        {completed} of {GALLERY_IDS.length} galleries visited
       </p>
 
-      <ul className="mt-8 divide-y divide-rule border-y border-rule text-left">
-        {GALLERY_IDS.map((id, index) => {
-          const isDone = done[index];
-          return (
-            <li key={id} className="flex items-center justify-between gap-4 py-3.5">
-              <div>
-                <p className="font-serif text-xl">{galleryTitle(id)}</p>
-                <p className="text-sm text-ink-soft">
-                  {isDone && galleries[id].strategy
-                    ? `Path: ${strategyLabel(id, galleries[id].strategy)}`
-                    : missingSteps(galleries[id])}
-                </p>
-              </div>
-              {isDone ? (
-                <span className="flex items-center gap-1.5 text-sm font-medium text-highlight">
-                  <CircleCheck aria-hidden="true" className="size-4" />
-                  Complete
-                </span>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+      {allVisited ? (
+        <Link href={ROUTES.council} className={buttonClasses('primary', 'mt-8')}>
+          Open the Decision Chamber
+        </Link>
+      ) : (
+        <ul className="mt-8 divide-y divide-rule border-y border-rule text-left">
+          {GALLERY_IDS.map((id, index) => {
+            const isDone = done[index];
+            return (
+              <li key={id} className="flex items-center justify-between gap-4 py-3.5">
+                <div>
+                  <p className="font-serif text-xl">{galleryTitle(id)}</p>
+                  {isDone ? null : <p className="text-sm text-ink-soft">Room not visited yet</p>}
+                </div>
+                {isDone ? (
+                  <span className="flex items-center gap-1.5 text-sm font-medium text-highlight">
+                    <CircleCheck aria-hidden="true" className="size-4" />
+                    Visited
+                  </span>
+                ) : (
+                  <Link
+                    href={roomRoute(id)}
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-[2px] border border-rule-strong px-4 text-sm font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-accent-ink"
+                  >
+                    Visit<span className="sr-only"> {galleryTitle(id)}</span>
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <nav aria-label="Hall" className="mt-8 flex flex-wrap justify-center gap-6">
         <Link href={FIRST_ROOM_HREF} className="text-link">
           Walk the rooms
         </Link>
-        <Link href={ROUTES.council} className="text-link">
-          Open the Council
-        </Link>
+        {allVisited ? null : (
+          <Link href={ROUTES.council} className="text-link">
+            Open the Decision Chamber
+          </Link>
+        )}
       </nav>
     </section>
   );

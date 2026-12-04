@@ -53,14 +53,15 @@ export interface Neighbour {
 export const FIRST_ROOM_HREF = roomRoute(ROOM_IDS[0]);
 
 const ENTRANCE: Neighbour = { href: ROUTES.entrance, name: 'The Entrance', accent: '#8a7a5a' };
-const HALL: Neighbour = { href: ROUTES.future, name: 'Hall of Tomorrow', accent: '#5fcfa8' };
+/** After the six rooms the visitor erases one moment per gallery, then enters the Hall of Tomorrow. */
+const CHAMBER: Neighbour = { href: ROUTES.council, name: 'Decision Chamber', accent: '#5fcfa8' };
 
 function neighbour(id: RoomId): Neighbour {
   const { title, accent } = ROOM_INFO[id];
   return { href: roomRoute(id), name: title, accent };
 }
 
-/** The walkable room beyond a doorway, or null where the chain ends (the entrance, the Hall). */
+/** The walkable room beyond a doorway, or null where the chain ends (the entrance, the Decision Chamber). */
 export function neighbourRoom(id: RoomId, doorway: Doorway): RoomId | null {
   const index = ROOM_IDS.indexOf(id) + (doorway === 'next' ? 1 : -1);
   return ROOM_IDS[index] ?? null;
@@ -73,11 +74,11 @@ export function doorwayBack(from: RoomId, to: RoomId): Doorway | null {
   return null;
 }
 
-/** The rooms beyond each doorway: the first room opens back onto the entrance, the last onto the Hall. */
+/** The rooms beyond each doorway: the first room opens back onto the entrance, the last onto the Decision Chamber. */
 export function neighbours(id: RoomId): Record<Doorway, Neighbour> {
   const index = ROOM_IDS.indexOf(id);
   return {
     previous: index > 0 ? neighbour(ROOM_IDS[index - 1]) : ENTRANCE,
-    next: index < ROOM_IDS.length - 1 ? neighbour(ROOM_IDS[index + 1]) : HALL,
+    next: index < ROOM_IDS.length - 1 ? neighbour(ROOM_IDS[index + 1]) : CHAMBER,
   };
 }

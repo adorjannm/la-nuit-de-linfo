@@ -1,60 +1,11 @@
 /**
- * The gallery content the Hall of Tomorrow, the letter and the Council read from.
- * Published galleries from `src/content/galleries/` (D5/D6) override the labelled demo
- * stand-ins; add each new gallery to `PUBLISHED_GALLERIES` as it lands. Once all six are
- * listed, delete `demo-galleries.ts`.
+ * Gallery titles for the Decision Chamber, the Hall of Tomorrow and the letter (their items and
+ * futures come from `@/features/decision/timeline-registry`). The six galleries are the six
+ * walkable rooms, so their names come from the room chain.
  */
-import { essentialsGallery } from '@/content/galleries/essentials';
-import { planetGallery } from '@/content/galleries/planet';
-import { GALLERY_IDS } from '@/domain/constants';
-import type { Gallery, GalleryId, InvestmentTier, StrategyId } from '@/domain/types';
-import { DEMO_GALLERIES } from './demo-galleries';
-
-const PUBLISHED_GALLERIES: Partial<Record<GalleryId, Gallery>> = {
-  planet: planetGallery,
-  essentials: essentialsGallery,
-};
-
-export const HALL_GALLERIES: Record<GalleryId, Gallery> = {
-  ...DEMO_GALLERIES,
-  ...PUBLISHED_GALLERIES,
-};
-
-/** Galleries still shown with demo placeholder text, in Hall order. */
-export const DEMO_GALLERY_IDS: readonly GalleryId[] = GALLERY_IDS.filter(
-  (id) => !PUBLISHED_GALLERIES[id],
-);
-export const USES_DEMO_CONTENT = DEMO_GALLERY_IDS.length > 0;
-
-const FALLBACK_TITLES: Record<GalleryId, string> = {
-  planet: 'The Planet',
-  'human-body': 'The Human Body',
-  'human-mind': 'The Human Mind',
-  'beyond-earth': 'Beyond Earth',
-  'living-together': 'Living Together',
-  essentials: 'The Essentials',
-};
+import type { GalleryId } from '@/domain/types';
+import { ROOM_INFO } from '@/features/walkthrough/rooms/chain';
 
 export function galleryTitle(id: GalleryId): string {
-  return HALL_GALLERIES[id]?.title ?? FALLBACK_TITLES[id];
+  return ROOM_INFO[id].title;
 }
-
-export function strategyLabel(id: GalleryId, strategy: StrategyId): string {
-  const option = HALL_GALLERIES[id]?.dilemma.options.find((o) => o.id === strategy);
-  return option?.label ?? `Path ${strategy.toUpperCase()}`;
-}
-
-export const TIER_LABELS: Record<InvestmentTier, string> = {
-  none: 'Not prioritized',
-  limited: 'Limited investment',
-  moderate: 'Moderate investment',
-  high: 'High investment',
-};
-
-/** 0–3, used for meters and the central visualization. */
-export const TIER_LEVEL: Record<InvestmentTier, number> = {
-  none: 0,
-  limited: 1,
-  moderate: 2,
-  high: 3,
-};

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { GALLERY_IDS, ROUTES, STATIONS, VISITOR_STORAGE_KEY } from '../../domain/constants';
+import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY } from '../../domain/constants';
 import { createInitialVisitorState } from '../../domain/visitor';
+import { TIMELINES } from '../../features/decision/timeline-registry';
 import { roomRoute } from '../../features/walkthrough/rooms/chain';
 
 test('default welcome is non-modal, announces once and can be reopened and dismissed with keys', async ({ page }) => {
@@ -57,9 +58,7 @@ test('Guided persists across rooms and Silent persists without hiding manual hel
   await expect(launcher).toHaveAttribute('aria-expanded', 'false');
 });
 
-// TODO(integration): the sixth-gallery reaction was driven through the removed gallery's decision
-// chamber. Until the rooms take strategies, getCompletionEvent's unit tests cover it.
-test('AURA explains the Hall gate and greets an unlocked visit', async ({ page }) => {
+test('AURA explains the Hall gate, opens the Decision Chamber at the sixth gallery and greets an unlocked visit', async ({ page }) => {
   await page.goto(ROUTES.future);
   const curator = page.getByRole('complementary', { name: 'Museum curator' });
   const launcher = curator.getByRole('button', { name: 'AURA', exact: true });
@@ -70,34 +69,51 @@ test('AURA explains the Hall gate and greets an unlocked visit', async ({ page }
   await expect(panel.getByText('You’ve completed 0 of 6 galleries.', { exact: false })).toBeVisible();
   await expect(curator.getByRole('link', { name: 'Read your letter' })).toHaveCount(0);
 
+  // Five galleries visited, The Planet's present exhibit still unopened.
   const state = createInitialVisitorState();
-  for (const id of GALLERY_IDS) {
-    state.galleries[id] = { visited: [...STATIONS], strategy: 'a', investment: 0 };
-  }
+  for (const id of GALLERY_IDS) state.galleries[id].visited = ['past', 'present'];
+  state.galleries.planet.visited = ['past'];
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
     VISITOR_STORAGE_KEY,
     JSON.stringify({ version: 1, state }),
   ]);
-  await page.reload();
+  // Entering the last unvisited room completes the sixth gallery and opens the chamber.
+  await page.goto(roomRoute('planet'));
+  await expect(curator.getByRole('heading', { name: 'The Decision Chamber is open' })).toBeVisible();
+  await expect(curator.getByRole('link', { name: 'Open the Decision Chamber' })).toHaveAttribute('href', ROUTES.council);
+
+  // Confirm six erasures, then the Hall greets the visitor.
+  const done = createInitialVisitorState();
+  for (const id of GALLERY_IDS) {
+    done.galleries[id].visited = ['past', 'present'];
+    done.erasures[id] = TIMELINES[id].items[0].id;
+  }
+  done.erasuresConfirmed = true;
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+    VISITOR_STORAGE_KEY,
+    JSON.stringify({ version: 1, state: done }),
+  ]);
+  await page.goto(ROUTES.future);
   await expect(curator.getByRole('heading', { name: 'Look back from 2046' })).toBeVisible();
   await expect(curator.getByRole('link', { name: 'Read your letter' })).toHaveAttribute('href', ROUTES.letter);
 });
 
-test('AURA explains how to recover from an over-budget Council allocation', async ({ page }) => {
-  await page.goto(ROUTES.council);
+test('AURA explains the Decision Chamber rule and which galleries still need a choice', async ({ page }) => {
+  await page.goto(ROUTES.privacy);
   const state = createInitialVisitorState();
-  state.galleries.planet.investment = 100;
+  for (const id of GALLERY_IDS) state.galleries[id].visited = ['past', 'present'];
+  state.erasures.planet = TIMELINES.planet.items[1].id;
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
     VISITOR_STORAGE_KEY,
     JSON.stringify({ version: 1, state }),
   ]);
-  await page.reload();
-
-  await page.getByRole('button', { name: '+5 credits to Beyond Earth' }).click();
-  await expect(page.getByRole('main').getByRole('alert')).toContainText('Not enough credits');
+  await page.goto(ROUTES.council);
   const curator = page.getByRole('complementary', { name: 'Museum curator' });
-  await expect(curator.getByRole('heading', { name: 'Free up credits for Beyond Earth' })).toBeVisible();
-  await expect(page.getByRole('meter', { name: 'Credits spent' })).toHaveAttribute('aria-valuenow', '100');
+  await curator.getByRole('button', { name: 'AURA', exact: true }).click();
+  const panel = curator.getByRole('region', { name: 'Rewrite the timeline' });
+  await expect(panel.getByText('Erase exactly one moment in each gallery', { exact: false })).toBeVisible();
+  await expect(panel.getByText('You have chosen 1 of 6.', { exact: false })).toBeVisible();
+  await expect(panel).not.toContainText(/credit/i);
 });
 
 test('reduced motion keeps the portrait static and blocked storage keeps assistance usable', async ({ page }) => {
@@ -112,8 +128,8 @@ test('reduced motion keeps the portrait static and blocked storage keeps assista
   await page.goto(ROUTES.council);
   const curator = page.getByRole('complementary', { name: 'Museum curator' });
   await curator.getByRole('button', { name: 'AURA', exact: true }).click();
-  const panel = curator.getByRole('region', { name: 'Plan your museum budget' });
-  await expect(panel.getByText('100 of your 100 credits are available.', { exact: false })).toBeVisible();
+  const panel = curator.getByRole('region', { name: 'Visit every gallery first' });
+  await expect(panel.getByText('You’ve completed 0 of 6 galleries.', { exact: false })).toBeVisible();
   await expect(panel.getByText('AURA can keep your frequency setting for this visit only.')).toBeVisible();
   await expect(panel.locator('svg')).toBeVisible();
   expect(await panel.locator('svg').evaluate((svg) =>

@@ -1,10 +1,12 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useReducedMotion } from 'motion/react';
+import { useIsHydrated } from '@/state/hydration';
+import { useVisitorStore } from '@/state/visitor-store';
 import { ROOMS } from './rooms';
 import { ROOM_INFO, doorwayBack, isRoomId, neighbourRoom, neighbours, type RoomId } from './rooms/chain';
 import type { Doorway } from './rooms/types';
@@ -50,6 +52,14 @@ function RoomsStage({ id, children }: { id: RoomId; children: ReactNode }) {
   const [view, setView] = useState<WalkthroughView>('third-person');
   const reducedMotion = useReducedMotion() === true;
   const animated = sceneStatus === 'ready' && !reducedMotion;
+
+  // Walking into a room records its gallery as visited (the Decision Chamber opens after all
+  // six). After hydration only, so stored progress is never overwritten by the default state.
+  const hydrated = useIsHydrated();
+  const markRoomEntered = useVisitorStore((s) => s.markRoomEntered);
+  useEffect(() => {
+    if (hydrated) markRoomEntered(id);
+  }, [hydrated, id, markRoomEntered]);
 
   // A new room: coming from a neighbour (through the doorway, a room link or the browser's
   // history), the visitor stands inside the doorway they came through; otherwise at the entrance.

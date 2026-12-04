@@ -117,11 +117,11 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
     },
   },
   'council-ledger': {
-    title: 'The Council’s accounts',
-    place: 'the Council',
+    title: 'The Decision Chamber’s ledger',
+    place: 'the Decision Chamber',
     href: ROUTES.council,
-    clue: 'Someone certified the Council’s accounts on a date the archive has not reached.',
-    hint: 'Look under the credits meter in the Council.',
+    clue: 'Someone certified the Decision Chamber’s ledger on a date the archive has not reached.',
+    hint: 'Look under the introduction of the Decision Chamber.',
     question: 'In which year was the ledger certified?',
     answers: [
       '2047',
@@ -173,7 +173,7 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
   },
 };
 
-/** The four faults in visit order: Planet, atrium, Council, then the plan's locked Hall. */
+/** The four faults in visit order: Planet, atrium, Decision Chamber, then the plan's locked Hall. */
 export const ARCHIVE_ANOMALIES: readonly ArchiveAnomaly[] = ANOMALY_IDS.map((id) => ({ id, ...RECORDS[id] }));
 
 /** Narrows untrusted input (an event payload, a stored ID) to a known fault. */

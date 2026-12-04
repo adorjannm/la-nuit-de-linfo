@@ -19,13 +19,13 @@ describe('room chain', () => {
     expect(Object.keys(ROOMS).sort()).toEqual([...ROOM_IDS].sort());
   });
 
-  it('links each room to its neighbours, from the entrance to the Hall of Tomorrow', () => {
+  it('links each room to its neighbours, from the entrance to the Decision Chamber', () => {
     expect(FIRST_ROOM_HREF).toBe('/rooms/planet/');
     expect(neighbours('planet').previous).toMatchObject({ href: ROUTES.entrance, name: 'The Entrance' });
     expect(neighbours('planet').next.href).toBe('/rooms/society/');
     expect(neighbours('society').previous).toMatchObject({ href: '/rooms/planet/', name: 'Planet' });
     expect(neighbours('exploration').previous.href).toBe(roomRoute('culture'));
-    expect(neighbours('exploration').next.href).toBe(ROUTES.future);
+    expect(neighbours('exploration').next).toMatchObject({ href: ROUTES.council, name: 'Decision Chamber' });
   });
 
   it('names the walkable room beyond each doorway and the doorway leading back', () => {

@@ -37,6 +37,7 @@ import {
   copyEvidenceDecision,
   createInitialGalleries,
   createInitialVisitorState,
+  hasSixErasures,
   pickVisitorState,
   sanitizeVisitorState,
 } from '@/domain/visitor';
@@ -53,12 +54,27 @@ export interface VisitorActions {
   startVisit(tour: TourMode): void;
   /** Idempotent. Call only when a station's detail is actually opened. */
   markVisited(galleryId: GalleryId, station: Station): void;
-  /** Commit on explicit confirmation only. Does not erase visits. */
+  /**
+   * Idempotent. The visitor walked into this gallery's room, which shows its past and present
+   * exhibits together: records both stations in one write, so the gallery counts as visited.
+   */
+  markRoomEntered(galleryId: GalleryId): void;
+  /** @deprecated Strategies left the visitor flow (docs/decision-chamber.md). */
   setStrategy(galleryId: GalleryId, strategy: StrategyId): void;
-  /** Returns false (state unchanged) for invalid or over-budget amounts. */
+  /** @deprecated Credits left the visitor flow (docs/decision-chamber.md). */
   setInvestment(galleryId: GalleryId, amount: number): boolean;
-  /** Atomic bulk reallocation; all-or-nothing. Returns false (state unchanged) if invalid. */
+  /** @deprecated Credits left the visitor flow (docs/decision-chamber.md). */
   setInvestments(allocations: Partial<Record<GalleryId, number>>): boolean;
+  /**
+   * Decision Chamber: marks `itemId` as this gallery's erased item, replacing any previous one,
+   * and withdraws the confirmation. Membership in the gallery is checked by the UI and again at
+   * derive time (`@/domain/timeline`). No-op for unknown galleries or malformed IDs.
+   */
+  eraseItem(galleryId: GalleryId, itemId: string): void;
+  /** Removes this gallery's erasure and withdraws the confirmation. */
+  restoreItem(galleryId: GalleryId): void;
+  /** Confirms the erasures. Returns false (state unchanged) unless all six galleries have one. */
+  confirmErasures(): boolean;
   setAssistance(mode: AssistanceMode): void;
   setNavigation(mode: NavigationMode): void;
   /** Idempotent. `id` must be a stable kebab-case ID. */
@@ -113,6 +129,18 @@ export function createVisitorStore({ getStorage = getBrowserStorage }: CreateVis
             }));
           },
 
+          markRoomEntered(galleryId) {
+            if (!isGalleryId(galleryId)) return;
+            const { visited } = get().galleries[galleryId];
+            if (visited.includes('past') && visited.includes('present')) return;
+            updateGallery(galleryId, (progress) => ({
+              ...progress,
+              visited: STATIONS.filter(
+                (s) => s === 'past' || s === 'present' || progress.visited.includes(s),
+              ),
+            }));
+          },
+
           setStrategy(galleryId, strategy) {
             if (!isGalleryId(galleryId) || !isStrategyId(strategy)) return;
             if (get().galleries[galleryId].strategy === strategy) return;
@@ -137,6 +165,28 @@ export function createVisitorStore({ getStorage = getBrowserStorage }: CreateVis
               }
               return { galleries };
             });
+            return true;
+          },
+
+          eraseItem(galleryId, itemId) {
+            if (!isGalleryId(galleryId) || !isStableId(itemId)) return;
+            const { erasures, erasuresConfirmed } = get();
+            if (erasures[galleryId] === itemId && !erasuresConfirmed) return;
+            set({ erasures: { ...erasures, [galleryId]: itemId }, erasuresConfirmed: false });
+          },
+
+          restoreItem(galleryId) {
+            if (!isGalleryId(galleryId)) return;
+            const { erasures, erasuresConfirmed } = get();
+            if (erasures[galleryId] === undefined && !erasuresConfirmed) return;
+            const next = { ...erasures };
+            delete next[galleryId];
+            set({ erasures: next, erasuresConfirmed: false });
+          },
+
+          confirmErasures() {
+            if (!hasSixErasures(get().erasures)) return false;
+            if (!get().erasuresConfirmed) set({ erasuresConfirmed: true });
             return true;
           },
 
@@ -171,6 +221,8 @@ export function createVisitorStore({ getStorage = getBrowserStorage }: CreateVis
               galleries: createInitialGalleries(),
               foundAnomalies: [],
               evidenceDecisions: [],
+              erasures: {},
+              erasuresConfirmed: false,
             });
           },
 
@@ -222,5 +274,7 @@ export const selectIsHydrated = (s: VisitorStore) => s.isHydrated;
 export const selectStorageAvailable = (s: VisitorStore) => s.storageAvailable;
 export const selectPreferences = (s: VisitorStore) => s.preferences;
 export const selectGalleries = (s: VisitorStore) => s.galleries;
+export const selectErasures = (s: VisitorStore) => s.erasures;
+export const selectErasuresConfirmed = (s: VisitorStore) => s.erasuresConfirmed;
 export const selectGalleryProgress = (galleryId: GalleryId) => (s: VisitorStore) =>
   s.galleries[galleryId];

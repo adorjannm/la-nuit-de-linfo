@@ -107,7 +107,7 @@ test('with the scene animating, the visitor walks in before the first room opens
   await expect(page).toHaveURL(FIRST_ROOM, { timeout: 15_000 });
 });
 
-test('a fresh visit walks from the entrance through every room to the sealed Hall', async ({ page }) => {
+test('a fresh visit walks from the entrance through every room into the open Decision Chamber', async ({ page }) => {
   await disableWebGL(page);
   await page.goto(ROUTES.entrance);
   await page.getByRole('link', { name: 'Enter the museum' }).click();
@@ -118,9 +118,11 @@ test('a fresh visit walks from the entrance through every room to the sealed Hal
     await next.focus();
     await page.keyboard.press('Enter');
   }
-  await expect(page).toHaveURL(ROUTES.future);
-  await expect(page.getByRole('heading', { name: 'The Hall of Tomorrow is sealed' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Walk the rooms' })).toHaveAttribute('href', FIRST_ROOM);
+  // Entering the six rooms opened the chamber: one radio per item, four per gallery.
+  await expect(page).toHaveURL(ROUTES.council);
+  await expect(page.getByRole('heading', { level: 1, name: 'The Decision Chamber' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Visit every gallery first' })).toHaveCount(0);
+  await expect(page.getByRole('radio')).toHaveCount(24);
 });
 
 test('the first room leads back out to the entrance', async ({ page }) => {

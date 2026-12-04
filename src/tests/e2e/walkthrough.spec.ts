@@ -98,12 +98,12 @@ test('the previous room is on the left and the next room on the right', async ({
   expect(previous.x + previous.width).toBeLessThanOrEqual(next.x);
 });
 
-test('the chain runs from the entrance to the Hall of Tomorrow, and unknown rooms are not found', async ({ page }) => {
+test('the chain runs from the entrance to the Decision Chamber, and unknown rooms are not found', async ({ page }) => {
   await disableWebGL(page);
   await page.goto('/rooms/exploration/');
   const rooms = page.getByRole('navigation', { name: 'Rooms' });
   await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', '/rooms/culture/');
-  await expect(rooms.getByRole('link', { name: /Next room/ })).toHaveAttribute('href', ROUTES.future);
+  await expect(rooms.getByRole('link', { name: /Next room/ })).toHaveAttribute('href', ROUTES.council);
 
   const response = await page.goto('/rooms/essentials/');
   expect(response?.status()).toBe(404);

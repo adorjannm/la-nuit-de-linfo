@@ -18,7 +18,7 @@ import type { RoomDefinition, RoomExhibit, Vec3 } from './types';
  * abyssal pool on the floor, past an Earth ringed by satellites, to the Moon under the vault.
  * Four decision-relevant exhibits (E1–E4, text in src/content/exhibits/exploration.ts) and one
  * central installation, the Frontier Observatory, which is supporting material, not an exhibit.
- * The exit to the Hall of Tomorrow is in the middle of the back wall, under the Earth and Moon.
+ * The exit to the Decision Chamber is in the middle of the back wall, under the Earth and Moon.
  */
 
 /**
@@ -30,7 +30,7 @@ const Exhibit = KitExhibit as (props: { id: ExhibitId; children: ReactNode }) =>
 
 const SIZE = { width: 16, depth: 18, height: 8.5 };
 
-// Doorways: the Hall of Tomorrow straight ahead, Culture (the previous room) on the right.
+// Doorways: the Decision Chamber straight ahead, Culture (the previous room) on the right.
 const NEXT_DOOR = { wall: 'back', offset: 0 } as const;
 const PREVIOUS_DOOR = { wall: 'right', offset: 2.5 } as const;
 const GAPS: CladdingGap[] = [

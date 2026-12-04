@@ -3,6 +3,7 @@ import { GALLERY_IDS, ROUTES, STATIONS, VISITOR_STORAGE_KEY } from '../../domain
 import type { AssistanceMode } from '../../domain/types';
 import { createInitialVisitorState } from '../../domain/visitor';
 import { formatClockTime } from '../../features/challenges/archive/clock';
+import { TIMELINES } from '../../features/decision/timeline-registry';
 import { roomRoute } from '../../features/walkthrough/rooms/chain';
 
 // D6 Bug dans la matrice: the four archive faults, the field notes and AURA's reaction.
@@ -14,19 +15,25 @@ const FAULT_ROOM = roomRoute('planet');
 
 interface SeedOptions {
   assistance?: AssistanceMode;
+  /** Every gallery visited and six erasures confirmed: the Hall is open. */
   allComplete?: boolean;
-  planetCredits?: number;
+  /** Erased item index (0–3) in The Planet, unconfirmed. */
+  planetErasure?: number;
 }
 
 /** Stores a started visit. Silent by default, so no AURA panel covers a fault on mobile. */
-async function seed(page: Page, { assistance = 'silent', allComplete = false, planetCredits = 0 }: SeedOptions = {}) {
+async function seed(page: Page, { assistance = 'silent', allComplete = false, planetErasure }: SeedOptions = {}) {
   const state = createInitialVisitorState();
   state.started = true;
   state.preferences.assistance = assistance;
   if (allComplete) {
-    for (const id of GALLERY_IDS) state.galleries[id] = { visited: [...STATIONS], strategy: 'a', investment: 0 };
+    for (const id of GALLERY_IDS) {
+      state.galleries[id] = { visited: [...STATIONS], strategy: null, investment: 0 };
+      state.erasures[id] = TIMELINES[id].items[0].id;
+    }
+    state.erasuresConfirmed = true;
   }
-  state.galleries.planet.investment = planetCredits;
+  if (planetErasure !== undefined) state.erasures.planet = TIMELINES.planet.items[planetErasure].id;
   await page.goto(ROUTES.privacy);
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
     VISITOR_STORAGE_KEY,
@@ -104,7 +111,9 @@ test.fixme('the archive clock runs backwards until it is logged, then rests at 2
   await openFaultRoom(page);
   const clock = page.getByRole('button', { name: 'Archive clock' });
   await expect(clock).toHaveText(/^Archive clock · \d\d:\d\d:\d\d$/);
-  expect(await looks(clock, 'color')).toEqual(await looks(page.getByText(/credits allocated/), 'color'));
+  expect(await looks(clock, 'color')).toEqual(
+    await looks(page.getByText('When all six are visited, the Decision Chamber opens.'), 'color'),
+  );
   // Screen readers get the time right after the button, before its status line.
   const following = clock.locator('xpath=following-sibling::*');
   await expect(following.first()).toHaveText(/\d\d:\d\d:\d\d/);
@@ -146,18 +155,19 @@ test.fixme('the floor plan remembers the visitor inside the locked Hall until th
   await expect(plan.getByRole('button', { name: 'You were here' })).toHaveCount(0);
 });
 
-test('the Council ledger is certified in 2047, and logging it moves no credits', async ({ page }) => {
-  await seed(page, { planetCredits: 45 });
+test('the Decision Chamber ledger is certified in 2047, and logging it changes no choice', async ({ page }) => {
+  await seed(page, { planetErasure: 2 });
   await page.goto(ROUTES.council);
-  const meter = page.getByRole('meter', { name: 'Credits spent' });
-  await expect(meter).toHaveAttribute('aria-valuenow', '45');
+  await expect(page.getByRole('heading', { name: 'The Decision Chamber' })).toBeVisible();
   const stamp = page.getByRole('button', { name: /Ledger certified/ });
   await expect(stamp.locator('time')).toHaveAttribute('datetime', '2047-12-03');
-  const type = ['color', 'font-family', 'font-size', 'font-weight'];
-  expect(await looks(stamp, ...type)).toEqual(await looks(page.getByText('Spent', { exact: true }), ...type));
   await stamp.click();
   await expect(page.getByRole('status').filter({ hasText: 'Logged in your field notes.' })).toHaveText(logged);
-  await expect(meter).toHaveAttribute('aria-valuenow', '45');
+  const erasures = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.state.erasures,
+    VISITOR_STORAGE_KEY,
+  );
+  expect(erasures).toEqual({ planet: TIMELINES.planet.items[2].id });
 });
 
 test('field notes restore typed answers in English or French and end with a note at 4 of 4', async ({ page }) => {
@@ -199,7 +209,7 @@ test('field notes restore typed answers in English or French and end with a note
   const typed: [RegExp, string][] = [
     [/plaque/, 'Dix-huit cent quarante-six'],
     [/instrument/, 'It runs BACKWARDS!'],
-    [/Council/, 'deux mille quarante-sept'],
+    [/Decision Chamber/, 'deux mille quarante-sept'],
   ];
   for (const [title, text] of typed) {
     const card = page.getByRole('article', { name: title });

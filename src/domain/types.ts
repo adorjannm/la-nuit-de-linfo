@@ -10,13 +10,22 @@ import type {
   NAVIGATION_MODES,
   STATIONS,
   STRATEGY_IDS,
+  TIMELINE_PERIODS,
   TOUR_MODES,
 } from './constants';
 
 export type GalleryId = (typeof GALLERY_IDS)[number];
+/**
+ * @deprecated Owner of legacy 2D gallery content (`Gallery`, `Exhibit`): the six galleries plus
+ * the retired Essentials gallery, still listed on the sources page. Nothing in the visit reads it.
+ */
+export type LegacyGalleryId = GalleryId | 'essentials';
 export type Station = (typeof STATIONS)[number];
+/** @deprecated Strategies left the visitor flow (docs/decision-chamber.md). */
 export type StrategyId = (typeof STRATEGY_IDS)[number];
+/** @deprecated Credits left the visitor flow (docs/decision-chamber.md). */
 export type InvestmentTier = (typeof INVESTMENT_TIERS)[number];
+export type TimelinePeriod = (typeof TIMELINE_PERIODS)[number];
 export type AssistanceMode = (typeof ASSISTANCE_MODES)[number];
 export type NavigationMode = (typeof NAVIGATION_MODES)[number];
 export type TourMode = (typeof TOUR_MODES)[number];
@@ -46,7 +55,7 @@ export interface AssetCredit {
 
 export interface Exhibit {
   id: string;
-  galleryId: GalleryId;
+  galleryId: LegacyGalleryId;
   period: Station;
   yearLabel: string;
   title: string;
@@ -58,6 +67,7 @@ export interface Exhibit {
   assetIds: string[];
 }
 
+/** @deprecated Per-strategy futures are replaced by `GalleryTimeline` (docs/decision-chamber.md). */
 export interface FutureScenario {
   strategyId: StrategyId;
   exhibit: Exhibit; // period === 'future'
@@ -68,6 +78,7 @@ export interface FutureScenario {
   letterFragment: string;
 }
 
+/** @deprecated Dilemmas left the visitor flow (docs/decision-chamber.md). */
 export interface DilemmaOption {
   id: StrategyId;
   label: string;
@@ -76,6 +87,7 @@ export interface DilemmaOption {
   tradeoff: string;
 }
 
+/** @deprecated Dilemmas left the visitor flow (docs/decision-chamber.md). */
 export interface Dilemma {
   prompt: string;
   options: readonly [DilemmaOption, DilemmaOption, DilemmaOption];
@@ -91,7 +103,7 @@ export interface GalleryTheme {
 }
 
 export interface Gallery {
-  id: GalleryId;
+  id: LegacyGalleryId;
   title: string;
   description: string;
   theme: GalleryTheme;
@@ -104,9 +116,41 @@ export interface Gallery {
 
 export interface GalleryProgress {
   visited: Station[];
+  /** @deprecated No longer read by the Decision Chamber or the Hall. */
   strategy: StrategyId | null;
+  /** @deprecated No longer read by the Decision Chamber or the Hall. */
   investment: number;
 }
+
+/**
+ * One erasable moment of a gallery's timeline (docs/decision-chamber.md). Every item has a
+ * real benefit and a real cost; erasing it removes both from the visitor's 2046.
+ */
+export interface TimelineItem {
+  id: string; // stable kebab-case, unique across the museum
+  galleryId: GalleryId;
+  period: TimelinePeriod;
+  yearLabel: string;
+  title: string;
+  summary: string;
+  benefit: string;
+  cost: string;
+  /** Speculative: what this gallery's 2046 looks like if this item never happened. */
+  withoutIt2046: string;
+  sourceIds: string[];
+  assetIds: string[];
+}
+
+/** A gallery's 4 items in timeline order (3 past, then 1 present) and AURA's original 2046. */
+export interface GalleryTimeline {
+  galleryId: GalleryId;
+  items: readonly [TimelineItem, TimelineItem, TimelineItem, TimelineItem];
+  /** Speculative: this gallery's 2046 when nothing is erased (AURA's original timeline). */
+  original2046: string;
+}
+
+/** The visitor's erased item ID per gallery. Missing galleries have no erasure yet. */
+export type ErasureSelection = Partial<Record<GalleryId, string>>;
 
 export interface EvidenceDecision {
   id: string;
@@ -129,6 +173,10 @@ export interface VisitorState {
   };
   foundAnomalies: string[];
   evidenceDecisions: EvidenceDecision[];
+  /** Decision Chamber input: one erased item ID per gallery. */
+  erasures: ErasureSelection;
+  /** True only after the visitor confirmed six erasures; any change resets it. */
+  erasuresConfirmed: boolean;
 }
 
 export type CuratorEvent =
@@ -145,8 +193,9 @@ export interface SensorReading {
   humidityPercent: number;
 }
 
+/** @deprecated Replaced by `GalleryFuture` from `@/domain/timeline`. */
 export interface Outcome {
-  galleryId: GalleryId;
+  galleryId: LegacyGalleryId;
   scenario: FutureScenario;
   investment: number;
   tier: InvestmentTier;

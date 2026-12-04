@@ -57,19 +57,19 @@
 
   /* Gallery accents (atmospheres from PRODUCT_SPEC.md §3), used on paper and in the plan. */
   --gallery-planet: #3f6b4a;
-  --gallery-human-body: #24716d;
-  --gallery-human-mind: #34509a;
-  --gallery-beyond-earth: #2a2f4a;
-  --gallery-living-together: #9a4e30;
-  --gallery-essentials: #666b34;
+  --gallery-health: #24716d;
+  --gallery-technology: #34509a;
+  --gallery-exploration: #2a2f4a;
+  --gallery-society: #9a4e30;
+  --gallery-culture: #666b34;
 
   /* Gallery walls: the same hues, deep enough to light exhibits against. */
   --wall-planet: #1f3326;
-  --wall-human-body: #143836;
-  --wall-human-mind: #1b2448;
-  --wall-beyond-earth: #11141f;
-  --wall-living-together: #3f1d14;
-  --wall-essentials: #2c2e15;
+  --wall-health: #143836;
+  --wall-technology: #1b2448;
+  --wall-exploration: #11141f;
+  --wall-society: #3f1d14;
+  --wall-culture: #2c2e15;
 
   /* Semantic roles: paper by default */
   --surface: var(--museum-ivory);
@@ -138,11 +138,11 @@
 }
 
 [data-gallery='planet'] { --room-wall: var(--wall-planet); }
-[data-gallery='human-body'] { --room-wall: var(--wall-human-body); }
-[data-gallery='human-mind'] { --room-wall: var(--wall-human-mind); }
-[data-gallery='beyond-earth'] { --room-wall: var(--wall-beyond-earth); }
-[data-gallery='living-together'] { --room-wall: var(--wall-living-together); }
-[data-gallery='essentials'] { --room-wall: var(--wall-essentials); }
+[data-gallery='health'] { --room-wall: var(--wall-health); }
+[data-gallery='technology'] { --room-wall: var(--wall-technology); }
+[data-gallery='exploration'] { --room-wall: var(--wall-exploration); }
+[data-gallery='society'] { --room-wall: var(--wall-society); }
+[data-gallery='culture'] { --room-wall: var(--wall-culture); }
 
 /* The Hall page is dark while sealed and lights up once the exhibition inside is open. */
 .surface-hall,
