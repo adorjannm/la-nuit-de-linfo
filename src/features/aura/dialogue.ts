@@ -3,6 +3,7 @@ import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, ROUTES, galleryRoute } from '@/
 import { getRemaining } from '@/domain/decisions';
 import { isGalleryId } from '@/domain/guards';
 import type { AssistanceMode, CuratorEvent, GalleryId, Station, VisitorState } from '@/domain/types';
+import { getAnomaly } from '@/features/challenges/archive/anomalies';
 
 export interface CuratorMessage {
   title: string;
@@ -37,6 +38,7 @@ const stationGuidance: Record<Station, CuratorMessage> = {
 const museumAction = { label: 'Go to the atrium', href: ROUTES.museum };
 const councilAction = { label: 'Review credits', href: ROUTES.council };
 const futureAction = { label: 'Enter the Hall of Tomorrow', href: ROUTES.future };
+const fieldNotesAction = { label: 'Open your field notes', href: ROUTES.archive };
 
 export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
   switch (event.type) {
@@ -77,11 +79,17 @@ export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
         text: 'Compare the six artifacts your choices shaped. When you’re ready, take a letter from this possible future with you.',
         action: { label: 'Read your letter', href: ROUTES.letter },
       };
-    case 'anomaly-found':
-      return {
-        title: 'An archive anomaly',
-        text: 'Compare the corrupted fragment with the exhibit’s evidence before deciding what belongs in the archive.',
-      };
+    case 'anomaly-found': {
+      // Bug dans la matrice: each fault has its own line, so de-duplication never drops a find.
+      const anomaly = getAnomaly(event.anomalyId);
+      return anomaly
+        ? { ...anomaly.aura, action: fieldNotesAction }
+        : {
+            title: 'An archive anomaly',
+            text: 'Something here does not match the rest of the archive. Your field notes can help.',
+            action: fieldNotesAction,
+          };
+    }
     case 'inactivity':
       return {
         title: 'Find your next step',
@@ -161,6 +169,8 @@ const discreetEvents = new Set<CuratorEvent['type']>([
   'gallery-complete',
   'all-complete',
   'future-enter',
+  // A find answers the visitor's own action, so it counts as a milestone.
+  'anomaly-found',
 ]);
 
 export interface PresentedPrompt {

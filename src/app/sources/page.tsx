@@ -4,7 +4,13 @@ import { FUTURE_LABEL } from '@/content/galleries/planet';
 import { sources } from '@/content/sources';
 import { ROUTES, galleryRoute } from '@/domain/constants';
 import { PUBLISHED_GALLERIES } from '@/features/sources/published-galleries';
-import { buildSourceIndex, formatSourceDate, type SourceEntry } from '@/features/sources/source-index';
+import {
+  OTHER_ROOM,
+  buildSourceIndex,
+  formatSourceDate,
+  sourceAnchor,
+  type SourceEntry,
+} from '@/features/sources/source-index';
 
 export const metadata: Metadata = { title: 'Sources' };
 
@@ -12,12 +18,12 @@ const index = buildSourceIndex(PUBLISHED_GALLERIES, sources);
 const total =
   new Set(index.groups.flatMap((g) => g.entries.map((e) => e.source.id))).size + index.uncited.length;
 
-function SourceItem({ entry }: { entry: SourceEntry }) {
+function SourceItem({ entry, anchor }: { entry: SourceEntry; anchor: string }) {
   const { source, citedBy } = entry;
   const published = formatSourceDate(source.published);
   const accessed = formatSourceDate(source.accessed);
   return (
-    <li id={`source-${source.id}`} className="border-t border-line py-5">
+    <li id={anchor} className="border-t border-line py-5">
       <p className="font-semibold">
         <a href={source.url} rel="noopener noreferrer" className="underline decoration-line underline-offset-4 hover:decoration-charcoal">
           {source.title}
@@ -103,14 +109,18 @@ export default function Page() {
             </h3>
             <ul className="mt-3">
               {group.entries.map((entry) => (
-                <SourceItem key={entry.source.id} entry={entry} />
+                <SourceItem
+                  key={entry.source.id}
+                  entry={entry}
+                  anchor={sourceAnchor(group.galleryId, entry.source.id)}
+                />
               ))}
             </ul>
           </section>
         ))}
         {index.uncited.length > 0 && (
-          <section aria-labelledby="room-other" className="mt-8">
-            <h3 id="room-other" className="font-serif text-xl">
+          <section aria-labelledby={`room-${OTHER_ROOM}`} className="mt-8">
+            <h3 id={`room-${OTHER_ROOM}`} className="font-serif text-xl">
               Other references
             </h3>
             <p className="mt-1 text-sm text-ink-muted">
@@ -118,7 +128,11 @@ export default function Page() {
             </p>
             <ul className="mt-3">
               {index.uncited.map((source) => (
-                <SourceItem key={source.id} entry={{ source, citedBy: [] }} />
+                <SourceItem
+                  key={source.id}
+                  entry={{ source, citedBy: [] }}
+                  anchor={sourceAnchor(OTHER_ROOM, source.id)}
+                />
               ))}
             </ul>
           </section>

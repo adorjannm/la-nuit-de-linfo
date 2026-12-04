@@ -14,6 +14,7 @@ import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, galleryRoute, ROUTES } from '@/
 import { getInvestmentTier, getRemaining, getSpent } from '@/domain/decisions';
 import type { GalleryId, GalleryProgress } from '@/domain/types';
 import { emitCuratorEvent } from '@/features/aura/events';
+import { LedgerStamp } from '@/features/challenges/archive/spots';
 import { galleryTitle, strategyLabel, TIER_LABELS, TIER_LEVEL } from '@/features/future/gallery-registry';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
@@ -194,6 +195,8 @@ export function CouncilBoard() {
             style={{ width: `${(spent / BUDGET_TOTAL) * 100}%` }}
           />
         </div>
+        {/* Bug dans la matrice fault (features/challenges/archive). */}
+        <LedgerStamp />
       </section>
 
       <section aria-labelledby="galleries-heading" className="mx-auto mt-12 max-w-4xl">
