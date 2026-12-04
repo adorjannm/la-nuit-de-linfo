@@ -106,10 +106,10 @@ export const culture: TopicContent = {
       title: 'Notre-Dame, rebuilt with its twin',
       tagline: 'The cathedral reopens five years after the fire, guided by a digital model.',
       story:
-        'On 15 April 2019 fire destroyed the spire and much of the roof of Notre-Dame de Paris. Craftspeople, architects and engineers rebuilt it, and the cathedral reopened to the public on 7 December 2024. The work was guided by documentation that included detailed laser scans of the building, made before the fire. Stone masons, carpenters and glassmakers worked from old methods and from a digital twin. Preserving a heritage site now means keeping both the building and its exact record.',
+        'On 15 April 2019 fire destroyed the spire and much of the roof of Notre-Dame de Paris. Craftspeople, architects and engineers rebuilt it, and the cathedral reopened with a ceremony on 7 December 2024. The work was guided by documentation that included detailed laser scans of the building, made before the fire. Stone masons, carpenters and glassmakers worked from old methods and from a digital twin. Preserving a heritage site now means keeping both the building and its exact record.',
       facts: [
         { label: 'Fire', value: '15 April 2019' },
-        { label: 'Reopening to the public', value: '7 December 2024' },
+        { label: 'Reopening ceremony', value: '7 December 2024' },
       ],
       sourceNote: 'Rebâtir Notre-Dame de Paris, public establishment for the cathedral’s restoration',
       ifErased:

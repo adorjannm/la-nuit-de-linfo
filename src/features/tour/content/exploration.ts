@@ -47,7 +47,7 @@ export const exploration: TopicContent = {
       title: 'A rocket lands, and flies again',
       tagline: 'A booster comes back from space and stands upright on a pad.',
       story:
-        'On 21 December 2015 a SpaceX Falcon 9 launched eleven satellites from Cape Canaveral. Its first stage returned and landed upright on a pad nearby, the first time a booster of this class came back from orbital launch. In March 2017 one of those boosters flew again. Reusing the most expensive part of a rocket changes the arithmetic of reaching space, and the number of launches has risen since. Satellites that watch the Earth, connect remote places and study the sky reach orbit more often.',
+        'On 21 December 2015 a SpaceX Falcon 9 launched eleven satellites from Cape Canaveral. Its first stage returned and landed upright on a pad nearby, the first time a booster of this class came back from orbital launch. In March 2017 a recovered Falcon 9 booster flew a second time. Reusing the most expensive part of a rocket changes the arithmetic of reaching space, and the number of launches has risen since. Satellites that watch the Earth, connect remote places and study the sky reach orbit more often.',
       facts: [
         { label: 'First landing of an orbital-class booster', value: '21 December 2015' },
         { label: 'Satellites on that flight', value: '11' },
@@ -106,7 +106,7 @@ export const exploration: TopicContent = {
       title: 'DART moves an asteroid',
       tagline: 'A spacecraft crashes into a small moon and changes its orbit.',
       story:
-        'On 26 September 2022 NASA’s DART spacecraft struck Dimorphos, a small moon that circles the asteroid Didymos. Neither body threatened Earth. The test asked whether a spacecraft can change a body’s path in space, and the answer was yes. Before the impact, Dimorphos took 11 hours and 55 minutes to circle Didymos. Afterwards it took 11 hours and 23 minutes, a shortening of about 32 minutes. For the first time, people changed the motion of a natural body in the solar system.',
+        'On 26 September 2022 NASA’s DART spacecraft struck Dimorphos, a small moon that circles the asteroid Didymos. Neither body threatened Earth. The test asked whether a spacecraft can change a body’s path in space, and the answer was yes. Before the impact, Dimorphos took 11 hours and 55 minutes to circle Didymos. Afterwards it took 11 hours and 23 minutes, a shortening of about 32 minutes. For the first time, people deliberately changed the motion of a natural body in the solar system.',
       facts: [
         { label: 'Impact', value: '26 September 2022' },
         { label: 'Orbit before impact', value: '11 h 55 min' },
