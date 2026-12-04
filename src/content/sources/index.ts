@@ -1,6 +1,7 @@
 import type { Source } from '@/domain/types';
 import { cultureSources } from './culture';
 import { essentialsSources } from './essentials';
+import { explorationSources } from './exploration';
 import { healthSources } from './health';
 import { planetSources } from './planet';
 import { societySources } from './society';
@@ -15,5 +16,6 @@ export const sources: Record<string, Source> = Object.fromEntries(
     ...healthSources,
     ...technologySources,
     ...cultureSources,
+    ...explorationSources,
   ].map((source) => [source.id, source]),
 );

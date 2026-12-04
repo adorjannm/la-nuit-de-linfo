@@ -1,3 +1,4 @@
+import { EXPLORATION_REFLECTION } from '@/content/exhibits/exploration';
 import { ROUTES } from '@/domain/constants';
 import { healthRoomIntro } from '@/content/exhibits/health';
 import type { Doorway } from './types';
@@ -25,7 +26,7 @@ export const ROOM_INFO: Record<RoomId, RoomInfo> = {
   health: { title: 'Health', description: healthRoomIntro, accent: '#7fb6c4' },
   technology: { title: 'Technology', description: 'The Innovation Engine: AI data centres, smartphones, facial recognition and autonomous machines. Technology extends what humanity can do. Its value depends not only on its power, but on how responsibly we develop and use it.', accent: '#8f9bd6' },
   culture: { title: 'Culture', description: PREPARING, accent: '#c97a9a' },
-  exploration: { title: 'Exploration', description: PREPARING, accent: '#d4b062' },
+  exploration: { title: 'Exploration', description: `The Final Frontier, from the ocean depths to the Moon. ${EXPLORATION_REFLECTION}`, accent: '#d4b062' },
 };
 
 export function isRoomId(value: string): value is RoomId {
