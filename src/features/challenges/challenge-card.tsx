@@ -25,15 +25,17 @@ const OUTBOUND_LINK_CLASSES =
  * screen reader link lists can tell the five entries apart. The accessible name still starts
  * with the visible label, for speech input.
  */
-function OutboundLink({ href, label, challenge }: { href: string; label: string; challenge: string }) {
+function OutboundLink({ href, label, entry }: { href: string; label: string; entry: ChallengeEntry }) {
   return (
     <a href={href} className={OUTBOUND_LINK_CLASSES}>
-      {/* One inline span keeps the hidden suffix's leading space inside the accessible name. */}
+      {/* The sr-only suffix is absolutely positioned, so it is a block: accessible-name
+          computation separates it with a space ("Official brief for …"). The e2e spec checks
+          the exact names. */}
       <span>
         {label}
         <span className="sr-only">
           {' for '}
-          <span lang="fr">{challenge}</span>
+          <span lang={entry.officialNameLang}>{entry.officialName}</span>
         </span>
       </span>
       <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
@@ -42,8 +44,8 @@ function OutboundLink({ href, label, challenge }: { href: string; label: string;
 }
 
 /**
- * One partner challenge as a museum wall label: the official name (in French), its status in
- * text, our entry, what it shows, and only the links that exist on `main`.
+ * One partner challenge as a museum wall label: the official name, its status in text, our
+ * entry, what it shows, and only the links that exist on `main`.
  */
 export function ChallengeCard({ entry, number }: { entry: ChallengeEntry; number: number }) {
   const headingId = `challenge-${entry.id}`;
@@ -59,7 +61,7 @@ export function ChallengeCard({ entry, number }: { entry: ChallengeEntry; number
         <p aria-hidden="true" className="font-serif text-lg lining-nums tabular-nums text-brass-deep">
           {String(number).padStart(2, '0')}
         </p>
-        <h2 id={headingId} lang="fr" className="mt-1 text-2xl sm:text-3xl">
+        <h2 id={headingId} lang={entry.officialNameLang} className="mt-1 text-2xl sm:text-3xl">
           {entry.officialName}
         </h2>
         <p className={`mt-3 flex items-center gap-1.5 text-sm font-medium ${statusClass}`}>
@@ -82,29 +84,28 @@ export function ChallengeCard({ entry, number }: { entry: ChallengeEntry; number
             <dd className="mt-1 max-w-[65ch] leading-relaxed">{entry.demonstrates}</dd>
           </div>
         </dl>
-        {/* The demo, when there is one, gets its own row above the outbound links. */}
+        {/* Demos get their own row above the outbound links. An ordered list, because the first
+            demo is where a juror starts. */}
         <div className="mt-6 flex flex-col items-start gap-2">
-          {entry.demo ? (
-            <ButtonLink href={entry.demo.href} variant="secondary">
-              {entry.demo.label}
-            </ButtonLink>
+          {entry.demos.length > 0 ? (
+            <ol className="flex flex-wrap gap-3">
+              {entry.demos.map((demo) => (
+                <li key={demo.href}>
+                  <ButtonLink href={demo.href} variant="secondary">
+                    {demo.label}
+                  </ButtonLink>
+                </li>
+              ))}
+            </ol>
           ) : null}
           <ul className="flex flex-wrap gap-x-6">
             {entry.evidenceUrl ? (
               <li>
-                <OutboundLink
-                  href={entry.evidenceUrl}
-                  label="Jury notes on GitHub"
-                  challenge={entry.officialName}
-                />
+                <OutboundLink href={entry.evidenceUrl} label="Jury notes on GitHub" entry={entry} />
               </li>
             ) : null}
             <li>
-              <OutboundLink
-                href={entry.briefUrl}
-                label="Official brief"
-                challenge={entry.officialName}
-              />
+              <OutboundLink href={entry.briefUrl} label="Official brief" entry={entry} />
             </li>
           </ul>
         </div>
