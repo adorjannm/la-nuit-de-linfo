@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { societyExhibits } from '@/content/exhibits/society';
+import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace } from 'three';
+import { SOCIETY_REFLECTION, societyExhibits } from '@/content/exhibits/society';
 import { societyIndicators } from '@/content/indicators/society';
 import {
   FIGURE_COUNT,
@@ -111,6 +112,38 @@ function DigitalEducation() {
 
 const PIECES = [SocialMedia, GigEconomy, Aviation, DigitalEducation];
 
+/** The closing reflection, lettered onto the bronze plaque with a canvas texture (system serif). */
+function ReflectionText() {
+  const material = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2048;
+    canvas.height = 224;
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.fillStyle = '#f4e2bd';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.font = 'italic 46px Georgia, "Times New Roman", serif';
+      const [first, ...rest] = SOCIETY_REFLECTION.split('. ');
+      context.fillText(`${first}.`, 1024, 70);
+      context.fillText(rest.join('. '), 1024, 154);
+    }
+    const map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = 4;
+    return new MeshBasicMaterial({ map, transparent: true, toneMapped: false });
+  }, []);
+  useEffect(() => () => {
+    material.map?.dispose();
+    material.dispose();
+  }, [material]);
+  return (
+    <mesh position={[0, 0, 0.06]} material={material}>
+      <planeGeometry args={[8, 0.875]} />
+    </mesh>
+  );
+}
+
 /** The central installation: 100 figures, lit for the selected indicator and year. */
 function HumanityIn100Figures() {
   const selection = useHumanity100Selection();
@@ -144,10 +177,10 @@ function HumanityIn100Figures() {
 function SocietyContents() {
   return (
     <>
-      {/* Semicircular tiers of sandstone seating along the back of the forum. */}
+      {/* Two semicircular sandstone seating tiers behind the exhibits, open toward the entrance. */}
       {[0, 1].map((tier) => (
-        <mesh key={tier} position={[0, 0.25 + tier * 0.5, CENTRE[2]]} rotation-x={-Math.PI / 2} material={sandstone}>
-          <ringGeometry args={[7.6 + tier * 0.6, 8.2 + tier * 0.6, 48, 1, Math.PI, Math.PI]} />
+        <mesh key={tier} position={[0, 0.22 + tier * 0.22, CENTRE[2]]} rotation-x={-Math.PI / 2} material={sandstone}>
+          <ringGeometry args={[6.75 + tier * 0.35, 7.1 + tier * 0.35, 48, 1, 0, Math.PI]} />
         </mesh>
       ))}
       {societyExhibits.map((exhibit, index) => {
@@ -169,8 +202,9 @@ function SocietyContents() {
       </ExhibitZone>
       <Spotlight target={[CENTRE[0], 0.4, CENTRE[2]]} intensity={45} angle={0.6} />
       {/* Bronze inscription panel on the back wall for the gallery's closing reflection. */}
-      <group {...wallMount(SIZE, 'back', { along: 0, height: 4.4 })}>
-        <Block position={[0, 0, 0.03]} size={[6, 0.6, 0.05]} material={bronze} />
+      <group {...wallMount(SIZE, 'back', { along: 0, height: 4.3 })}>
+        <Block position={[0, 0, 0.03]} size={[8.2, 0.9, 0.05]} material={bronze} />
+        <ReflectionText />
       </group>
     </>
   );
@@ -179,12 +213,12 @@ function SocietyContents() {
 const exhibits: RoomExhibit[] = [
   ...societyExhibits.map((exhibit, index): RoomExhibit => {
     const { position } = zone(index);
-    return { id: exhibit.id, title: exhibit.title, description: exhibit.summary, look: [position[0], 1.4, position[2]], distance: 2.8 };
+    return { id: exhibit.id, title: exhibit.title, description: exhibit.summary, look: [position[0], 1.4, position[2]], distance: 3.8 };
   }),
   {
     id: 'society-humanity-100',
     title: 'Humanity in 100 People',
-    description: `If the world were 100 people: 100 figures light up for one indicator at a time. ${installationSummary()} Source: World Bank World Development Indicators (ITU, ILO, UNESCO and UN data).`,
+    description: `If the world were 100 people: 100 figures light up for one indicator at a time. ${installationSummary()} Source: World Bank World Development Indicators (ITU, ILO, UNESCO and UN data). ${SOCIETY_REFLECTION}`,
     look: [CENTRE[0], 0.5, CENTRE[2]],
     distance: 3.4,
   },
