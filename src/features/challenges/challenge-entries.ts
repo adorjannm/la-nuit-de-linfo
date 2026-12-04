@@ -5,12 +5,13 @@
  * closed). The page says where each deliverable is. It never claims compliance or submission.
  *
  * Each workstream updates only its own entry below, once its deliverable is on `main`:
- * - `demo` is a page of this site (a `page.tsx` under `src/app/`), never a planned one;
+ * - each of `demos` is an exported page of this site (optionally `#an-element`), never a planned one;
  * - `evidenceUrl` is `mainBlobUrl(path)` for a file that exists on `main`;
  * - `status` becomes 'ready' only when the entry links a demo or a write-up.
  * `challenge-entries.test.ts` checks these rules, so the page never shows a dead link.
  */
 import { ROUTES } from '@/domain/constants';
+import { ARCHIVE_INTAKE_HREF } from '@/features/challenges/evidence/intake-record';
 
 /** Stable challenge IDs, in display order. */
 export const CHALLENGE_IDS = [
@@ -40,16 +41,18 @@ export interface ChallengeDemo {
 
 export interface ChallengeEntry {
   id: ChallengeId;
-  /** Official title in the French challenge catalogue (rendered with `lang="fr"`). */
+  /** Official title in the challenge catalogue. */
   officialName: string;
+  /** Set when the title is French, so screen readers switch voice; English titles omit it. */
+  officialNameLang?: 'fr';
   /** The partner's brief on nuitdelinfo.com. */
   briefUrl: string;
   /** Our deliverable, in a few words. */
   feature: string;
   /** What the jury can see or try, in plain English. No spoilers and no compliance claims. */
   demonstrates: string;
-  /** Where to try it on this site, or null if it is not a page or not merged yet. */
-  demo: ChallengeDemo | null;
+  /** Where to try it on this site, in the order a juror should follow. Empty if not a page yet. */
+  demos: readonly ChallengeDemo[];
   /** Jury write-up on GitHub `main`, or null until it is merged. */
   evidenceUrl: string | null;
   status: ChallengeStatus;
@@ -73,14 +76,16 @@ export function mainBlobUrl(pathWithAnchor: string): string {
 const mascot: ChallengeEntry = {
   id: 'mascot',
   officialName: 'Faire revenir une mascotte d’antan',
+  officialNameLang: 'fr',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a21535-bf5f-7f01-a633-6e0c4f96e38a',
   feature: 'AURA, the holographic curator on every page',
   demonstrates:
-    'AURA welcomes you, suggests the next gallery when you complete one and explains how to free ' +
-    'credits when the Council refuses an allocation. You decide how often AURA speaks: Silent, ' +
-    'Discreet or Guided. Guided also introduces each gallery. This browser remembers your ' +
-    'choice. AURA works with the keyboard, uses no sound and respects reduced motion.',
-  demo: { href: ROUTES.entrance, label: 'Meet AURA at the entrance' },
+    'AURA welcomes you, points you to the atrium to choose your next gallery when you complete ' +
+    'one and explains how to free credits when the Council refuses an allocation. You decide how ' +
+    'often AURA speaks: Silent, Discreet or Guided. Guided also introduces each gallery. This ' +
+    'browser remembers your choice. AURA works with the keyboard, uses no sound and respects ' +
+    'reduced motion.',
+  demos: [{ href: ROUTES.entrance, label: 'Meet AURA at the entrance' }],
   evidenceUrl: mainBlobUrl('docs/challenges/mascot.md'),
   status: 'ready',
 };
@@ -98,7 +103,7 @@ const ctrlAltLab: ChallengeEntry = {
     'summer day on live charts: a temperature cycle, humidity that falls as the air warms and ' +
     'rush-hour peaks of fine particles. A test button pushes the temperature over an ' +
     'illustrative threshold at once, and the page raises an alert.',
-  demo: { href: ROUTES.gaia46, label: 'Open the GAIA-46 sensor' },
+  demos: [{ href: ROUTES.gaia46, label: 'Open the GAIA-46 sensor' }],
   evidenceUrl: mainBlobUrl('docs/challenges/ctrl-alt-lab.md'),
   status: 'ready',
 };
@@ -108,47 +113,53 @@ const ctrlAltLab: ChallengeEntry = {
 const bugDansLaMatrice: ChallengeEntry = {
   id: 'bug-dans-la-matrice',
   officialName: 'Bug dans la matrice',
+  officialNameLang: 'fr',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a1d3ab-7a58-72c4-8e3b-b460b18865f6',
-  feature: 'Anomalies hidden in the museum',
+  feature: 'Anomalies for visitors to find in the museum',
   demonstrates:
     'Four small inconsistencies are woven into the museum itself. The traveler’s field notes ' +
     'give a clue for each one and record what you find. No spoilers here: explore the museum ' +
     'to find them.',
-  demo: { href: ROUTES.archive, label: 'The traveler’s field notes' },
+  demos: [{ href: ROUTES.archive, label: 'The traveler’s field notes' }],
   evidenceUrl: mainBlobUrl('README.md#bug-dans-la-matrice'),
   status: 'ready',
 };
 
-// GreenSkill: a Claude skill, not part of the website (D1, #22). Once merged: the write-up at
-// docs/challenges/greenskill.md.
+// GreenSkill: a Claude skill in `.claude/skills/greenskill-analyser/`, not part of the website
+// (D1, #22, PR #47). Figures from the measured Council run in docs/challenges/greenskill.md.
 const greenskill: ChallengeEntry = {
   id: 'greenskill',
   officialName: 'GreenSkill',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a21f23-42c9-7c60-89c8-11ec0c8b6ee4',
-  feature: 'greenskill-analyser, a Claude skill',
+  feature: 'greenskill-analyser, a Claude skill in our GitHub repository',
   demonstrates:
-    'A reusable Claude skill that detects and fixes code that wastes memory, CPU or I/O in the ' +
-    'museum’s own code, with before-and-after measurements. It runs in Claude Code, outside the ' +
-    'museum website.',
-  demo: null,
-  evidenceUrl: null,
-  status: 'in-progress',
-  statusNote: 'The skill and its jury notes are linked here once they are merged.',
+    'Called with /greenskill-analyser, or picked up from a request in French or English, the ' +
+    'skill has Claude find code in the museum that wastes CPU, memory, storage, network or ' +
+    'download size, fix the most valuable case and measure before and after with the same ' +
+    'command. On the Council page it cut renders per credit click from 20 to 5 and main-thread ' +
+    'script time by 29% (median of 9 runs). It runs in Claude Code, not in the website.',
+  demos: [],
+  evidenceUrl: mainBlobUrl('docs/challenges/greenskill.md'),
+  status: 'ready',
 };
 
-// Data Detective: the Scientific Evidence Inspector (D5, #18). The figure it checks in the Planet
-// gallery is #35.
+// Data Detective (D5, #18, #35): the check starts from the figure The Planet displays and opens
+// the Scientific Evidence Inspector. Details in docs/challenges/data-detective.md.
 const dataDetective: ChallengeEntry = {
   id: 'data-detective',
   officialName: 'Data Detective',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a22d88-5efb-7525-a26f-c1dae37cd544',
-  feature: 'The Scientific Evidence Inspector',
+  feature: 'A figure on display in The Planet, checked in the Scientific Evidence Inspector',
   demonstrates:
-    'Check a figure before it enters the museum. The inspector shows how a city’s ' +
-    'renewable-electricity share was calculated, flags a duplicated row, previews the corrected ' +
-    'result next to the reported one and records your decision to accept or reject it, with your ' +
-    'reasoning and a timestamp. The dataset is synthetic.',
-  demo: { href: ROUTES.dataDetective, label: 'Open the Data Detective inspector' },
+    'The Planet gallery displays a synthetic archive intake record. Its “Inspect this figure” ' +
+    'link opens the inspector, which shows the data and the calculation, flags a duplicated row ' +
+    'and compares 71.4% as reported with 60.0% corrected. Accept the correction or flag the ' +
+    'figure for verification, with a reason. The gallery then shows the figure in use, with ' +
+    'your decision, its time and your reason.',
+  demos: [
+    { href: ARCHIVE_INTAKE_HREF, label: 'See the Data Detective figure in The Planet' },
+    { href: ROUTES.dataDetective, label: 'Open the Data Detective inspector' },
+  ],
   evidenceUrl: mainBlobUrl('docs/challenges/data-detective.md'),
   status: 'ready',
 };

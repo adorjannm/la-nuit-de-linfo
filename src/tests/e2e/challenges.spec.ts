@@ -25,6 +25,10 @@ test('lists every partner challenge with a text status and only the links that e
   for (const entry of CHALLENGE_ENTRIES) {
     const card = page.getByRole('article', { name: entry.officialName, exact: true });
     await expect(card.getByText(CHALLENGE_STATUS_LABEL[entry.status], { exact: true })).toBeVisible();
+    // French titles switch the screen reader voice; English ones inherit the page's `en`.
+    const heading = card.getByRole('heading', { level: 2 });
+    if (entry.officialNameLang) await expect(heading).toHaveAttribute('lang', entry.officialNameLang);
+    else await expect(heading).not.toHaveAttribute('lang');
     await expect(
       card.getByRole('link', { name: `Official brief for ${entry.officialName}`, exact: true }),
     ).toHaveAttribute('href', entry.briefUrl);
@@ -36,21 +40,23 @@ test('lists every partner challenge with a text status and only the links that e
     if (entry.evidenceUrl) await expect(notes).toHaveAttribute('href', entry.evidenceUrl);
     else await expect(notes).toHaveCount(0);
 
-    // A card links its brief, plus its demo and notes only when they exist.
-    const expectedLinks = 1 + Number(entry.demo !== null) + Number(entry.evidenceUrl !== null);
+    // A card links its brief, plus its demos and notes only when they exist.
+    const expectedLinks = 1 + entry.demos.length + Number(entry.evidenceUrl !== null);
     await expect(card.getByRole('link')).toHaveCount(expectedLinks);
-    if (entry.demo) {
-      await expect(card.getByRole('link', { name: entry.demo.label, exact: true })).toHaveAttribute(
+    for (const demo of entry.demos) {
+      await expect(card.getByRole('link', { name: demo.label, exact: true })).toHaveAttribute(
         'href',
-        entry.demo.href,
+        demo.href,
       );
     }
   }
 });
 
 test('the Data Detective link opens the inspector by keyboard (#18)', async ({ page }) => {
-  const demo = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective')?.demo;
-  if (!demo) throw new Error('The Data Detective entry has no demo link');
+  const demo = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective')?.demos.find(
+    ({ href }) => href === ROUTES.dataDetective,
+  );
+  if (!demo) throw new Error('The Data Detective entry has no inspector link');
 
   await page.goto(ROUTES.challenges);
   const link = page.getByRole('link', { name: demo.label, exact: true });
@@ -64,11 +70,12 @@ test('the Data Detective link opens the inspector by keyboard (#18)', async ({ p
   await expect(page.getByText('Duplicate of row 1')).toBeVisible();
 });
 
-test('every demo link opens a page of this site', async ({ page }) => {
-  for (const { demo } of CHALLENGE_ENTRIES) {
-    if (!demo) continue;
-    const response = await page.goto(demo.href);
-    expect(response?.status(), demo.href).toBe(200);
+test('every demo link opens a page of this site, at its target element', async ({ page }) => {
+  for (const { href } of CHALLENGE_ENTRIES.flatMap((entry) => entry.demos)) {
+    const response = await page.goto(href);
+    expect(response?.status(), href).toBe(200);
     await expect(page.locator('h1')).toHaveCount(1);
+    const [, fragment] = href.split('#');
+    if (fragment) await expect(page.locator(`[id="${fragment}"]`), href).toBeAttached();
   }
 });
