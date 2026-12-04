@@ -3,8 +3,9 @@
 //
 //   node scripts/lme-shot.mjs <url> <out.png> [flags]
 //
-//   --wait=2500           ms to wait before the shot (software WebGL is slow: use 6000+ with q=high)
-//   --mobile              Pixel 7 portrait instead of 1440×810
+//   --wait=2500           ms to wait before the shot (give a 3D scene 4000+)
+//   --mobile              Pixel 7 portrait instead of 1280×720
+//   --software            CPU rasteriser instead of the GPU (shows the tour's lite tier)
 //   --full                full-page screenshot
 //   --firefox | --webkit  another engine
 //   --decide=first|last   tour only: decide every room (erase its first or last item) so all are reachable
@@ -27,13 +28,13 @@ const at = option('at');
 const click = option('click');
 
 const engine = flag('firefox') ? firefox : flag('webkit') ? webkit : chromium;
-const browser = await engine.launch(
-  engine === chromium
-    ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }
-    : {},
-);
+// Chromium renders on the real GPU (the tour's full quality tier, and fast). --software forces
+// the CPU rasteriser, which the tour treats as its lite tier.
+const gpu = ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'];
+const software = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const browser = await engine.launch(engine === chromium ? { args: flag('software') ? software : gpu } : {});
 const context = await browser.newContext(
-  flag('mobile') ? { ...devices['Pixel 7'] } : { viewport: { width: 1440, height: 810 } },
+  flag('mobile') ? { ...devices['Pixel 7'] } : { viewport: { width: 1280, height: 720 } },
 );
 const page = await context.newPage();
 page.on('console', (message) => {
