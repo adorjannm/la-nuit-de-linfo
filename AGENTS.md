@@ -1,5 +1,14 @@
 # AGENTS.md — MUSEUM 2046
 
+> **EMERGENCY BRANCH OVERRIDE (`last_minute_emergency` and every `lme/*` branch).**
+> The supervising dev replaced the workflow below for the final hours. On these branches
+> `docs/emergency/PLAN.md` is the source of truth and wins over everything in this file:
+> the product is the 3D tour in `src/features/tour/` (seven themed rooms, erase-one-of-four
+> decisions), **no OpenSpec**, branches are `lme/<issue>-<slug>`, PRs target
+> `last_minute_emergency` (never `main`), and nobody waits for `adorjannm`.
+> Read only the sections of `docs/emergency/PLAN.md` your task names. The rest of this file is
+> background on the older six-gallery site, which stays in the repo untouched.
+
 Shared root instructions for Claude Code, Codex and human contributors. Keep this file short; read only task-relevant sections of `PRODUCT_SPEC.md` and `TECHNICAL_SPEC.md`. Do not bulk-load every doc, but do use the repo skills and MCP servers whenever they fit the task (see "Skills and MCP"). For Claude Code, the team may add a tiny `CLAUDE.md` containing `@AGENTS.md` to import these instructions; do not duplicate them. This file is instructions, not a feature backlog or an implemented Claude skill.
 
 ## Mission
