@@ -1,0 +1,404 @@
+/*
+ * The walkthrough is the page: a full-bleed stage under the site header. On wide screens the
+ * HUD (arrival label and station rail) floats over the bottom of the stage; below 48rem it
+ * follows the stage so the room stays unobstructed on phones.
+ */
+.walkthrough {
+  --hud-ink: var(--museum-night-ink);
+  --hud-soft: var(--museum-night-soft);
+  --hud-brass: var(--museum-brass-light);
+  --hud-lamp: var(--museum-lamp);
+  --hud-panel: rgb(17 26 21 / 0.84);
+  --hud-edge: rgb(205 176 131 / 0.34);
+  --stage-gutter: clamp(1rem, 3vw, 2.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--hud-ink);
+}
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  min-block-size: clamp(18rem, 56svh, 30rem);
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 38%, #24402f 0, #13231b 52%, #0c1511 100%);
+}
+
+.canvas {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  touch-action: none;
+}
+
+/* Scrims keep overlaid text readable without boxing it in. */
+.scrim {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.scrim::before,
+.scrim::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+}
+
+.scrim::before {
+  inset-block-start: 0;
+  block-size: 42%;
+  background: linear-gradient(to bottom, rgb(9 16 12 / 0.55), transparent);
+}
+
+.scrim::after {
+  inset-block-end: 0;
+  block-size: 30%;
+  background: linear-gradient(to top, rgb(9 16 12 / 0.5), transparent);
+}
+
+.hints {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 0.85rem;
+  inset-inline: var(--stage-gutter);
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.instructions,
+.motionNotice {
+  max-width: 34rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--hud-edge);
+  border-radius: 0.3rem;
+  background: var(--hud-panel);
+  color: var(--hud-soft);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+/* The view label leads the hint; the drag hint keeps its space while the camera switches view. */
+.instructions strong {
+  display: block;
+  color: var(--hud-ink);
+  font-weight: 600;
+}
+
+.instructions span {
+  display: block;
+}
+
+.instructions span[aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.motionNotice {
+  border-color: rgb(255 225 168 / 0.5);
+  color: var(--hud-ink);
+}
+
+.motionNotice strong {
+  color: var(--hud-lamp);
+  font-weight: 600;
+}
+
+.sceneNotice {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 38%;
+  inset-inline: 1rem;
+  margin-inline: auto;
+  padding: 0.85rem 1.1rem;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  border: 1px solid var(--hud-edge);
+  border-radius: 0.3rem;
+  background: var(--hud-panel);
+  font-family: var(--font-sans);
+  text-align: center;
+  pointer-events: none;
+}
+
+.sceneNotice p {
+  margin-block-start: 0.25rem;
+  color: var(--hud-soft);
+  font-size: 0.875rem;
+}
+
+/* HUD: arrival label above the station rail. */
+.hud {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem var(--stage-gutter) 1.25rem;
+  font-family: var(--font-sans);
+}
+
+.exhibitPrompt {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  width: min(100%, 34rem);
+  padding: 0.95rem 1.1rem 1rem;
+  border: 1px solid var(--hud-edge);
+  border-block-start: 3px solid var(--hud-brass);
+  border-radius: 0.2rem 0.2rem 0.35rem 0.35rem;
+  background: var(--hud-panel);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.7);
+  animation: label-arrive 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes label-arrive {
+  from { opacity: 0; transform: translateY(0.6rem); }
+}
+
+.exhibitPeriod {
+  color: var(--hud-brass);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.exhibitPrompt h2 {
+  margin-block-start: 0.15rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.exhibitButton,
+.strategy {
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  border-radius: 0.3rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exhibitButton {
+  border: 1px solid var(--hud-brass);
+  background: var(--hud-brass);
+  color: var(--museum-night-stone);
+}
+
+.exhibitButton:hover { background: var(--hud-lamp); border-color: var(--hud-lamp); }
+
+.dock {
+  display: grid;
+  gap: 0.35rem;
+  width: min(100%, 46rem);
+  padding: 0.55rem 0.65rem 0.65rem;
+  border: 1px solid var(--hud-edge);
+  border-radius: 0.45rem;
+  background: var(--hud-panel);
+  box-shadow: 0 18px 44px -20px rgb(0 0 0 / 0.75);
+}
+
+.exhibitNote {
+  margin-block-start: 0.3rem;
+  color: var(--hud-soft);
+  font-size: 0.8rem;
+}
+
+/* Rooms: the doorways either side, with where the visitor stands between them. */
+.rooms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 0.2rem;
+}
+
+.roomLink {
+  display: grid;
+  justify-self: start;
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.25rem;
+  color: var(--hud-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.roomEnd {
+  justify-self: end;
+  text-align: end;
+}
+
+.roomDirection {
+  color: var(--hud-brass);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.roomLink:hover {
+  background: rgb(205 176 131 / 0.14);
+  color: var(--hud-lamp);
+}
+
+.roomLink:focus-visible {
+  outline: 2px solid var(--hud-lamp);
+  outline-offset: 2px;
+}
+
+.location {
+  padding-inline: 0.35rem;
+  color: var(--hud-soft);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* The Future is a passage, not a plinth: its stop reads lighter than the two exhibits. */
+.stations .futureStop button:not([aria-pressed='true']) {
+  border-style: dashed;
+  border-color: rgb(168 245 220 / 0.35);
+}
+
+.dockRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+
+/* Past, present and future are a sequence, so the stops share one brass rail. */
+.stations {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.stations::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: 1.25rem;
+  border-block-start: 1px solid var(--hud-edge);
+  pointer-events: none;
+}
+
+.stations li {
+  position: relative;
+}
+
+.stations button {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 2.9rem;
+  height: 100%;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  background: rgb(17 26 21 / 0.92);
+  color: var(--hud-ink);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 160ms, border-color 160ms, color 160ms;
+}
+
+.stationName {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.stationYear {
+  color: var(--hud-soft);
+  font-size: 0.75rem;
+}
+
+.visitedMark {
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-radius: 50%;
+  background: var(--hud-brass);
+}
+
+@media (hover: hover) {
+  .stations button:hover:not(:disabled, [aria-pressed='true']) {
+    border-color: var(--hud-edge);
+    background: rgb(36 52 42 / 0.95);
+  }
+}
+
+.stations button[aria-pressed='true'] {
+  border-color: var(--hud-lamp);
+  background: var(--hud-lamp);
+  color: var(--museum-night-stone);
+  box-shadow: 0 0 22px -4px rgb(255 225 168 / 0.55);
+}
+
+.stations button[aria-pressed='true'] .stationYear { color: #4a3d25; }
+.stations button[aria-pressed='true'] .visitedMark { background: var(--museum-brass-deep); }
+
+.strategy {
+  border: 1px solid var(--hud-brass);
+  background: transparent;
+  color: var(--hud-brass);
+}
+
+.strategy:hover:not(:disabled) {
+  background: rgb(205 176 131 / 0.14);
+  color: var(--hud-lamp);
+}
+
+.walkthrough button:focus-visible {
+  outline: 2px solid var(--hud-lamp);
+  outline-offset: 2px;
+}
+
+.walkthrough button:disabled { cursor: default; opacity: 0.6; }
+
+@media (min-width: 48rem) {
+  .stage {
+    grid-area: 1 / 1;
+    /* Fill the viewport below the site header, but never squeeze the room. */
+    min-block-size: max(34rem, calc(100svh - 4.3rem));
+  }
+
+  .hud {
+    z-index: 2;
+    grid-area: 1 / 1;
+    align-self: end;
+    padding-block-end: clamp(1rem, 3vh, 1.75rem);
+    pointer-events: none;
+  }
+
+  .hud > * { pointer-events: auto; }
+
+  /* The rail owns the bottom centre; hints move to the top right, clear of the title. */
+  .hints {
+    inset-block: clamp(1.25rem, 3vh, 2rem) auto;
+    inset-inline: auto var(--stage-gutter);
+    justify-items: end;
+  }
+
+  .motionNotice { max-width: 24rem; }
+}
+
+@media (max-width: 47.99rem) {
+  .hud { padding-block-start: 1rem; }
+  .dockRow { grid-template-columns: minmax(0, 1fr); }
+  .rooms { grid-template-columns: 1fr 1fr; }
+  .rooms .location { grid-column: 1 / -1; grid-row: 1; }
+  .strategy { justify-self: stretch; }
+  .stations button { padding-inline: 0.55rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exhibitPrompt { animation: none; }
+  .stations button { transition: none; }
+}
