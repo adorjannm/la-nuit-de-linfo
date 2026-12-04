@@ -131,13 +131,8 @@ export function GalleryShell({
     onOpenDilemma: (opener) => openPanel('decision', opener),
   };
 
-  return (
-    // The site header already links back to the Atrium, so the room adds no second link.
-    <main
-      id="main"
-      className={`surface-room ${styles.gallery}${RoomView ? ` ${styles.spatialGallery}` : ''}`}
-      data-gallery={gallery.id}
-    >
+  const intro = (
+    <>
       {(preview || navigationLink) && (
         <nav className={styles.navigation} aria-label="Gallery navigation">
           {navigationLink && <Link href={navigationLink.href}>{navigationLink.label}</Link>}
@@ -165,6 +160,18 @@ export function GalleryShell({
           Saving is unavailable. Progress lasts until you close or reload this page.
         </p>
       )}
+    </>
+  );
+
+  return (
+    // The site header already links back to the Atrium, so the room adds no second link.
+    <main
+      id="main"
+      className={`surface-room ${styles.gallery}${RoomView ? ` ${styles.spatialGallery}` : ''}`}
+      data-gallery={gallery.id}
+    >
+      {/* A spatial room is the page: its intro floats over the stage on wide screens. */}
+      {RoomView ? <div className={styles.spatialIntro}>{intro}</div> : intro}
 
       {RoomView ? <RoomView {...room} /> : (
         <>

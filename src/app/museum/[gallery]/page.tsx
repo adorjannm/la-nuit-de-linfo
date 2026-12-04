@@ -1,21 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { RoutePlaceholder } from '@/components/route-placeholder';
-import { essentialsGallery } from '@/content/galleries/essentials';
-import { planetGallery } from '@/content/galleries/planet';
+import { GALLERIES } from '@/content/galleries';
 import { GALLERY_IDS } from '@/domain/constants';
 import { isGalleryId } from '@/domain/guards';
-import type { Gallery, GalleryId } from '@/domain/types';
 import { GalleryShell } from '@/features/gallery/gallery-shell';
+import { walkthroughRoute } from '@/features/walkthrough/room-order';
 
 // Exactly the six galleries are exported; any other ID is a 404.
 export const dynamicParams = false;
-
-// Reviewed gallery content (D5/D6). A gallery without content yet renders a placeholder.
-const GALLERIES: Partial<Record<GalleryId, Gallery>> = {
-  planet: planetGallery,
-  essentials: essentialsGallery,
-};
 
 export function generateStaticParams() {
   return GALLERY_IDS.map((gallery) => ({ gallery }));
@@ -38,10 +31,7 @@ export default async function GalleryPage({ params }: PageProps<'/museum/[galler
     return (
       <GalleryShell
         gallery={content}
-        navigationLink={gallery === 'planet' ? {
-          href: '/museum/planet/walkthrough/',
-          label: 'Try the 3D walkthrough',
-        } : undefined}
+        navigationLink={{ href: walkthroughRoute(gallery), label: 'Try the 3D walkthrough' }}
       />
     );
   }

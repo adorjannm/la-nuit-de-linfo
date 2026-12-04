@@ -117,8 +117,12 @@ test('the first animated walk switches to first person and subsequent walks keep
   const { stage, canvas } = await openWebGLWalkthrough(page);
   const touch = Boolean(testInfo.project.use.hasTouch);
   const firstTrip = await observeCameraViews(stage);
-  // The entrance view looks down the center aisle toward the Present plinth.
-  await activate(canvas, touch);
+  // The Present plinth sits right of the centre aisle in the entrance view.
+  const plinth = await canvas.boundingBox();
+  if (!plinth) throw new Error('Expected the walkthrough canvas to have bounds.');
+  const position = { x: plinth.width * 0.66, y: plinth.height * 0.52 };
+  if (touch) await canvas.tap({ position });
+  else await canvas.click({ position });
   await expect(page.getByText('Arrived at the Present station')).toBeVisible();
   await expect(stage).toHaveAttribute('data-view', 'first-person');
   expect(await firstTrip.evaluate((recording) => recording.finish())).toMatchObject({
@@ -127,11 +131,13 @@ test('the first animated walk switches to first person and subsequent walks keep
   });
   await firstTrip.dispose();
 
+  await expect(page.getByTestId('reduced-motion-notice')).toHaveCount(0);
+
   const nextTrip = await observeCameraViews(stage);
   await activate(page.getByRole('button', { name: 'Walk to Present' }), touch);
   await expect(page.getByText('Arrived at the Present station')).toBeVisible();
   await activate(page.getByRole('button', { name: 'Walk to Future' }), touch);
-  await expect(page.getByText('Arrived at the Future station')).toBeVisible();
+  await expect(page.getByText('At the Future arch')).toBeVisible();
   expect((await nextTrip.evaluate((recording) => recording.finish())).views).toEqual(['first-person']);
   await nextTrip.dispose();
 
@@ -149,7 +155,7 @@ test('a change of station during the camera transition uses the latest choice', 
   const { stage } = await openWebGLWalkthrough(page);
   const history = await observeCameraViews(stage, 'Future');
   await page.getByRole('button', { name: 'Walk to Past' }).press('Enter');
-  await expect(page.getByText('Arrived at the Future station')).toBeVisible();
+  await expect(page.getByText('At the Future arch')).toBeVisible();
   await expect(stage).toHaveAttribute('data-view', 'first-person');
   expect(await history.evaluate((recording) => recording.finish())).toMatchObject({
     views: ['third-person', 'transitioning', 'first-person'],
@@ -228,4 +234,70 @@ test('dragging the first-person view turns the camera and keeps the selected sta
   await expect(stage).toHaveAttribute('data-view', 'first-person');
   await expect(page.getByText('Arrived at the Present station')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('reduced motion explains why the visitor moves instantly', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openWebGLWalkthrough(page);
+  await expect(page.getByTestId('reduced-motion-notice')).toContainText('Reduced motion is on');
+
+  const walk = page.getByRole('button', { name: 'Walk to Past' });
+  if (testInfo.project.use.hasTouch) {
+    await walk.tap();
+  } else {
+    await walk.click();
+  }
+  await expect(page.getByText('Arrived at the Past station')).toBeVisible();
+});
+
+test('the room links lead to the neighbouring rooms, next on the left and previous on the right', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(walkthrough);
+  const rooms = page.getByRole('navigation', { name: 'Rooms' });
+  const next = rooms.getByRole('link', { name: /Next room/ });
+  const previous = rooms.getByRole('link', { name: /Previous room/ });
+  await expect(previous).toHaveAttribute('href', '/museum/');
+  const [nextBox, previousBox] = await Promise.all([next.boundingBox(), previous.boundingBox()]);
+  if (!nextBox || !previousBox) throw new Error('Room links did not render');
+  expect(nextBox.x).toBeLessThan(previousBox.x);
+
+  await next.click();
+  await expect(page).toHaveURL('/museum/essentials/walkthrough/');
+  await expect(page.getByRole('heading', { level: 1, name: 'The Essentials' })).toBeVisible();
+  await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', walkthrough);
+  await expect(rooms.getByRole('link', { name: /Next room/ })).toHaveAttribute('href', '/future/');
+});
+
+test('with the scene animating, the next-room link walks through the door first', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openWebGLWalkthrough(page);
+  await page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name: /Next room/ }).click();
+  await expect(page.getByText('Walking to The Essentials')).toBeVisible();
+  await expect(page).toHaveURL('/museum/essentials/walkthrough/', { timeout: 15_000 });
+});
+
+test('the stage is the page on wide screens and stacks on narrow ones', async ({ page }, testInfo) => {
+  await page.goto(walkthrough);
+  // Layout only: the stage renders before (and without) WebGL, so this does not wait for the canvas.
+  const stage = page.getByTestId('walkthrough-stage');
+  await expect(stage).toBeVisible();
+  const viewport = page.viewportSize();
+  const box = await stage.boundingBox();
+  const title = await page.getByRole('heading', { level: 1, name: 'The Planet' }).boundingBox();
+  const rail = await page.getByRole('group', { name: 'Station controls' }).boundingBox();
+  if (!viewport || !box || !title || !rail) throw new Error('Walkthrough layout did not render');
+
+  // Full bleed at every size.
+  expect(Math.round(box.width)).toBe(viewport.width);
+
+  if (testInfo.project.use.isMobile) {
+    // Narrow: title above the stage, station rail below it, nothing over the scene.
+    expect(title.y + title.height).toBeLessThanOrEqual(box.y);
+    expect(rail.y).toBeGreaterThanOrEqual(box.y + box.height);
+  } else {
+    // Wide: the stage fills the viewport below the header, with the title and rail over it.
+    expect(box.y + box.height).toBeGreaterThanOrEqual(viewport.height - 2);
+    expect(title.y).toBeGreaterThan(box.y);
+    expect(rail.y + rail.height).toBeLessThanOrEqual(box.y + box.height);
+  }
 });

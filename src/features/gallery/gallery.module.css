@@ -70,17 +70,62 @@
   line-height: 1.6;
 }
 
+/*
+ * Spatial room: the 3D stage is the page. The main loses its width limit. On wide screens
+ * the intro and the room share one grid cell, so the title floats over the scene.
+ */
+.spatialGallery {
+  --spatial-gutter: clamp(1rem, 3vw, 2.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  padding-block: 0;
+}
+
+.spatialIntro {
+  padding: 1rem var(--spatial-gutter) 0.75rem;
+}
+
 .spatialGallery .heading {
-  padding-block: 1.25rem 1rem;
+  padding-block: 0 0.5rem;
 }
 
 .spatialGallery .heading h1 {
-  font-size: clamp(2.6rem, 5vw, 4rem);
+  font-size: clamp(2.2rem, 4.2vw, 3.6rem);
 }
 
 .spatialGallery .heading p {
-  max-width: 62ch;
-  font-size: 1rem;
+  max-width: 46ch;
+  font-size: 0.98rem;
+}
+
+.spatialGallery .navigation {
+  justify-content: flex-start;
+  margin-block-end: 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+}
+
+@media (min-width: 48rem) {
+  .spatialIntro {
+    z-index: 2;
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: start;
+    max-width: min(36rem, 46%);
+    padding-block-start: clamp(1.25rem, 3vh, 2rem);
+    /* The scene stays draggable around the text; only links and controls take the pointer. */
+    pointer-events: none;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
+  }
+
+  .spatialIntro :is(a, button) {
+    pointer-events: auto;
+  }
+
+  .spatialGallery > :global(#walkthrough) {
+    grid-area: 1 / 1;
+  }
 }
 
 /* Signage line: what is left to do in this room. */
@@ -114,7 +159,14 @@
 }
 
 .spatialGallery .progress {
-  margin-block-end: 1rem;
+  margin-block-end: 0;
+  padding-block: 0.55rem;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.875rem;
+}
+
+.spatialGallery .storage {
+  margin-block: 0.5rem 0;
 }
 
 .sectionTitle {
