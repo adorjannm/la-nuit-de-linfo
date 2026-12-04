@@ -16,7 +16,6 @@ import {
   Vector3,
   type Group,
   type InstancedMesh,
-  type Mesh,
 } from 'three';
 import { glow, standard, useRoom } from '../kit';
 import type { Vec3 } from './types';
@@ -130,6 +129,7 @@ export function Label({
   rotation,
   color = '#f4efe2',
   align = 'center',
+  backed = false,
 }: {
   kicker?: string;
   title: string;
@@ -138,10 +138,18 @@ export function Label({
   rotation?: Vec3;
   color?: string;
   align?: 'center' | 'left';
+  /** Draw on a dark translucent plate, for labels over glass or bright stone. */
+  backed?: boolean;
 }) {
   const ratio = 0.3;
   const draw = useMemo<Draw>(
     () => (context, w, h, serif) => {
+      if (backed) {
+        context.fillStyle = 'rgba(9, 26, 28, 0.78)';
+        context.fillRect(0, 0, w, h);
+        context.fillStyle = TURQUOISE;
+        context.fillRect(0, 0, w, h * 0.025);
+      }
       context.fillStyle = color;
       context.textAlign = align;
       context.textBaseline = 'alphabetic';
@@ -158,7 +166,7 @@ export function Label({
       context.font = `500 ${Math.round(h * size)}px ${serif}`;
       lines.forEach((line, index) => context.fillText(line, x, h * (kicker ? 0.62 : 0.5) + index * h * size * 1.05));
     },
-    [kicker, title, color, align],
+    [kicker, title, color, align, backed],
   );
   const texture = useDrawnTexture(1024, Math.round(1024 * ratio), draw);
   return (
@@ -429,7 +437,7 @@ export function ResearchBalance() {
 // ── H3: the wearable and its dashboard ───────────────────────────────────────────────────────
 
 /** An enlarged smartwatch, its face showing a heart rate, beside a chest-strap sensor. */
-export function Wearable({ pulse }: { pulse: RefObject<Mesh | null> }) {
+export function Wearable({ pulse }: { pulse: RefObject<Group | null> }) {
   const draw = useMemo<Draw>(
     () => (context, w, h, serif) => {
       context.fillStyle = '#0d1a1c';
@@ -465,7 +473,10 @@ export function Wearable({ pulse }: { pulse: RefObject<Mesh | null> }) {
           <planeGeometry args={[0.42, 0.5]} />
           <meshBasicMaterial map={face} toneMapped={false} />
         </mesh>
-        <mesh ref={pulse} position={[0.28, 0.12, 0.02]} geometry={cylinder} rotation-z={Math.PI / 2} scale={[0.035, 0.06, 0.035]} material={healthMaterials.light} />
+        {/* The pulse light: the room scales the group, so the mesh keeps its own small size. */}
+        <group ref={pulse} position={[0.28, 0.12, 0.02]}>
+          <mesh geometry={cylinder} rotation-z={Math.PI / 2} scale={[0.035, 0.06, 0.035]} material={healthMaterials.light} />
+        </group>
       </group>
       <group position={[0.45, 0.06, 0.1]} rotation-x={-Math.PI / 2}>
         <mesh material={healthMaterials.rubber}>
@@ -567,7 +578,7 @@ export function PipelineStele({ index, title, links }: { index: number; title: s
       <mesh material={healthMaterials.light} position={[0, 1.86, 0]}>
         <boxGeometry args={[0.92, 0.025, 0.06]} />
       </mesh>
-      <Label kicker={`Stage ${index + 1}${links ? ` · ${links}` : ''}`} title={title} width={0.86} position={[0, 1.45, 0.03]} />
+      <Label kicker={`Stage ${index + 1}${links ? ` · ${links}` : ''}`} title={title} width={0.86} position={[0, 1.5, 0.03]} backed />
     </group>
   );
 }

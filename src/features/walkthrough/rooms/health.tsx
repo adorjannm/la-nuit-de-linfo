@@ -48,7 +48,7 @@ const VIEWS: Record<string, Pick<RoomExhibit, 'look' | 'stand'>> = {
   H1: { look: [-5.3, 1.25, -5.4], stand: [-3.5, -3.6] },
   H2: { look: [5.3, 1.3, -5.4], stand: [3.5, -3.6] },
   H3: { look: [5.0, 1.35, 2.6], stand: [2.55, 3.05] },
-  H4: { look: [0, 2.7, -6.2], stand: [1.4, -2.4] },
+  H4: { look: [0, 2.7, -6.2], stand: [0.95, -1.75] },
   [healthPipeline.id]: { look: [0, 1.3, -0.9], stand: [0, 2.3] },
   'health-reflection': { look: [-8, 3.9, 2.5], stand: [-5.2, 2.5] },
 };
@@ -125,7 +125,7 @@ function HealthContents() {
   const { surfaces, quality } = useRoom();
   const helix = useRef<Group>(null);
   const pulse = useRef<Mesh>(null);
-  const watchPulse = useRef<Mesh>(null);
+  const watchPulse = useRef<Group>(null);
   const reflection = wallMount(SIZE, 'left', { along: 2.5, height: 4.25, inset: 0.05 });
 
   // One frame loop for everything that moves; it stops for visitors who prefer reduced motion.
@@ -182,7 +182,7 @@ function HealthContents() {
         <mesh material={healthMaterials.glass} position={[0, 1.75, -0.48]}>
           <boxGeometry args={[2.6, 1.3, 0.04]} />
         </mesh>
-        <Label kicker="H1 · 2006–2025" title={exhibitTitle('H1')} width={2.2} position={[0, 2.0, -0.45]} />
+        <Label kicker="H1 · 2006–2025" title={exhibitTitle('H1')} width={2.2} position={[0, 2.0, -0.45]} backed />
       </Exhibit>
       <Spotlight target={[h1x, 1.1, h1z]} />
 

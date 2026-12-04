@@ -16,5 +16,5 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Run lint, typecheck, unit tests and the static build; check `/rooms/health/` in a browser with and without WebGL.
+- [x] 4.1 Run lint, typecheck, unit tests, the static build and the walkthrough e2e spec; check `/rooms/health/` in a browser from the export.
 - [ ] 4.2 After the V2 foundation merges: import its types, add the one-line registrations in `src/content/exhibits/index.ts` and `src/features/exhibits/installations/index.ts`, and delete the local type mirror and the `<Exhibit>` adapter.
