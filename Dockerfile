@@ -4,7 +4,7 @@
 # the exported files behind an unprivileged nginx. No Node runtime ships in the final image.
 
 # --- build: install the locked dependencies and export the site ---------------------------
-FROM node:24-bookworm-slim AS build
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 

@@ -69,6 +69,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
+          platforms: ${{ env.PUSH == 'true' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: ${{ env.PUSH == 'true' }}
           load: ${{ env.PUSH != 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
