@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { useRef, useState, type ComponentType } from 'react';
 import { isGalleryComplete } from '@/domain/completion';
-import { ROUTES, STATIONS, STRATEGY_IDS } from '@/domain/constants';
+import { STATIONS, STRATEGY_IDS } from '@/domain/constants';
 import { getInvestmentTier } from '@/domain/decisions';
 import type { Exhibit, Gallery, GalleryProgress, Station, StrategyId } from '@/domain/types';
 import { ArchiveIntake } from '@/features/challenges/evidence/archive-intake';
 import { useIsHydrated } from '@/state/hydration';
 import { selectStorageAvailable, useVisitorStore, visitorStore } from '@/state/visitor-store';
+import { GaiaSensorEntry } from '@/features/challenges/gaia/sensor-entry';
 import { ExhibitDetails, FutureContext, GalleryPanel, StrategyForm } from './gallery-panel';
 import styles from './gallery.module.css';
 
@@ -37,13 +38,26 @@ function AccessibleRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemm
                 disabled={!ready}
                 onClick={(event) => onOpenStation(station, event.currentTarget)}
               >
-                <span className={styles.stationArtwork} data-period={station} aria-hidden="true" />
-                <span className={styles.stationCaption}>
-                  <span className={styles.period}>{stationLabels[station]} · {exhibits[station].yearLabel}</span>
+                <span className={styles.frame} aria-hidden="true">
+                  <span className={styles.mat}>
+                    <span className={styles.artwork} data-period={station} />
+                  </span>
+                </span>
+                <span className={styles.label}>
+                  {/* The hidden separator keeps "Past · 2006–2025" apart for screen readers. */}
+                  <span className={styles.period}>
+                    {stationLabels[station]}
+                    <span className="sr-only"> · </span>
+                    <span className={styles.year}>{exhibits[station].yearLabel}</span>
+                  </span>
                   <span className={styles.stationTitle}>{exhibits[station].title}</span>
-                  <span className={styles.stationAction}>
+                  {station === 'future' && (
+                    <span className={styles.scenarioNote}>Possible scenario, not a prediction</span>
+                  )}
+                  <span
+                    className={`${styles.stationAction} ${progress.visited.includes(station) ? styles.visited : ''}`}
+                  >
                     {progress.visited.includes(station) ? 'Revisit exhibit' : 'Open exhibit'}
-                    <span aria-hidden="true">↗</span>
                   </span>
                 </span>
               </button>
@@ -118,27 +132,41 @@ export function GalleryShell({
   };
 
   return (
-    <main id="main" className={RoomView ? `${styles.gallery} ${styles.spatialGallery}` : styles.gallery}>
-      <nav className={styles.navigation} aria-label="Gallery navigation">
-        <Link href={ROUTES.museum}><span aria-hidden="true">←</span> Atrium</Link>
-        {navigationLink && <Link href={navigationLink.href}>{navigationLink.label}</Link>}
-        {preview && <span className={styles.preview}>Demo exhibits</span>}
-      </nav>
+    <main id="main" className={`surface-room ${styles.gallery}${RoomView ? ` ${styles.spatialGallery}` : ''}`}
+      data-gallery={gallery.id}>
+      {(navigationLink || preview) && (
+        <div className={styles.navigation}>
+          {navigationLink && <Link href={navigationLink.href}>{navigationLink.label}</Link>}
+          {preview && <span className={styles.preview}>Demo exhibits</span>}
+        </div>
+      )}
       <header className={styles.heading}>
         <h1>{gallery.title}</h1>
         <p>{gallery.description}</p>
       </header>
       <div className={styles.progress} role="status">
         <span>{progress.visited.length} of {STATIONS.length} stations visited</span>
-        <span>{strategy ? `Strategy confirmed · ${strategy.label}` : 'Strategy pending'}</span>
+        {strategy ? (
+          <span>
+            Strategy confirmed<span className="sr-only"> · </span>
+            <span className={styles.strategyName}>{strategy.label}</span>
+          </span>
+        ) : (
+          <span>Strategy pending</span>
+        )}
         {isGalleryComplete(progress) && <strong>Gallery complete</strong>}
       </div>
-      {!storageAvailable && <p role="status">Saving is unavailable. Progress lasts until you close or reload this page.</p>}
+      {!storageAvailable && (
+        <p role="status" className={styles.storage}>
+          Saving is unavailable. Progress lasts until you close or reload this page.
+        </p>
+      )}
 
       {RoomView ? <RoomView {...room} /> : (
         <>
           <AccessibleRoom {...room} />
           <ArchiveIntake galleryId={gallery.id} />
+          <GaiaSensorEntry galleryId={gallery.id} />
         </>
       )}
 

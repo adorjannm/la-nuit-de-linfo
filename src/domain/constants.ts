@@ -59,10 +59,13 @@ export const ROUTES = {
   council: '/council/',
   future: '/future/',
   letter: '/future/letter/',
+  /** Bug dans la matrice: the traveler's field notes (D6). */
+  archive: '/archive/',
   about: '/about/',
   sources: '/sources/',
   credits: '/credits/',
   privacy: '/privacy/',
+  gaia46: '/challenges/gaia-46/',
   challenges: '/challenges/',
   dataDetective: '/challenges/data-detective/',
 } as const;

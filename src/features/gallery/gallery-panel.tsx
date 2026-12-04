@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Dilemma, Exhibit, FutureScenario, InvestmentTier, StrategyId } from '@/domain/types';
+import { ArchiveNumber } from '@/features/challenges/archive/spots';
 import styles from './gallery.module.css';
 
 interface GalleryPanelProps {
@@ -26,7 +27,7 @@ export function GalleryPanel({ title, period, onOpened, onClose, children }: Gal
   return (
     <dialog
       ref={dialogRef}
-      className={styles.panel}
+      className={`surface-paper ${styles.panel}`}
       aria-labelledby="gallery-panel-title"
       onClose={onClose}
     >
@@ -53,6 +54,8 @@ export function ExhibitDetails({ exhibit }: { exhibit: Exhibit }) {
       <p>{exhibit.whyItMatters}</p>
       <h3>Connections</h3>
       <p>{exhibit.connections}</p>
+      {/* Plaque fine print; one number is a Bug dans la matrice fault (features/challenges/archive). */}
+      <ArchiveNumber exhibit={exhibit} />
     </div>
   );
 }

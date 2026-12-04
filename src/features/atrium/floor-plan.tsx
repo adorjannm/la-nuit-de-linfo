@@ -5,6 +5,7 @@ import { Lock, LockOpen } from 'lucide-react';
 import { canEnterFuture } from '@/domain/completion';
 import { galleryRoute, ROUTES } from '@/domain/constants';
 import type { GalleryId } from '@/domain/types';
+import { YouWereHere } from '@/features/challenges/archive/spots';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
 import { GALLERY_DIRECTORY } from './gallery-directory';
@@ -67,10 +68,13 @@ function position(rect: Rect) {
   };
 }
 
+// Colour is set per room: ivory on the dark floors, charcoal on the lit Hall.
 const roomLabel =
-  'absolute flex flex-col items-center justify-center gap-1 p-2 text-center text-charcoal';
-const roomName = 'text-[clamp(0.8rem,3.4cqi,1.6rem)] font-medium leading-tight';
-const roomMeta = 'flex items-center gap-1.5 text-[clamp(0.7rem,1.6cqi,0.875rem)]';
+  'absolute flex flex-col items-center justify-center gap-1 px-[2.5cqi] py-2 text-center';
+const roomName = 'text-[clamp(0.8rem,3.3cqi,1.55rem)] font-medium leading-tight';
+const roomTopic = 'text-[clamp(0.7rem,1.9cqi,0.9rem)] leading-snug text-ink-soft';
+const roomMeta = 'flex items-center gap-1.5 text-[clamp(0.7rem,1.7cqi,0.875rem)]';
+const roomHover = 'transition-colors outline-offset-[-3px] hover:bg-white/[0.06]';
 
 export function FloorPlan() {
   const hydrated = useIsHydrated();
@@ -94,86 +98,81 @@ export function FloorPlan() {
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(45)"
           >
-            <line x1="0" y1="0" x2="0" y2="14" stroke="var(--museum-brass)" strokeOpacity="0.45" strokeWidth="2" />
+            <line x1="0" y1="0" x2="0" y2="14" stroke="var(--museum-brass)" strokeOpacity="0.5" strokeWidth="2" />
           </pattern>
+          <radialGradient id="plan-lamp" cx="0.5" cy="0.5" r="0.6">
+            <stop offset="0" stopColor="var(--museum-lamp)" stopOpacity="0.3" />
+            <stop offset="1" stopColor="var(--museum-lamp)" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="plan-hall-open" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stopColor="#fffaf0" />
+            <stop offset="0.75" stopColor="var(--museum-ivory)" />
+            <stop offset="1" stopColor="#e8d6a8" />
+          </radialGradient>
         </defs>
 
-        {/* Wall mass (poché) */}
-        <rect x="16" y="16" width="968" height="868" fill="var(--museum-stone)" />
+        {/* Wall mass (poché), drawn as dressed stone with a brass rule round the building. */}
+        <rect x="16" y="16" width="968" height="868" fill="#34302a" />
         <rect
           x="16"
           y="16"
           width="968"
           height="868"
           fill="none"
-          stroke="var(--museum-line)"
+          stroke="var(--museum-brass)"
+          strokeOpacity="0.7"
           strokeWidth="2"
         />
 
         {/*
-          Gallery floors: a 15% accent tint (keeps ink-muted labels >= 5:1) and an inlaid border
-          in full colour that thickens once the gallery is complete.
+          Gallery floors in each room's own wall colour, with an inlaid border in its accent.
+          A complete gallery is lit: a warm pool of light and a brass inlay.
         */}
-        {GALLERY_DIRECTORY.map(({ id, accent }) => {
+        {GALLERY_DIRECTORY.map(({ id, wall, accent }) => {
           const r = ROOMS[id];
           const done = hydrated && getGalleryStatus(galleries[id]) === 'complete';
           return (
             <g key={id}>
-              <rect x={r.x} y={r.y} width={r.w} height={r.h} fill="var(--museum-ivory)" />
-              <rect
-                x={r.x}
-                y={r.y}
-                width={r.w}
-                height={r.h}
-                fill={accent}
-                fillOpacity={0.15}
-              />
+              <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={wall} />
+              {done ? <rect x={r.x} y={r.y} width={r.w} height={r.h} fill="url(#plan-lamp)" /> : null}
               <rect
                 x={r.x + 14}
                 y={r.y + 14}
                 width={r.w - 28}
                 height={r.h - 28}
                 fill="none"
-                stroke={accent}
-                strokeWidth={done ? 7 : 2}
+                stroke={done ? 'var(--museum-brass-light)' : accent}
+                strokeOpacity={done ? 1 : 0.9}
+                strokeWidth={done ? 5 : 2}
               />
             </g>
           );
         })}
 
         {/* Atrium: rotunda with a ring of floor inlay */}
-        <rect
-          x={ATRIUM.x}
-          y={ATRIUM.y}
-          width={ATRIUM.w}
-          height={ATRIUM.h}
-          fill="var(--museum-limestone)"
-        />
-        <circle cx="500" cy="450" r="124" fill="var(--museum-ivory)" />
+        <rect x={ATRIUM.x} y={ATRIUM.y} width={ATRIUM.w} height={ATRIUM.h} fill="#26241e" />
+        <circle cx="500" cy="450" r="124" fill="#2e2b24" />
         <circle cx="500" cy="450" r="124" fill="none" stroke="var(--museum-brass)" strokeWidth="2" />
         <circle
           cx="500"
           cy="450"
           r="104"
           fill="none"
-          stroke="var(--museum-stone)"
+          stroke="var(--museum-night-rule-strong)"
           strokeWidth="1.5"
           strokeDasharray="3 7"
         />
 
-        {/* Hall of Tomorrow: circular room with six plinths */}
-        <rect x={HALL.x} y={HALL.y} width={HALL.w} height={HALL.h} fill="var(--museum-stone)" />
+        {/* Hall of Tomorrow: circular room with six plinths, sealed until all six are complete. */}
+        <rect x={HALL.x} y={HALL.y} width={HALL.w} height={HALL.h} fill="#26241e" />
         <circle
           cx="500"
           cy="161"
           r="118"
-          fill={hallOpen ? 'var(--museum-ivory)' : 'url(#plan-hatch)'}
-          stroke="var(--museum-brass)"
+          fill={hallOpen ? 'url(#plan-hall-open)' : 'url(#plan-hatch)'}
+          stroke={hallOpen ? 'var(--museum-gold)' : 'var(--museum-brass)'}
           strokeWidth="3"
         />
-        {hallOpen ? (
-          <circle cx="500" cy="161" r="118" fill="var(--museum-brass)" fillOpacity="0.18" />
-        ) : null}
         {Array.from({ length: 6 }, (_, i) => {
           const angle = (Math.PI / 3) * i - Math.PI / 2;
           return (
@@ -183,41 +182,35 @@ export function FloorPlan() {
               y={161 + Math.sin(angle) * 102 - 6}
               width="12"
               height="12"
-              fill="var(--museum-brass)"
+              fill={hallOpen ? 'var(--museum-gold)' : 'var(--museum-brass)'}
             />
           );
         })}
 
         {/* Entrance hall with four columns */}
-        <rect
-          x={ENTRANCE.x}
-          y={ENTRANCE.y}
-          width={ENTRANCE.w}
-          height={ENTRANCE.h}
-          fill="var(--museum-limestone)"
-        />
+        <rect x={ENTRANCE.x} y={ENTRANCE.y} width={ENTRANCE.w} height={ENTRANCE.h} fill="#26241e" />
         {[410, 470, 530, 590].map((cx) => (
-          <circle key={cx} cx={cx} cy="800" r="11" fill="var(--museum-stone)" />
+          <circle key={cx} cx={cx} cy="800" r="11" fill="#4a4538" />
         ))}
 
         {/* Openings */}
         {DOORS.map((d) => (
-          <rect key={`${d.x}-${d.y}`} x={d.x} y={d.y} width={d.w} height={d.h} fill="var(--museum-ivory)" />
+          <rect key={`${d.x}-${d.y}`} x={d.x} y={d.y} width={d.w} height={d.h} fill="#26241e" />
         ))}
         <rect
           x={HALL_DOOR.x}
           y={HALL_DOOR.y}
           width={HALL_DOOR.w}
           height={HALL_DOOR.h}
-          fill={hallOpen ? 'var(--museum-ivory)' : 'var(--museum-stone)'}
+          fill={hallOpen ? '#26241e' : '#34302a'}
         />
         {hallOpen ? null : (
-          <line x1="470" y1="296" x2="530" y2="296" stroke="var(--museum-brass-deep)" strokeWidth="4" />
+          <line x1="470" y1="296" x2="530" y2="296" stroke="var(--museum-brass-light)" strokeWidth="4" />
         )}
 
         {/* Front steps */}
         {[888, 894].map((y) => (
-          <line key={y} x1="430" y1={y} x2="570" y2={y} stroke="var(--museum-line)" strokeWidth="2" />
+          <line key={y} x1="430" y1={y} x2="570" y2={y} stroke="var(--museum-brass)" strokeWidth="2" />
         ))}
       </svg>
 
@@ -231,12 +224,12 @@ export function FloorPlan() {
                 <Link
                   href={galleryRoute(id)}
                   style={position(ROOMS[id])}
-                  className={`${roomLabel} transition-colors outline-offset-[-3px] hover:bg-charcoal/5`}
+                  className={`${roomLabel} ${roomHover} text-ink`}
                 >
                   <span className={roomName}>{name}</span>
-                  <span className="hidden text-sm text-ink-muted @md:block">{topic}</span>
+                  <span className={`hidden @md:block ${roomTopic}`}>{topic}</span>
                   {hydrated ? (
-                    <span className={roomMeta}>
+                    <span className={`${roomMeta} text-ink-soft`}>
                       <Icon aria-hidden="true" className="size-[1.1em] shrink-0" />
                       <span className="sr-only @md:not-sr-only">{GALLERY_STATUS_LABEL[status]}</span>
                     </span>
@@ -250,21 +243,25 @@ export function FloorPlan() {
               <Link
                 href={ROUTES.future}
                 style={position(HALL)}
-                className={`${roomLabel} transition-colors outline-offset-[-3px] hover:bg-charcoal/5`}
+                className={`${roomLabel} ${roomHover} text-charcoal`}
               >
-                <span className={roomName}>Hall of Tomorrow</span>
+                <span className={`${roomName} max-w-[20cqi]`}>Hall of Tomorrow</span>
                 <span className={roomMeta}>
                   <LockOpen aria-hidden="true" className="size-[1.1em] shrink-0" />
                   <span className="sr-only @md:not-sr-only">Open</span>
                 </span>
               </Link>
             ) : (
-              <div style={position(HALL)} className={roomLabel}>
-                <span className={roomName}>Hall of Tomorrow</span>
-                <span className={roomMeta}>
+              <div style={position(HALL)} className={`${roomLabel} text-ink`}>
+                <span className={`${roomName} max-w-[20cqi] rounded-[2px] bg-night/80 px-1`}>
+                  Hall of Tomorrow
+                </span>
+                <span className={`${roomMeta} rounded-[2px] bg-night/80 px-1 text-ink-soft`}>
                   <Lock aria-hidden="true" className="size-[1.1em] shrink-0" />
                   <span className="sr-only @md:not-sr-only">Locked</span>
                 </span>
+                {/* Bug dans la matrice fault (features/challenges/archive); gone once the Hall opens. */}
+                <YouWereHere />
               </div>
             )}
           </li>
@@ -272,7 +269,7 @@ export function FloorPlan() {
             <Link
               href={ROUTES.entrance}
               style={position(ENTRANCE)}
-              className={`${roomLabel} justify-start pt-[6%] transition-colors outline-offset-[-3px] hover:bg-charcoal/5`}
+              className={`${roomLabel} ${roomHover} justify-start pt-[6%] text-ink`}
             >
               <span className={roomName}>Entrance</span>
             </Link>
@@ -287,7 +284,7 @@ export function FloorPlan() {
         className="pointer-events-none absolute flex flex-col items-center justify-center text-center"
       >
         <span className={roomName}>Atrium</span>
-        <span className="text-[clamp(0.7rem,1.6cqi,0.875rem)] text-ink-muted">You are here</span>
+        <span className="text-[clamp(0.7rem,1.7cqi,0.875rem)] text-highlight">You are here</span>
       </div>
     </div>
   );

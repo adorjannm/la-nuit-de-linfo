@@ -11,8 +11,10 @@ export interface GalleryDirectoryEntry {
   id: GalleryId;
   name: string;
   topic: string;
-  /** CSS colour value, e.g. `var(--gallery-planet)`. */
+  /** CSS colour value, e.g. `var(--gallery-planet)`. Reads on paper. */
   accent: string;
+  /** The room's deep wall colour, e.g. `var(--wall-planet)`. Reads under ivory text. */
+  wall: string;
 }
 
 const LABELS: Record<GalleryId, { name: string; topic: string }> = {
@@ -28,6 +30,7 @@ export const GALLERY_DIRECTORY: readonly GalleryDirectoryEntry[] = GALLERY_IDS.m
   id,
   ...LABELS[id],
   accent: `var(--gallery-${id})`,
+  wall: `var(--wall-${id})`,
 }));
 
 export function getGalleryName(id: GalleryId): string {
