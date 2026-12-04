@@ -161,6 +161,8 @@ export function sanitizeVisit(value: unknown): TourVisit {
 /* Storage that never throws; falls back to memory when the browser refuses localStorage. */
 let writable = false;
 const memory = new Map<string, string>();
+/** The last record written per key: most updates change nothing that is saved. */
+const lastWritten = new Map<string, string>();
 const storage: StateStorage = {
   getItem(name) {
     try {
@@ -171,6 +173,9 @@ const storage: StateStorage = {
   },
   setItem(name, value) {
     if (!writable) return;
+    // A walk or an overlay changes the store but not the saved visit: do not rewrite the same record.
+    if (lastWritten.get(name) === value) return;
+    lastWritten.set(name, value);
     try {
       window.localStorage.setItem(name, value);
     } catch {
@@ -178,6 +183,7 @@ const storage: StateStorage = {
     }
   },
   removeItem(name) {
+    lastWritten.delete(name);
     try {
       window.localStorage.removeItem(name);
     } catch {

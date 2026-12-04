@@ -6,4 +6,3 @@
 - [Data Detective](data-detective.md): the audit desk in the Hall of Tomorrow.
 - [GreenSkill](greenskill.md): the `greenskill-analyser` Claude skill, which runs in Claude Code and not in the website.
 
-The older six-gallery site's version of Glitch in the Matrix is in [corrupted-archive.md](corrupted-archive.md) (also full of spoilers). Start from the [README](../../README.md#jury-entry-points) for the live links.

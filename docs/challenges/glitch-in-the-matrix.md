@@ -1,5 +1,13 @@
 # Glitch in the Matrix: what does not add up
 
+## Jury: two minutes
+
+1. Open `/?demo=1&at=planet:item-0`. On the left edge, open the quiet **Anomalies 0 / 5** button: the visitor's notebook with five leads.
+2. Look around the room for something that does not add up, and click it; or, with the keyboard, choose **Report what you noticed** in the notebook and pick the true statement.
+3. Each lead becomes specific once you have been in its room; use the **Places** list to visit other rooms.
+
+The solutions follow, after the spoiler warning.
+
 > **Spoiler warning.** This document contains the solutions. Please read it only after you have looked for the anomalies yourself.
 
 ## Overview

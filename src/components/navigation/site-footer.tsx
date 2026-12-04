@@ -5,12 +5,10 @@ import { ROUTES } from '@/domain/constants';
 import { NavLink } from './nav-link';
 
 const LINKS = [
-  { href: ROUTES.about, label: 'About' },
-  { href: ROUTES.sources, label: 'Sources and method' },
+  { href: ROUTES.sources, label: 'Sources' },
   { href: ROUTES.credits, label: 'Credits' },
   { href: ROUTES.privacy, label: 'Privacy' },
   { href: ROUTES.challenges, label: 'Challenges' },
-  { href: ROUTES.archive, label: 'Field notes' },
 ] as const;
 
 /** Rendered once in the root layout, on every page except the 3D tour, which fills the viewport. */

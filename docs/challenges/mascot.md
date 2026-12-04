@@ -1,5 +1,14 @@
 # Bring Back a Mascot from the Past: AURA
 
+## Jury: two minutes
+
+1. Open `/?demo=1&at=planet:item-0`. AURA is the glass launcher in the corner; select it to open her panel.
+2. Slide her frequency from Silent to **Clippy mode**, walk once, then press **Mute** and reload: the choices are kept.
+3. In the Planet room, go to the gate before seeing all four exhibits: she names the one you missed and offers **Take me there**.
+4. Open `/?demo=1&at=hall:audit`: in the Hall she explains cyan (the 2046 on record) against amber (yours).
+
+The full script is below. AURA is also present in the rooms as a holographic guide.
+
 AURA is the museum's holographic curator from 2046. In the 3D tour she is the visitor's companion:
 she knows which room you are in, what you have seen and what you erased, and she offers help that
 saves real effort. She also knows when to be quiet, and you decide how often she speaks.
@@ -21,7 +30,7 @@ saves real effort. She also knows when to be quiet, and you decide how often she
 3. **0:30** Walk to exhibit 1, then straight to the gate. She stops you: "You have not seen ... Erasing is final." Press **Take me there**: the visitor walks to the missing piece.
 4. **0:50** Try the sealed exit: she explains the rule and offers **Show me the four**.
 5. **1:05** Erase an exhibit: she names the other rooms that will feel it, without numbers.
-6. **1:20** Jump to the Hall (`/?demo=1&at=hall:entry`): cyan is the witnessed 2046, amber is yours.
+6. **1:20** Jump to the Hall (`/?demo=1&at=hall:entry`): cyan is the 2046 on record, amber is yours.
 7. **1:35** Open her panel, slide to **Clippy mode**, walk once: she comments on every step; minimise her and she comes back on her own. Slide back to Discreet, press **Mute**: she goes quiet. Reload: the choices are kept.
 
 Frequency stops: **Silent** (only on request) · **Discreet** (milestones and warnings that prevent a

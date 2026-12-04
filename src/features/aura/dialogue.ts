@@ -1,9 +1,6 @@
-import { canEnterFuture, getCompletedCount, isGalleryComplete } from '@/domain/completion';
-import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, ROUTES, galleryRoute } from '@/domain/constants';
-import { getRemaining } from '@/domain/decisions';
-import { isGalleryId } from '@/domain/guards';
-import type { AssistanceMode, CuratorEvent, GalleryId, Station, VisitorState } from '@/domain/types';
-import { getAnomaly } from '@/features/challenges/archive/anomalies';
+import { canEnterFuture, isGalleryComplete } from '@/domain/completion';
+import { GALLERY_IDS, ROUTES } from '@/domain/constants';
+import type { AssistanceMode, CuratorEvent, VisitorState } from '@/domain/types';
 
 export interface CuratorMessage {
   title: string;
@@ -12,147 +9,60 @@ export interface CuratorMessage {
   action?: { label: string; href: string } | { label: string; actionId: string };
 }
 
-const galleryNames: Record<GalleryId, string> = {
-  planet: 'The Planet',
-  'human-body': 'The Human Body',
-  'human-mind': 'The Human Mind',
-  'beyond-earth': 'Beyond Earth',
-  'living-together': 'Living Together',
-  essentials: 'The Essentials',
+/** The one thing AURA offers on a page that is not the tour: the way back into the building. */
+const backToMuseum = { label: 'Back to the museum', href: ROUTES.entrance };
+
+const BACK_HELP: CuratorMessage = {
+  title: 'The museum is this way',
+  text: 'This page is outside the building. The seven rooms and the Hall of Tomorrow are in the museum.',
+  action: backToMuseum,
 };
 
-const stationGuidance: Record<Station, CuratorMessage> = {
-  past: {
-    title: 'Find the turning point',
-    text: 'Look for the change that made this achievement possible. You can compare it with the 2026 exhibit at the next station.',
-  },
-  present: {
-    title: 'Take stock of 2026',
-    text: 'Notice what is already in use and what still needs work. That gap will help you weigh the gallery’s future strategies.',
-  },
-  future: {
-    title: 'Explore a possible 2046',
-    text: 'This exhibit is a fictional scenario. Compare the strategies in the decision chamber to see which trade-offs appeal to you.',
-  },
-};
-
-const museumAction = { label: 'Go to the atrium', href: ROUTES.museum };
-const councilAction = { label: 'Review credits', href: ROUTES.council };
-const futureAction = { label: 'Enter the Hall of Tomorrow', href: ROUTES.future };
-const fieldNotesAction = { label: 'Open your field notes', href: ROUTES.archive };
-
+/**
+ * AURA's lines. In the tour she speaks through `tour-hint` events, whose text comes from the tour
+ * itself. The other event types belong to pages that no longer exist; they stay in the shared
+ * `CuratorEvent` type, so each still gets a line, and every such line points back to the museum.
+ */
 export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
   switch (event.type) {
     case 'welcome':
       return {
-        title: 'Welcome, time traveler',
-        text: 'I’m AURA, your curator from 2046. Begin in the atrium and choose any of the six galleries to help reconstruct our archive.',
-        action: museumAction,
+        title: 'Welcome to MUSEUM 2046',
+        text: 'I’m AURA, the museum’s guide. Seven rooms of real achievements lead to the Hall of Tomorrow. Ask me whenever you want a hint.',
       };
-    case 'gallery-enter':
-      return {
-        title: `Welcome to ${galleryNames[event.galleryId]}`,
-        text: 'Open the past, present and future exhibits, then submit a strategy in the decision chamber. That completes this gallery.',
-      };
-    case 'exhibit-open':
-      return stationGuidance[event.station];
-    case 'insufficient-credits':
-      return {
-        title: `Free up credits for ${galleryNames[event.galleryId]}`,
-        text: `The ${BUDGET_TOTAL} credits are shared. Lower another allocation in the Council, then try again in steps of ${BUDGET_STEP}.`,
-        action: councilAction,
-      };
-    case 'gallery-complete':
-      return {
-        title: `${galleryNames[event.galleryId]} complete`,
-        text: 'This gallery is recorded in your archive. Choose another in the atrium, or return here later to revise your strategy.',
-        action: museumAction,
-      };
-    case 'all-complete':
-      return {
-        title: 'The Hall of Tomorrow is open',
-        text: 'Your six galleries are complete. Visit the Hall to see how your choices shaped the collection.',
-        action: futureAction,
-      };
-    case 'future-enter':
-      return {
-        title: 'Look back from 2046',
-        text: 'Compare the six artifacts your choices shaped. When you’re ready, take a letter from this possible future with you.',
-        action: { label: 'Read your letter', href: ROUTES.letter },
-      };
-    case 'anomaly-found': {
-      // Bug dans la matrice: each fault has its own line, so de-duplication never drops a find.
-      const anomaly = getAnomaly(event.anomalyId);
-      return anomaly
-        ? { ...anomaly.aura, action: fieldNotesAction }
-        : {
-            title: 'An archive anomaly',
-            text: 'Something here does not match the rest of the archive. Your field notes can help.',
-            action: fieldNotesAction,
-          };
-    }
     case 'tour-hint':
       return {
         title: event.hint.title,
         text: event.hint.text,
         action: event.hint.action,
       };
+    case 'exhibit-open':
+      return {
+        title: 'Take your time',
+        text: 'Every exhibit from 2006 to 2026 is real, and its source is listed on the Sources page.',
+      };
+    case 'gallery-enter':
+    case 'insufficient-credits':
+    case 'gallery-complete':
+    case 'all-complete':
+    case 'future-enter':
+    case 'anomaly-found':
     case 'inactivity':
-      return {
-        title: 'Find your next step',
-        text: event.galleryId
-          ? `In ${galleryNames[event.galleryId]}, use the station controls to open an exhibit or visit the decision chamber.`
-          : 'The atrium shows the six galleries. You can choose any of them to continue.',
-        action: event.galleryId ? undefined : museumAction,
-      };
+      return BACK_HELP;
   }
 }
 
+/** Only the tour's own page greets the visitor; the information pages stay quiet. */
 export function getRouteEvent(path: string): CuratorEvent | undefined {
-  if (path === ROUTES.entrance || path === ROUTES.museum) return { type: 'welcome' };
-  if (path === ROUTES.future) return { type: 'future-enter' };
-
-  const galleryId = path.split('/')[2];
-  if (isGalleryId(galleryId) && path === galleryRoute(galleryId)) {
-    return { type: 'gallery-enter', galleryId };
-  }
+  if (path === ROUTES.entrance) return { type: 'welcome' };
 }
 
-export function getManualHelp(path: string, state: VisitorState): CuratorMessage {
-  if (path === ROUTES.council) {
-    return {
-      title: 'Plan your museum budget',
-      text: `${getRemaining(state)} of your ${BUDGET_TOTAL} credits are available. Adjust allocations in steps of ${BUDGET_STEP}. You can finish a gallery without spending credits.`,
-    };
-  }
-  if (path === ROUTES.future || path === ROUTES.letter) {
-    if (!canEnterFuture(state)) {
-      return {
-        title: 'Finish your collection',
-        text: `You’ve completed ${getCompletedCount(state)} of ${GALLERY_IDS.length} galleries. Open all three exhibits and submit a strategy in each to unlock the Hall and letter.`,
-        action: museumAction,
-      };
-    }
-    if (path === ROUTES.future) return getCuratorMessage({ type: 'future-enter' });
-    return {
-      title: 'Keep your letter',
-      text: 'Use the letter’s print option to keep a copy of the future you explored.',
-    };
-  }
-  if (path === ROUTES.museum) {
-    return {
-      title: 'Choose a gallery',
-      text: `You’ve completed ${getCompletedCount(state)} of ${GALLERY_IDS.length} galleries. Choose any gallery on the map or review your shared budget in the Council.`,
-      action: councilAction,
-    };
-  }
-  const routeEvent = getRouteEvent(path);
-  if (routeEvent) return getCuratorMessage(routeEvent);
-  return {
-    title: 'Explore the museum',
-    text: 'Open the atrium to find the museum’s six galleries and pick up your visit.',
-    action: museumAction,
-  };
+/** What AURA says when asked for help on a page that is not the tour: one line, back to `/`. */
+export function getManualHelp(path: string, state?: VisitorState): CuratorMessage {
+  // The mascot still passes the old visit state; no remaining page needs it.
+  void state;
+  if (path === ROUTES.entrance) return getCuratorMessage({ type: 'welcome' });
+  return BACK_HELP;
 }
 
 export function getCompletionEvent(

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { GALLERY_IDS, ROUTES, galleryRoute } from '@/domain/constants';
+import { ROUTES, galleryRoute } from '@/domain/constants';
 import {
   CHALLENGE_ENTRIES,
   CHALLENGE_IDS,
@@ -29,7 +29,8 @@ const TOUR_LINK = /^\/\?demo=1(?:&at=[a-z]+:[a-z0-9-]+)?$/;
 function isSitePage(href: string): boolean {
   const [pathname] = href.split('#');
   if (existsSync(join(ROOT, 'src/app', pathname, 'page.tsx'))) return true;
-  return GALLERY_IDS.some((id) => galleryRoute(id) === pathname);
+  // The older site's gallery pages are gone: only the static pages above are exported.
+  return false;
 }
 
 /** GitHub's heading anchor: lowercase, punctuation dropped, each space turned into a hyphen. */
@@ -160,11 +161,14 @@ describe('dead-link guards', () => {
     expect(anchorsOf(markdown)).toEqual(['museum-2046', 'jury-entry-points']);
   });
 
-  it('accept static pages and exported galleries, with or without a fragment', () => {
+  it('accept the pages that exist, with or without a fragment, and reject the retired ones', () => {
     expect(isSitePage(ROUTES.entrance)).toBe(true);
-    expect(isSitePage(ROUTES.dataDetective)).toBe(true);
-    expect(isSitePage(`${galleryRoute('planet')}#archive-intake`)).toBe(true);
-    expect(`${galleryRoute('planet')}#archive-intake`).toMatch(SITE_PATH);
+    expect(isSitePage(ROUTES.gaia46)).toBe(true);
+    expect(isSitePage(`${ROUTES.gaia46}#sensor`)).toBe(true);
+    expect(`${ROUTES.gaia46}#sensor`).toMatch(SITE_PATH);
+    // The older six-gallery site is gone: its pages are no longer valid link targets.
+    expect(isSitePage(ROUTES.dataDetective)).toBe(false);
+    expect(isSitePage(galleryRoute('planet'))).toBe(false);
     expect(isSitePage('/museum/mars/')).toBe(false);
     expect(isSitePage('/no-such-page/')).toBe(false);
     expect('/challenges').not.toMatch(SITE_PATH);

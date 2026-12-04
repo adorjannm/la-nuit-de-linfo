@@ -61,7 +61,6 @@ export const ROUTES = {
   letter: '/future/letter/',
   /** Bug dans la matrice: the traveler's field notes (D6). */
   archive: '/archive/',
-  about: '/about/',
   sources: '/sources/',
   credits: '/credits/',
   privacy: '/privacy/',
