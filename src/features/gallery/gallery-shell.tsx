@@ -101,7 +101,10 @@ export function GalleryShell({ gallery, preview = false }: { gallery: Gallery; p
 
   function closePanel() {
     setActivePanel(null);
-    openerRef.current?.focus();
+    // The dialog already returned focus to its opener when it closed. The close event can arrive
+    // later, after the visitor has moved on, so only step in when focus was lost.
+    const active = document.activeElement;
+    if (!active || active === document.body) openerRef.current?.focus();
   }
 
   function confirmStrategy(strategyId: StrategyId) {

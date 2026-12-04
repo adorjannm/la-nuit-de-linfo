@@ -28,7 +28,11 @@ export function GalleryPanel({ title, period, onOpened, onClose, children }: Gal
       ref={dialogRef}
       className={`surface-paper ${styles.panel}`}
       aria-labelledby="gallery-panel-title"
-      onClose={onClose}
+      // The close event is queued after the dialog closes. If the visitor already opened the
+      // next exhibit in this same dialog, the event is stale and must not close it.
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose();
+      }}
     >
       <div className={styles.panelHeader}>
         <div>
