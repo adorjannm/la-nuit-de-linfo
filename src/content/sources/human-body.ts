@@ -26,12 +26,13 @@ export const humanBodySources: Source[] = [
     // impossible); tracrRNA found in Streptococcus pyogenes; scissors recreated in a test tube;
     // use has exploded. In 2020: contributing to cancer immunotherapies, clinical trials for
     // sickle cell anaemia and beta thalassaemia, drought-tolerant crops; editing only in
-    // specific tissues, heritable editing of sex cells or embryos prohibited; new ethical issues.
+    // specific tissues, since heritable editing of sex cells or embryos is prohibited; new
+    // ethical issues. The poster prints no date (the PDF sits under 2022/06), so `published`
+    // is omitted.
     id: 'kva-nobel-chemistry-2020-poster',
     title: 'The Nobel Prize 2020 in Chemistry — Genetic scissors: a tool for rewriting the code of life',
     publisher: 'The Royal Swedish Academy of Sciences',
     url: 'https://www.kva.se/app/uploads/2022/06/AffischChemistryENG2020.pdf',
-    published: '2020',
     accessed: '2026-12-04',
   },
   {
@@ -76,7 +77,8 @@ export const humanBodySources: Source[] = [
   {
     // One year on (February 2026): KJ walking and talking; three infusions February–April 2025
     // with no serious side effects; the treatment is not a cure; long-term monitoring continues;
-    // umbrella trials beyond one-patient treatments are being designed.
+    // umbrella trials beyond one-patient treatments are being designed. The page itself dates
+    // the first dose to February 2026; it was February 2025 (see the 2025 release above).
     id: 'chop-kj-one-year-2026',
     title:
       'One-Year Anniversary of World’s First Personalized CRISPR Gene Therapy for Child with Rare Genetic Disease',

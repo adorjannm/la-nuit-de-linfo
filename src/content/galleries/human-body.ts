@@ -34,7 +34,7 @@ export const humanBodyGallery: Gallery = {
     summary:
       'In 2012, Emmanuelle Charpentier, Jennifer Doudna and their colleagues showed in the journal Science that CRISPR-Cas9, part of a bacterial defence system against viruses, could be turned into programmable genetic scissors. A guide RNA leads the Cas9 protein to a chosen site, where it cuts the DNA so that the genetic code can be rewritten. Use of the tool spread rapidly through laboratories worldwide, and in 2020 Charpentier and Doudna were awarded the Nobel Prize in Chemistry for developing a method for genome editing.',
     detail:
-      'Charpentier had found a previously unknown molecule, tracrRNA, in the bacterium Streptococcus pyogenes; together with Doudna, she recreated the bacterium’s scissors in a test tube. Their 2012 paper presented genome editing as a potential application. By 2020, the Royal Swedish Academy of Sciences reported, the scissors were contributing to new cancer immunotherapies, clinical trials were testing them against sickle cell anaemia and beta-thalassaemia, and plant researchers were using them to develop drought-tolerant crops. The Academy also pointed to new ethical questions: edits were made only in specific body tissues, and changing sex cells or embryos in ways that could be inherited was prohibited.',
+      'Charpentier had found a previously unknown molecule, tracrRNA, in the bacterium Streptococcus pyogenes; together with Doudna, she recreated the bacterium’s scissors in a test tube. Their 2012 paper presented genome editing as a potential application. By 2020, the Royal Swedish Academy of Sciences reported, the scissors were contributing to new cancer immunotherapies, clinical trials were testing them against sickle cell anaemia and beta-thalassaemia, and plant researchers were using them to develop drought-tolerant crops. In medicine, the Academy noted, genome editing was used to treat only specific body tissues, because editing sex cells or embryos in ways that would make the changes inheritable was prohibited, and it warned that the scissors would raise new ethical questions.',
     whyItMatters:
       'Changing a gene, once slow and sometimes impossible work, became possible in a matter of weeks. For families living with inherited diseases, it raised the hope of one day treating them at their source.',
     connections:
@@ -52,7 +52,7 @@ export const humanBodyGallery: Gallery = {
     summary:
       'Gene editing has moved from the laboratory to the hospital. In November 2023, the UK medicines regulator authorised Casgevy, the first licensed medicine to use CRISPR, for people aged 12 and over with sickle cell disease or transfusion-dependent beta-thalassaemia; the US FDA approved it for sickle cell disease the following month. In 2025, doctors in Philadelphia treated a baby with a rare genetic disease using a CRISPR-based therapy designed specifically for him. In February 2026, the FDA proposed a framework to speed up such individualised treatments.',
     detail:
-      'In the clinical trials assessed by the UK regulator, 28 of 29 eligible sickle cell patients were free of severe pain crises for at least 12 months after treatment, and 39 of 42 thalassaemia patients did not need a red blood cell transfusion for at least 12 months. Stem cells from the patient’s own bone marrow are edited in a laboratory and then infused back. The team at Children’s Hospital of Philadelphia and Penn Medicine designed and manufactured their base-editing therapy within six months; in 2026 they reported that the boy was walking and talking, while stressing that the treatment is not a cure and that he will be monitored closely. The FDA framework is still draft guidance. Trial figures are those reported at authorisation in 2023.',
+      'In the clinical trials assessed by the UK regulator, 28 of 29 eligible sickle cell patients were free of severe pain crises for at least 12 months after treatment, and 39 of 42 eligible thalassaemia patients did not need a red blood cell transfusion for at least 12 months. Stem cells from the patient’s own bone marrow are edited in a laboratory and then infused back. The team at Children’s Hospital of Philadelphia and Penn Medicine designed and manufactured their base-editing therapy within six months; in 2026 they reported that the boy was walking and talking, while stressing that the treatment is not a cure and that he will be monitored closely. As of December 2026, the FDA framework was still draft guidance. Trial figures are those reported at authorisation in 2023.',
     whyItMatters:
       'For people with some inherited blood disorders, editing their own cells has become an approved treatment. For families facing very rare genetic diseases, a medicine designed for a single child has shown what may become possible.',
     connections:
@@ -78,7 +78,7 @@ export const humanBodyGallery: Gallery = {
         title: 'The Age of Prevention',
         summary: `${FUTURE_LABEL}. Health systems put as much effort into keeping people well as into treating them when they fall ill. Streets are designed for walking and cleaner air, healthy food is the easy choice, and regular check-ups find heart disease, diabetes and cancers early.`,
         detail:
-          'According to the WHO, noncommunicable diseases such as cardiovascular diseases, cancers, chronic respiratory diseases and diabetes killed at least 43 million people in 2021, equivalent to 75% of deaths not related to the pandemic, and 18 million of them died before the age of 70. The WHO links these diseases to risks that can be changed, including tobacco, unhealthy diets, physical inactivity, harmful drinking and air pollution. This exhibit imagines those risks being reduced across whole populations.',
+          'According to the WHO, noncommunicable diseases such as cardiovascular diseases, cancers, chronic respiratory diseases and diabetes killed at least 43 million people in 2021, equivalent to 75% of deaths not related to the pandemic, and 18 million of them died before the age of 70. The WHO lists tobacco use, unhealthy diets, physical inactivity, harmful use of alcohol and air pollution as factors that raise the risk of dying from these diseases, and notes that low-cost solutions exist to reduce the common modifiable risk factors. This exhibit imagines those risks being reduced across whole populations.',
         whyItMatters:
           'For ordinary people, prevention could mean more years lived in good health and fewer sudden emergencies for families.',
         connections:
@@ -87,11 +87,11 @@ export const humanBodyGallery: Gallery = {
         assetIds: [],
       },
       foundations:
-        'WHO estimates that noncommunicable diseases killed at least 43 million people in 2021; modifiable risk factors such as tobacco, unhealthy diets, physical inactivity, harmful use of alcohol and air pollution raise the risk of dying from them, and the WHO notes that low-cost solutions exist to reduce these risks.',
+        'WHO estimates that noncommunicable diseases killed at least 43 million people in 2021; risk factors such as tobacco use, unhealthy diets, physical inactivity, harmful use of alcohol and air pollution raise the risk of dying from them, and the WHO notes that low-cost solutions exist to reduce the common modifiable risk factors.',
       enablingConditions:
         'Tobacco and alcohol policies, affordable healthy food, cities built for walking, cycling and clean air, and screening programmes delivered through primary care.',
       remainingChallenge:
-        'Prevention pays off over decades and its successes are invisible, so it is hard to sustain funding and attention; people who are already ill still need good treatment.',
+        'Prevention can take years or decades to pay off and its successes are easy to overlook, so funding and attention are hard to sustain; people who are already ill still need good treatment.',
       byInvestment: {
         none: 'This pathway was not prioritised. Prevention continues where it already exists, but most effort and money still go to treating diseases after they appear.',
         limited: 'Screening campaigns and anti-smoking rules expand, but unhealthy food and polluted air remain common in many cities.',
@@ -111,7 +111,7 @@ export const humanBodyGallery: Gallery = {
         title: 'Medicine Made to Measure',
         summary: `${FUTURE_LABEL}. Gene editing, cell therapies and RNA medicines are designed for small groups of patients, and sometimes for a single person. Specialist hospitals run their own laboratories, where a treatment for a rare genetic disease can be designed, checked and produced in weeks.`,
         detail:
-          'This exhibit extends milestones already reached: the first licensed CRISPR medicine in 2023, a base-editing therapy designed and manufactured for one baby within six months in 2025, and a 2026 FDA draft framework under which versions of a therapy that target different mutations in the same gene could be reviewed in a single application. The objects on display are illustrations, not forecasts.',
+          'This exhibit extends milestones already reached: the first licensed CRISPR medicine in 2023, a base-editing therapy, designed and manufactured within six months, given to one baby in 2025, and a 2026 FDA draft framework under which versions of a gene-editing therapy that target different mutations in the same gene could be reviewed in a single application. The objects on display are illustrations, not forecasts.',
         whyItMatters:
           'For families affected by inherited or rare diseases, a precise genetic diagnosis could lead directly to a treatment.',
         connections:
@@ -125,7 +125,7 @@ export const humanBodyGallery: Gallery = {
         assetIds: [],
       },
       foundations:
-        'Casgevy, the first licensed CRISPR medicine, was authorised in the UK and approved in the US in 2023 (MHRA, FDA); in 2025 a team in Philadelphia designed and manufactured a personalised base-editing therapy for one infant within six months (CHOP); and in 2026 the FDA proposed a framework for individualised therapies for ultra-rare diseases.',
+        'Casgevy, the first licensed CRISPR medicine, was authorised in the UK and approved in the US in 2023 (MHRA, FDA); in 2025 a baby in Philadelphia received a personalised base-editing therapy that a CHOP and Penn Medicine team had designed and manufactured within six months (CHOP); and in 2026 the FDA proposed a framework for individualised therapies for ultra-rare diseases.',
       enablingConditions:
         'Faster and cheaper manufacturing, regulatory pathways for very small groups of patients, long-term follow-up of everyone treated, and payment models that health systems can afford.',
       remainingChallenge:
@@ -182,7 +182,7 @@ export const humanBodyGallery: Gallery = {
         label: 'Preventive healthcare',
         description: 'Invest in healthy environments, screening and early detection so that fewer people fall seriously ill.',
         benefit: 'Targets the noncommunicable diseases behind most non-pandemic deaths, often with low-cost measures.',
-        tradeoff: 'Results take decades to show, and people who are already ill still need treatment.',
+        tradeoff: 'Many results take years to show, and people who are already ill still need treatment.',
       },
       {
         id: 'b',
@@ -195,7 +195,7 @@ export const humanBodyGallery: Gallery = {
         id: 'c',
         label: 'Universal healthcare access',
         description: 'Make sure everyone can use essential health services without financial hardship.',
-        benefit: 'Reaches the billions of people who are not fully covered by essential health services today.',
+        benefit: 'Reaches the billions of people the WHO counts as not fully covered by essential health services.',
         tradeoff: 'Needs sustained public funding and millions more trained health workers.',
       },
     ],
