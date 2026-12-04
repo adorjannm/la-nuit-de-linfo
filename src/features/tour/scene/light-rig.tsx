@@ -8,6 +8,7 @@ import { LIGHT_SLOTS, ROOM_IDS, type LightSpec, type RoomId, type SceneQuality }
 import { roomOriginZ } from '../layout';
 import { ROOM_LIGHTS } from '../rooms/lights';
 import { ROOM_THEMES } from '../theme';
+import { refreshShadows } from './adaptive';
 
 const SPOT_SLOTS = Array.from({ length: LIGHT_SLOTS.spot }, (_, index) => index);
 const POINT_SLOTS = Array.from({ length: LIGHT_SLOTS.point }, (_, index) => index);
@@ -38,13 +39,15 @@ const fogFar = (room: RoomId) => (room === 'hall' ? 95 : 58);
 interface RigProps {
   room: RoomId;
   quality: SceneQuality;
+  /** False once the adaptive monitor gave shadows up (one recompile, then cheaper frames). */
+  shadows?: boolean;
 }
 
 /**
  * Every real light of the museum: a constant set, re-aimed per room from `rooms/lights.ts`,
  * so no shader recompiles when the visitor walks through a door.
  */
-export function LightRig({ room, quality }: RigProps) {
+export function LightRig({ room, quality, shadows: allowShadows = true }: RigProps) {
   const spots = useRef<(SpotLight | null)[]>([]);
   const points = useRef<(PointLight | null)[]>([]);
   const spotRooms = useRef<(RoomId | null)[]>([]);
@@ -66,6 +69,8 @@ export function LightRig({ room, quality }: RigProps) {
         }
         spotRooms.current[index] = room;
         light.intensity = 0;
+        // The shadow maps are drawn on request: this light has just been re-aimed.
+        if (index < SHADOW_SLOTS) refreshShadows();
         if (spec) {
           const target = spec.target ?? [spec.position[0], 0, spec.position[2]];
           light.position.set(spec.position[0], spec.position[1], spec.position[2] + origin);
@@ -104,7 +109,7 @@ export function LightRig({ room, quality }: RigProps) {
     if (fill) fill.intensity += (fillOf(room) - fill.intensity) * k * 0.5;
   });
 
-  const shadows = quality === 'full' && RIG_CASTS_SHADOWS;
+  const shadows = quality === 'full' && RIG_CASTS_SHADOWS && allowShadows;
 
   return (
     <>

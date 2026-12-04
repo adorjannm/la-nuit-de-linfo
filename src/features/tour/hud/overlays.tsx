@@ -55,7 +55,31 @@ export function DecisionOverlay({ topicId }: { topicId: TopicId }) {
   const requestMove = useTourStore((state) => state.requestMove);
   const closeOverlay = useTourStore((state) => state.closeOverlay);
   const [picked, setPicked] = useState<ExhibitItem | null>(null);
+  const [beat, setBeat] = useState(false);
   const erased = getItem(erasedId);
+
+  if (erased && beat) {
+    const felt = TOPIC_IDS.filter((id) => id !== topicId && erased.ripple[id] !== undefined).map((id) => TOPICS[id].name);
+    const rooms = felt.length > 1 ? `${felt.slice(0, -1).join(', ')} and ${felt[felt.length - 1]}` : felt[0];
+    return (
+      <Dialog title={`${erased.title} never happened`} kicker={`${topic.name} · erased`} testId="decision-dialog" onClose={closeOverlay}>
+        <div className={styles.erasedCard} role="status">
+          <p className={styles.bigYear}>{erased.yearLabel}</p>
+          <p>{erased.ifErased}</p>
+        </div>
+        <p className={styles.lead} data-testid="decision-ripple">
+          {rooms
+            ? `This room is not the only one that will feel it: ${rooms} ${felt.length > 1 ? 'are' : 'is'} built on it too.`
+            : 'The loss stays inside this room. No other gallery was built on it.'}
+        </p>
+        <div className={styles.actions}>
+          <button type="button" className={styles.primary} data-testid="decision-continue" onClick={() => setBeat(false)}>
+            Go to the gate
+          </button>
+        </div>
+      </Dialog>
+    );
+  }
 
   if (erased) {
     return (
@@ -94,7 +118,10 @@ export function DecisionOverlay({ topicId }: { topicId: TopicId }) {
         <p className={styles.lead}>This cannot be undone during this visit.</p>
         <p>{picked.ifErased}</p>
         <div className={styles.actions}>
-          <button type="button" className={styles.danger} data-testid="decision-confirm" onClick={() => erase(topicId, picked.id)}>
+          <button type="button" className={styles.danger} data-testid="decision-confirm" onClick={() => {
+              setBeat(true);
+              erase(topicId, picked.id);
+            }}>
             Erase it
           </button>
           <button type="button" className={styles.ghost} onClick={() => setPicked(null)}>
@@ -163,7 +190,7 @@ function TopicComparison({ topicId }: { topicId: TopicId }) {
       <p className={styles.dim}>{topic.future.summary}</p>
       <IndexBars future={future} />
       <p className={styles.verdict} data-verdict={future.verdict}>
-        <span className={styles.chip}>
+        <span className={styles.chip} data-verdict={future.verdict}>
           {VERDICT_LABEL[future.verdict]} · {signed(future.delta)}
         </span>{' '}
         {future.verdictText}
@@ -234,7 +261,6 @@ function WholePicture() {
   const openOverlay = useTourStore((state) => state.openOverlay);
   const closeOverlay = useTourStore((state) => state.closeOverlay);
   const report = computeFuture(deletions);
-  const rowHeight = 34;
 
   return (
     <Dialog title={report.archetype.title} kicker="The name of your timeline" testId="compare-dialog" wide onClose={closeOverlay}>
@@ -259,24 +285,28 @@ function WholePicture() {
         </div>
       </div>
 
-      <svg
-        className={styles.chart}
-        viewBox={`0 0 100 ${TOPIC_IDS.length * rowHeight}`}
-        preserveAspectRatio="none"
+      <div
+        className={styles.chartRows}
         role="img"
-        aria-label="Bar chart of the 2046 index per topic, witnessed against yours. The table below has the same numbers."
+        aria-label="Bars of the 2046 index per topic, witnessed against yours. The table below has the same numbers."
       >
-        {TOPIC_IDS.map((id, row) => {
+        {TOPIC_IDS.map((id) => {
           const future = report.topics[id];
           return (
-            <g key={id} transform={`translate(0 ${row * rowHeight})`}>
-              <rect x="0" y="4" width="100" height="24" fill="rgb(255 255 255 / 0.05)" />
-              <rect x="0" y="5" width={future.witnessedIndex} height="10" fill="#6fd6ff" />
-              <rect x="0" y="17" width={future.yourIndex} height="10" fill="#ffb14a" />
-            </g>
+            <div key={id} className={styles.chartRow} aria-hidden="true">
+              <span>{TOPICS[id].name}</span>
+              <span className={styles.chartPair}>
+                <span className={styles.barTrack}>
+                  <span className={styles.barWitnessed} style={{ width: `${future.witnessedIndex}%` }} />
+                </span>
+                <span className={styles.barTrack}>
+                  <span className={styles.barYours} style={{ width: `${future.yourIndex}%` }} />
+                </span>
+              </span>
+            </div>
           );
         })}
-      </svg>
+      </div>
 
       <div className={styles.tableWrap}>
         <table className={styles.table}>
@@ -302,8 +332,12 @@ function WholePicture() {
                   </th>
                   <td className={styles.numWitnessed}>{future.witnessedIndex}</td>
                   <td className={styles.numYours}>{future.yourIndex}</td>
-                  <td>{signed(future.delta)}</td>
-                  <td>{VERDICT_LABEL[future.verdict]}</td>
+                  <td className={styles.delta}>{signed(future.delta)}</td>
+                  <td>
+                    <span className={styles.chip} data-verdict={future.verdict}>
+                      {VERDICT_LABEL[future.verdict]}
+                    </span>
+                  </td>
                 </tr>
               );
             })}

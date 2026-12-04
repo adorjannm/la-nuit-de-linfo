@@ -70,8 +70,8 @@ function roomHint(room: RoomId): TourHint {
   return {
     id: 'room-entrance',
     level: 'tip',
-    title: 'Welcome to the museum',
-    text: 'The hologram in the middle of the lobby tells you how the visit works. The galleries start behind it.',
+    title: 'I am AURA, your guide',
+    text: 'Select a glowing marker to walk there. I will speak up when it saves you a mistake.',
     action: { label: 'Take me there', actionId: GOTO_ACTION },
   };
 }

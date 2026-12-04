@@ -8,7 +8,7 @@ import { DOOR_SIZE, PORTAL_DEPTH, ROOM_LAYOUTS, isGateOpen, isTopicRoom } from '
 import { useTourStore } from '../state/tour-store';
 import { ROOM_THEMES } from '../theme';
 import { HoloClock, HoloRing } from './hologram';
-import { CONE, DISC, PLANE, glow, haze, metal, stone, wallFinish } from './materials';
+import { CONE, DISC, DISC_LITE, PLANE, glow, haze, lightCone, metal, stone, wallFinish } from './materials';
 import { Box } from './prims';
 
 const DW = DOOR_SIZE.width;
@@ -71,6 +71,7 @@ function Gate({ roomId, active, reducedMotion }: RoomProps) {
  */
 export function RoomShell(props: RoomProps) {
   const { roomId, active, reducedMotion } = props;
+  const lite = props.quality === 'lite';
   const { width: w, depth: d, height: h } = ROOM_LAYOUTS[roomId].size;
   const theme = ROOM_THEMES[roomId];
   const floor = stone(theme.floor);
@@ -115,7 +116,7 @@ export function RoomShell(props: RoomProps) {
         </group>
       ))}
       {fixtures.map((z) => (
-        <mesh key={z} geometry={DISC} material={lamp} position={[0, h - 0.01, z]} rotation={[Math.PI / 2, 0, 0]} scale={[0.28, 0.28, 1]} />
+        <mesh key={z} geometry={lite ? DISC_LITE : DISC} material={lamp} position={[0, h - 0.01, z]} rotation={[Math.PI / 2, 0, 0]} scale={[0.28, 0.28, 1]} />
       ))}
       {/* end walls with their doorways */}
       {[0, -d].map((z) => (
@@ -159,8 +160,12 @@ export function RoomShell(props: RoomProps) {
           <group>
             {/* the museum ends in daylight */}
             <mesh geometry={PLANE} material={glow('#fff3d9', 3.2)} position={[0, DH / 2, -PORTAL_DEPTH / 2]} scale={[DW, DH, 1]} />
-            <mesh geometry={PLANE} material={haze('#ffe9c0', 0.35)} position={[0, 0.02, 1.6]} rotation={[-Math.PI / 2, 0, 0]} scale={[DW * 1.4, 6, 1]} />
-            <mesh geometry={CONE} material={haze('#fff0cf', 0.07)} position={[0, DH / 2, 2.4]} rotation={[Math.PI / 2, 0, 0]} scale={[3.4, 5, 2.6]} />
+            {lite ? null : (
+              <>
+                <mesh geometry={PLANE} material={haze('#ffe9c0', 0.35)} position={[0, 0.02, 1.6]} rotation={[-Math.PI / 2, 0, 0]} scale={[DW * 1.4, 6, 1]} />
+                <mesh geometry={CONE} material={lightCone('#fff0cf', 0.12)} position={[0, DH / 2, 2.4]} rotation={[Math.PI / 2, 0, 0]} scale={[3.4, 5, 2.6]} />
+              </>
+            )}
           </group>
         ) : null}
       </group>

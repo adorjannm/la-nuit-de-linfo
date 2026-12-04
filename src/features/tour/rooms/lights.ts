@@ -46,11 +46,11 @@ function rig(room: RoomId): LightSpec[] {
   if (room === 'hall') {
     const [x, z] = HALL_CENTER;
     return [
-      { kind: 'spot', position: [x, height - 0.3, z], target: [x, 0, z], color: '#fff6e0', intensity: 1400, angle: 0.95, penumbra: 0.9, distance: 40, castShadow: true },
-      { kind: 'spot', position: [0, height - 0.5, -4], target: [0, 0, -9], color: '#fff6e0', intensity: 500, angle: 0.9, penumbra: 1, distance: 30 },
-      { kind: 'spot', position: [0, height - 0.5, -depth + 4], target: [0, 0, -depth + 9], color: '#fff6e0', intensity: 500, angle: 0.9, penumbra: 1, distance: 30 },
-      { kind: 'point', position: [x, 5, z], color: '#fff3d6', intensity: 520, distance: 60 },
-      { kind: 'point', position: [x, height - 2, z - 8], color: '#ffe7b0', intensity: 260, distance: 50 },
+      { kind: 'spot', position: [x, height - 0.3, z], target: [x, 0, z], color: '#fff6e0', intensity: 430, angle: 0.95, penumbra: 0.9, distance: 40, castShadow: true },
+      { kind: 'spot', position: [0, height - 0.5, -4], target: [0, 0, -9], color: '#fff6e0', intensity: 150, angle: 0.9, penumbra: 1, distance: 30 },
+      { kind: 'spot', position: [0, height - 0.5, -depth + 4], target: [0, 0, -depth + 9], color: '#fff6e0', intensity: 150, angle: 0.9, penumbra: 1, distance: 30 },
+      { kind: 'point', position: [x, 5, z], color: '#fff3d6', intensity: 150, distance: 60 },
+      { kind: 'point', position: [x, height - 2, z - 8], color: '#ffe7b0', intensity: 80, distance: 50 },
     ];
   }
 
