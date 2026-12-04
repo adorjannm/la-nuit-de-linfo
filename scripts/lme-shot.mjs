@@ -13,6 +13,9 @@
 //   --click=<selector>    click an element (after --at), e.g. --click='[data-testid="place-gate"]'
 //
 //   node scripts/lme-shot.mjs "http://localhost:3101/?q=high" planet.png --decide=last --at=planet:item-0 --wait=7000
+import { mkdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium, devices, firefox, webkit } from '@playwright/test';
 
 const [url, out = 'shot.png', ...flags] = process.argv.slice(2);
@@ -26,6 +29,36 @@ const wait = Number(option('wait') ?? 2500);
 const decide = option('decide');
 const at = option('at');
 const click = option('click');
+
+// The whole team shares one laptop: at most two screenshot browsers run at any moment.
+// A slot is a directory in the temp folder (mkdir is atomic); stale slots expire after 90 s.
+const SLOTS = 2;
+const STALE_MS = 90_000;
+async function acquireSlot() {
+  const deadline = Date.now() + 180_000;
+  while (Date.now() < deadline) {
+    for (let index = 0; index < SLOTS; index++) {
+      const slot = join(tmpdir(), `lme-shot-slot-${index}`);
+      try {
+        mkdirSync(slot);
+        return slot;
+      } catch {
+        try {
+          if (Date.now() - statSync(slot).mtimeMs > STALE_MS) rmSync(slot, { recursive: true, force: true });
+        } catch {
+          // Another process released or reclaimed it first.
+        }
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 700 + Math.random() * 600));
+  }
+  return null;
+}
+const slot = await acquireSlot();
+const releaseSlot = () => {
+  if (slot) rmSync(slot, { recursive: true, force: true });
+};
+process.on('exit', releaseSlot);
 
 const engine = flag('firefox') ? firefox : flag('webkit') ? webkit : chromium;
 // Chromium renders on the real GPU (the tour's full quality tier, and fast). --software forces
