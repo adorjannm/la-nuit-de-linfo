@@ -20,13 +20,20 @@ The walkthrough SHALL let visitors move a visible character between stations and
 #### Scenario: Walk to a station
 
 - **WHEN** a visitor selects a station in the 3D view
-- **THEN** the avatar moves to that station and a holographic prompt appears on arrival
+- **THEN** the visitor moves to that station and a holographic prompt appears on arrival
 - **AND** dragging the view adjusts the camera
+
+#### Scenario: Transition from the entrance to first person
+
+- **GIVEN** a visitor is behind the avatar at the entrance
+- **WHEN** they select their first station
+- **THEN** the camera animates to eye level as they approach the exhibit
+- **AND** subsequent station selections retain the first-person view
 
 #### Scenario: Select a station with reduced motion
 
 - **WHEN** a visitor with reduced motion enabled selects a station
-- **THEN** the station prompt appears without animated travel
+- **THEN** the camera moves to eye level and the prompt appears immediately
 
 ### Requirement: Reduced-motion notice
 

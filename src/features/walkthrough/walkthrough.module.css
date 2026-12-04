@@ -82,6 +82,21 @@
   line-height: 1.45;
 }
 
+/* The view label leads the hint; the drag hint keeps its space while the camera switches view. */
+.instructions strong {
+  display: block;
+  color: var(--hud-ink);
+  font-weight: 600;
+}
+
+.instructions span {
+  display: block;
+}
+
+.instructions span[aria-hidden='true'] {
+  visibility: hidden;
+}
+
 .motionNotice {
   border-color: rgb(255 225 168 / 0.5);
   color: var(--hud-ink);
