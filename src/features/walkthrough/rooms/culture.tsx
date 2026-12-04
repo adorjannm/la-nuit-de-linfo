@@ -3,7 +3,14 @@ import { useRef, type ReactNode } from 'react';
 import { Color, Vector3, type Group, type MeshBasicMaterial } from 'three';
 import { cultureExhibits } from '@/content/exhibits/culture';
 import { cultureSupporting } from '@/content/exhibits/culture-supporting';
-import { Exhibit as KitExhibit, Plinth, Spotlight, glow, standard, useRoomFrame } from '../kit';
+import { Exhibit as KitExhibit, Plinth, Spotlight, glow, standard, useRoomFrame, wallMount } from '../kit';
+import {
+  ArchiveInstallation,
+  ExhibitionWall,
+  StreamingInstallation,
+  StudioInstallation,
+  TourismInstallation,
+} from './culture-archive/centerpieces';
 import {
   ARCADE_BAYS,
   ARCH_SPAN,
@@ -15,8 +22,17 @@ import {
   CULTURE_SUPPORTING_PLACES,
   CULTURE_ZONES,
   facedZone,
+  type CultureExhibitId,
 } from './culture-archive/layout';
-import type { RoomDefinition, RoomExhibit } from './types';
+import type { RoomDefinition, RoomExhibit, Vec3 } from './types';
+
+/** Each zone's centrepiece and its plinth (width, height, depth); objects sit on the plinth top. */
+const CENTREPIECES: Record<CultureExhibitId, { Piece: () => ReactNode; plinth: Vec3 }> = {
+  C1: { Piece: StreamingInstallation, plinth: [1.8, 0.95, 1.1] },
+  C2: { Piece: TourismInstallation, plinth: [2.2, 0.7, 2.2] },
+  C3: { Piece: StudioInstallation, plinth: [1.9, 0.4, 1.3] },
+  C4: { Piece: ArchiveInstallation, plinth: [1.8, 0.95, 1.1] },
+};
 
 /*
  * Gallery 05 — Culture: "The Living Archive". Dark limestone arcades, brushed bronze, amber light
@@ -103,15 +119,27 @@ function CultureContents() {
       <Exhibit id="memory-core">
         <MemoryCore />
       </Exhibit>
-      {CULTURE_ZONES.map((zone) => (
-        <Exhibit key={zone.id} id={zone.id}>
-          <Plinth position={[zone.floor[0], 0, zone.floor[1]]} />
-          <mesh position={[zone.look[0], 1.3, zone.look[2]]} material={zone.id === 'C3' ? burgundy : bronze} castShadow>
-            <icosahedronGeometry args={[0.32, 1]} />
-          </mesh>
-          <Spotlight target={zone.look} color="#ffcf8a" />
-        </Exhibit>
-      ))}
+      {CULTURE_ZONES.map((zone) => {
+        const exhibit = cultureExhibits.find((entry) => entry.id === zone.id);
+        const { Piece, plinth } = CENTREPIECES[zone.id];
+        // Plinths and centrepieces turn to face the middle of the room.
+        const facing = zone.wall === 'left' ? Math.PI / 2 : -Math.PI / 2;
+        const wall = wallMount(CULTURE_SIZE, zone.wall, { along: zone.floor[1], height: 2.6, inset: 0.24 });
+        return (
+          <group key={zone.id}>
+            <group position={wall.position} rotation={wall.rotation}>
+              <ExhibitionWall code={zone.id} title={exhibit?.title ?? ''} period={exhibit?.period ?? ''} hue={zone.hue} />
+            </group>
+            <Exhibit id={zone.id}>
+              <Plinth position={[zone.floor[0], 0, zone.floor[1]]} rotation={facing} size={plinth} />
+              <group position={[zone.floor[0], plinth[1], zone.floor[1]]} rotation-y={facing}>
+                <Piece />
+              </group>
+            </Exhibit>
+            <Spotlight target={zone.look} color="#ffcf8a" />
+          </group>
+        );
+      })}
       <Exhibit id="voice-of-humanity">
         <mesh position={[2.3, 0.6, 0.6]} material={bronze} castShadow>
           <cylinderGeometry args={[0.09, 0.14, 1.2, 16]} />

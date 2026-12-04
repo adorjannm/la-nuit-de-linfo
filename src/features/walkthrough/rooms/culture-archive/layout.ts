@@ -1,4 +1,6 @@
 import type { ExhibitId } from '@/content/exhibits/culture';
+
+export type CultureExhibitId = Extract<ExhibitId, 'C1' | 'C2' | 'C3' | 'C4'>;
 import type { CultureSupportingId } from '@/content/exhibits/culture-supporting';
 import type { RoomSize, Vec3 } from '../types';
 
@@ -22,7 +24,7 @@ export const CORE_CENTER: Vec3 = [0, 4.5, -2.4];
 export const CORE_RADIUS = 0.8;
 
 export interface CultureZone {
-  id: ExhibitId;
+  id: CultureExhibitId;
   /** Where the centrepiece stands on the floor, [x, z]. */
   floor: [number, number];
   /** The wall its exhibition panel hangs on. */
@@ -75,8 +77,8 @@ const FOCUS_RANGE = 9;
  * its unit view direction. A zone counts when its look point lies within a narrow cone ahead and
  * within reach; the most central one wins.
  */
-export function facedZone(eye: Vec3, forward: Vec3, zones: readonly CultureZone[] = CULTURE_ZONES): ExhibitId | null {
-  let best: ExhibitId | null = null;
+export function facedZone(eye: Vec3, forward: Vec3, zones: readonly CultureZone[] = CULTURE_ZONES): CultureExhibitId | null {
+  let best: CultureExhibitId | null = null;
   let bestAlignment = FOCUS_CONE;
   for (const zone of zones) {
     const dx = zone.look[0] - eye[0];

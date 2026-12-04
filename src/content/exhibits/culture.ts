@@ -135,7 +135,7 @@ export const cultureExhibits: readonly MuseumExhibit[] = [
     summary:
       'An artist\'s studio sets brushes and a palette beside a drawing tablet and a generative image that forms out of noise. New creative tools arrived fast, along with hard questions about consent, credit and livelihoods.',
     past:
-      'Research on generative models goes back at least to the generative adversarial networks of 2014. In 2022 the technology reached the public: OpenAI introduced DALL·E 2, and Stable Diffusion was released with openly available weights, so anyone could turn a text prompt into an image. Tools for music, voice and video followed.',
+      'Research on generative models goes back at least to the generative adversarial networks of 2014. In 2022 the technology reached the public: OpenAI introduced DALL·E 2, and Stable Diffusion was released as an openly downloadable model, so anyone could turn a text prompt into an image. Tools for music, voice and video followed.',
     present:
       'In 2026 many artists, designers and amateurs use generative tools for sketching, variation and production, and some build new art forms around them. The debate is open: the U.S. Copyright Office has examined whether AI outputs can be protected and how training data is used, and the EU\'s 2024 AI Act requires providers of general-purpose models to respect copyright and summarise their training content. Many artists object that their work was used without consent, credit or payment.',
     positiveEffects: [
