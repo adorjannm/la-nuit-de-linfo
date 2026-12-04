@@ -84,3 +84,34 @@ The walkthrough SHALL offer keyboard and touch station controls and share exhibi
 
 - **WHEN** a visitor opens an exhibit after selecting a station
 - **THEN** the visit is recorded for the Planet gallery and AURA receives the exhibit-open event
+
+### Requirement: Connected gallery rooms
+
+Every gallery with reviewed content SHALL have a walkthrough room at `/museum/<gallery>/walkthrough/` with Past and Present on two plinths, the Future behind an arch that points to the Hall of Tomorrow, and doorways to the neighbouring rooms in gallery order.
+
+#### Scenario: Walk to the next room
+
+- **GIVEN** a visitor is in the Planet room with the scene animating
+- **WHEN** they select the next-room doorway in the 3D view or the "Next room" link
+- **THEN** the visitor walks through the left-hand doorway and the Essentials room opens
+
+#### Scenario: Change rooms without animation
+
+- **WHEN** a visitor with reduced motion or without WebGL follows a room link
+- **THEN** the neighbouring room opens directly
+- **AND** the first room's previous link leads to the Atrium and the last room's next link leads to the Hall of Tomorrow
+
+#### Scenario: Reach the Future exhibit
+
+- **WHEN** a visitor selects the Future stop
+- **THEN** they walk to the arch and can open the Future exhibit, so gallery completion still counts three opened stations
+
+### Requirement: Textured room surfaces
+
+Room surfaces SHALL use textures drawn in code at load, never downloaded images, and the lite tier SHALL draw them at half resolution without the extra lights.
+
+#### Scenario: Load a room
+
+- **WHEN** a room loads on a GPU renderer
+- **THEN** the floor, walls, stone and brass show tiled texture detail with shadow-casting track lights and area lights
+- **AND** an idle room renders no frames

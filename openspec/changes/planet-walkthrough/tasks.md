@@ -24,3 +24,12 @@
 - [x] 4.3 Upgrade lighting, environment, shadows, fog, ceiling and lightbox detail, and materials. Keep the camera's horizontal field of view constant.
 - [x] 4.4 Enforce the rendering budget: on-demand frames, DPR cap, and shadow updates only while the avatar moves.
 - [x] 4.5 Extend e2e coverage for the notice and layout, then re-run checks and review desktop and mobile renders.
+
+## 5. Connected rooms
+
+- [x] 5.1 Generalise the room to every gallery with content at `/museum/<gallery>/walkthrough/`, with per-gallery exhibit art and wall tint.
+- [x] 5.2 Keep Past and Present on plinths and move the Future behind an arch toward the Hall of Tomorrow, still reachable for completion.
+- [x] 5.3 Add doorways and HUD links to the next room (left) and the previous room (right), walking through the door before navigating.
+- [x] 5.4 Add procedural textures (floor, plaster, travertine, brushed brass), contact shadows, track-light shadows, area and cove lights.
+- [x] 5.5 Update e2e coverage for the arch, room links and walk-through navigation; re-run checks.
+- [ ] 5.6 Later: precompile shaders with `compileAsync` to remove the ~1.9 s first-frame compile stall, and avoid the WebGL probe context.
