@@ -2,8 +2,15 @@ import { canEnterFuture, getCompletedCount, isGalleryComplete } from '@/domain/c
 import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, ROUTES } from '@/domain/constants';
 import { getRemaining } from '@/domain/decisions';
 import type { AssistanceMode, CuratorEvent, GalleryId, Station, VisitorState } from '@/domain/types';
-import { getAnomaly } from '@/features/challenges/archive/anomalies';
-import { FIRST_ROOM_HREF } from '@/features/walkthrough/rooms/chain';
+import { ANOMALY_IDS, countFoundAnomalies, getAnomaly } from '@/features/challenges/archive/anomalies';
+import {
+  FIRST_ROOM_HREF,
+  ROOM_IDS,
+  ROOM_INFO,
+  isRoomId,
+  neighbourRoom,
+  roomRoute,
+} from '@/features/walkthrough/rooms/chain';
 
 export interface CuratorMessage {
   title: string;
@@ -127,6 +134,10 @@ export function getManualHelp(path: string, state: VisitorState): CuratorMessage
       text: 'Use the letter’s print option to keep a copy of the future you explored.',
     };
   }
+  const roomHelp = getRoomHelp(path, state);
+  if (roomHelp) return roomHelp;
+  const pageHelp = getPageHelp(path, state);
+  if (pageHelp) return pageHelp;
   const routeEvent = getRouteEvent(path);
   if (routeEvent) return getCuratorMessage(routeEvent);
   return {
@@ -134,6 +145,68 @@ export function getManualHelp(path: string, state: VisitorState): CuratorMessage
     text: 'Step through the entrance and walk from room to room to pick up your visit.',
     action: museumAction,
   };
+}
+
+// The room's own hint already explains dragging and floor clicks; AURA adds the keyboard way.
+const movementHelp = 'No mouse? Use the exhibit buttons and the room links.';
+
+/** Help in a walkable room: where the visitor is in the chain and what lies beyond the next doorway. */
+function getRoomHelp(path: string, state: VisitorState): CuratorMessage | undefined {
+  const id = path.split('/')[2];
+  if (!id || !isRoomId(id) || path !== roomRoute(id)) return;
+  const position = `Room ${ROOM_IDS.indexOf(id) + 1} of ${ROOM_IDS.length}.`;
+  const title = `You’re in the ${ROOM_INFO[id].title} room`;
+  const next = neighbourRoom(id, 'next');
+  if (next) {
+    const name = ROOM_INFO[next].title;
+    return {
+      title,
+      text: `${position} The next doorway leads to the ${name} room. ${movementHelp}`,
+      action: { label: `Continue to ${name}`, href: roomRoute(next) },
+    };
+  }
+  if (canEnterFuture(state)) {
+    return {
+      title,
+      text: `${position} The next doorway leads to the Hall of Tomorrow, and it is open. ${movementHelp}`,
+      action: futureAction,
+    };
+  }
+  return {
+    title,
+    text: `${position} The next doorway leads to the Hall of Tomorrow, which opens once all ${GALLERY_IDS.length} galleries are complete. You’ve completed ${getCompletedCount(state)}. ${movementHelp}`,
+  };
+}
+
+/** Help on the pages outside the rooms that have a purpose of their own. */
+function getPageHelp(path: string, state: VisitorState): CuratorMessage | undefined {
+  switch (path) {
+    case ROUTES.sources:
+      return {
+        title: 'Check where the facts come from',
+        text: 'Every fact in the museum is listed here by room. Each source links to its original page and shows which exhibits cite it.',
+      };
+    case ROUTES.challenges:
+      return {
+        title: 'For the La Nuit de l’Info jury',
+        text: 'These are the five partner challenges we entered. Each card names our feature and the official brief, and a ready card links our notes and where to try it.',
+      };
+    case ROUTES.archive:
+      return {
+        title: 'Your field notes',
+        text: `You’ve logged ${countFoundAnomalies(state.foundAnomalies)} of ${ANOMALY_IDS.length} archive anomalies. When a detail in the museum no longer adds up, select it where you see it, or write here what you noticed.`,
+      };
+    case ROUTES.gaia46:
+      return {
+        title: 'Watch a street measure itself',
+        text: 'GAIA-46 is a fictional sensor, and every reading is simulated. Let the readings fill in, then press « Simuler un dépassement » to see how it reacts when the street gets too hot. The full history below the latest readings lists every reading the charts show.',
+      };
+    case ROUTES.dataDetective:
+      return {
+        title: 'Check a figure before it is shown',
+        text: 'Inspect how the renewable share was calculated, find the error and preview the correction. Then accept or reject it with your reason. Your decision stays on this device.',
+      };
+  }
 }
 
 export function getCompletionEvent(

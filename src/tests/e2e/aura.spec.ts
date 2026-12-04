@@ -52,7 +52,8 @@ test('Guided persists across rooms and Silent persists without hiding manual hel
   await expect(curator.getByRole('status')).toBeEmpty();
   await launcher.click();
   await expect(frequency).toHaveValue('silent');
-  await expect(curator.getByRole('heading', { name: 'Explore the museum' })).toBeVisible();
+  await expect(curator.getByRole('heading', { name: 'You’re in the Planet room' })).toBeVisible();
+  await expect(curator.getByRole('link', { name: 'Continue to Society' })).toHaveAttribute('href', roomRoute('society'));
   await curator.getByRole('button', { name: 'Dismiss AURA' }).click();
   await expect(launcher).toHaveAttribute('aria-expanded', 'false');
 });
