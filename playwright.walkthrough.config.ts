@@ -8,7 +8,7 @@ const chromiumLaunch = {
 
 export default defineConfig({
   testDir: 'src/tests/e2e',
-  testMatch: '**/walkthrough.spec.ts',
+  testMatch: ['**/walkthrough.spec.ts', '**/ferencvaros.spec.ts'],
   outputDir: 'test-results/walkthrough-matrix',
   workers: 1,
   // Allow time for software WebGL initialization and transitions on busy test hosts.

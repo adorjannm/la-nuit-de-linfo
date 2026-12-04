@@ -5,6 +5,16 @@
   --walkthrough-edge: #80ae96;
 }
 
+.walkthrough[data-variant="ferencvaros"] {
+  --walkthrough-green: #244b34;
+  --walkthrough-text: #f0f3e5;
+  --walkthrough-edge: #8db48c;
+}
+
+[data-variant="ferencvaros"] .stationNav {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .stage {
   position: relative;
   isolation: isolate;
@@ -130,6 +140,11 @@
   max-width: 42rem;
 }
 
+[data-variant="ferencvaros"] .stations button {
+  padding-inline: clamp(.4rem, 1.75vw, .65rem);
+  overflow-wrap: anywhere;
+}
+
 .stations button {
   display: flex;
   flex-direction: column;
@@ -182,4 +197,14 @@
   .exhibitButton { justify-self: start; }
   .stationNav { grid-template-columns: minmax(0, 1fr); }
   .strategy { justify-self: start; }
+
+  [data-variant="ferencvaros"] .canvas {
+    position: relative;
+    block-size: clamp(20rem, 49svh, 30rem);
+  }
+
+  [data-variant="ferencvaros"] .exhibitPrompt {
+    position: static;
+    margin: .65rem;
+  }
 }

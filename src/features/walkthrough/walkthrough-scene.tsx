@@ -6,7 +6,7 @@ import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MathUtils, Matrix4, Quaternion, Vector3, type Group } from 'three';
 import { STATIONS } from '@/domain/constants';
 import type { Station } from '@/domain/types';
-import { RoomArt } from './room-art';
+import { RoomArt, type RoomVariant } from './room-art';
 
 const STATION_X: Record<Station, number> = { past: -3.7, present: 0, future: 3.7 };
 const PLINTH_Z = -3.35;
@@ -23,6 +23,7 @@ const UP = new Vector3(0, 1, 0);
 export type WalkthroughView = 'third-person' | 'transitioning' | 'first-person';
 
 export interface WalkthroughSceneProps {
+  variant?: RoomVariant;
   destination: Station | null;
   arrived: Station | null;
   reducedMotion: boolean;
@@ -354,6 +355,7 @@ function StationTarget({
 }
 
 export default function WalkthroughScene({
+  variant,
   destination,
   arrived,
   reducedMotion,
@@ -377,7 +379,7 @@ export default function WalkthroughScene({
         style={{ touchAction: 'none', cursor: 'grab' }}
       >
         <Availability onAvailabilityChange={onAvailabilityChange} />
-        <RoomArt />
+        <RoomArt variant={variant} />
         <Explorer
           destination={destination}
           reducedMotion={reducedMotion}

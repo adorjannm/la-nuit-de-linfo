@@ -1,0 +1,127 @@
+.page {
+  flex: 1;
+  background: #10251c;
+}
+
+.room {
+  width: min(100% - 2.5rem, 74rem);
+  margin-inline: auto;
+  padding-block: clamp(2rem, 5vw, 4.5rem) 4rem;
+}
+
+.header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-block-end: 1.25rem;
+  padding: clamp(1.15rem, 4vw, 3rem);
+  border: 1px solid #47705a;
+  border-block-end: 3px solid #91aa7e;
+  background: linear-gradient(110deg, #163727, #0d2b1d);
+  color: #f2f1e2;
+}
+
+.header::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 38%;
+  background: linear-gradient(90deg, #143323, transparent),
+    repeating-linear-gradient(130deg, transparent 0 2.5rem, #94b59320 2.5rem 5rem, #e0e9ce20 5rem 7.5rem);
+  content: '';
+}
+
+.header > p:first-child {
+  color: #bdcfaf;
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  margin-block-start: .2rem;
+  font-size: clamp(2.95rem, 8.5vw, 6.5rem);
+  line-height: .96;
+}
+
+.intro {
+  max-width: 46ch;
+  margin-block-start: .8rem;
+  color: #deeadb;
+  font-size: clamp(.95rem, 1.7vw, 1.2rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.exhibit {
+  display: grid;
+  gap: 1.25rem;
+  padding-block: .4rem 1rem;
+}
+
+.summary {
+  font-size: 1.08rem;
+  font-weight: 650;
+}
+
+.milestones {
+  display: grid;
+  gap: .9rem;
+  padding-inline-start: .9rem;
+  border-inline-start: 2px solid #809c79;
+}
+
+.milestones dt {
+  font-weight: 700;
+}
+
+.milestones dd {
+  margin-block-start: .2rem;
+  color: var(--ink-soft);
+}
+
+.seasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: .35rem;
+}
+
+.seasons li {
+  display: grid;
+  gap: .1rem;
+  padding: .55rem;
+  border: 1px solid #435e43;
+  background: #183527;
+  color: #edf2dd;
+  font-variant-numeric: tabular-nums;
+}
+
+.seasons span {
+  color: #cad7a9;
+  font-size: .75rem;
+}
+
+.sources {
+  padding-block-start: .85rem;
+  border-block-start: 1px solid var(--rule);
+}
+
+.sources h3 {
+  font-size: 1.2rem;
+}
+
+.sources a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.sources a:hover {
+  color: var(--highlight);
+}
+
+@media (max-width: 40rem) {
+  .header::before { inset-inline-start: 20%; }
+}

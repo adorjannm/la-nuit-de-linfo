@@ -1,4 +1,7 @@
 import type { ThreeElements } from '@react-three/fiber';
+import { FerencvarosArt } from './ferencvaros-art';
+
+export type RoomVariant = 'ferencvaros';
 
 const palette = {
   forest: '#30463b',
@@ -9,6 +12,19 @@ const palette = {
   floor: '#6f6552',
   seam: '#514d42',
   mint: '#a7f5d2',
+};
+
+type RoomPalette = typeof palette;
+
+const footballPalette: RoomPalette = {
+  forest: '#17523b',
+  shadow: '#0c271e',
+  stone: '#e5e1c9',
+  plinth: '#e5dfc2',
+  brass: '#b79956',
+  floor: '#294738',
+  seam: '#3b5c49',
+  mint: '#a8ffcb',
 };
 
 const stationXs = [-3.7, 0, 3.7] as const;
@@ -33,7 +49,7 @@ function Block({
   );
 }
 
-function GalleryArchitecture() {
+function GalleryArchitecture({ colors: palette }: { colors: RoomPalette }) {
   return (
     <group>
       <Block position={[0, -0.08, 0.15]} size={[13, 0.16, 12.9]} color={palette.floor} />
@@ -91,7 +107,7 @@ function GalleryArchitecture() {
   );
 }
 
-function Plinth({ x }: { x: number }) {
+function Plinth({ x, colors: palette }: { x: number; colors: RoomPalette }) {
   return (
     <group position={[x, 0, stationZ]}>
       <Block position={[0, 0.06, 0]} size={[1.94, 0.12, 1.33]} color={palette.shadow} />
@@ -187,19 +203,51 @@ function FutureSculpture() {
   );
 }
 
-export function RoomArt() {
+function PitchMarkings() {
+  return (
+    <group>
+      {[-4, -2, 0, 2, 4].map((x, index) => (
+        <Block key={x} position={[x, 0.008, 1.65]} size={[2, 0.006, 5.1]} color={index % 2 ? '#2b503b' : '#355741'} />
+      ))}
+      <Block position={[0, 0.014, 1.65]} size={[0.022, 0.006, 5.1]} color="#9ab999" />
+      {[-0.9, 4.2].map((z) => (
+        <Block key={z} position={[0, 0.014, z]} size={[10, 0.006, 0.022]} color="#9ab999" />
+      ))}
+      {[-5, 5].map((x) => (
+        <Block key={x} position={[x, 0.014, 1.65]} size={[0.022, 0.006, 5.1]} color="#9ab999" />
+      ))}
+      <mesh position={[0, 0.019, 1.65]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.8, 0.822, 36]} />
+        <meshBasicMaterial color="#9ab999" />
+      </mesh>
+    </group>
+  );
+}
+
+export function RoomArt({ variant }: { variant?: RoomVariant }) {
+  const football = variant === 'ferencvaros';
+  const colors = football ? footballPalette : palette;
   return (
     <>
       <hemisphereLight args={['#d5e8dd', '#564436', 1.12]} />
       <directionalLight position={[2.5, 6.3, 5.8]} intensity={1.6} color="#ffe4bd" />
       {stationXs.map((x) => (
-        <pointLight key={x} position={[x, 2.8, -2.25]} intensity={5.5} color={x > 0 ? palette.mint : '#ffd7a6'} />
+        <pointLight key={x} position={[x, 2.8, -2.25]} intensity={5.5} color={x > 0 ? colors.mint : '#ffd7a6'} />
       ))}
-      <GalleryArchitecture />
-      {stationXs.map((x) => <Plinth key={x} x={x} />)}
-      <SolarPanel />
-      <TransitionModel />
-      <FutureSculpture />
+      <GalleryArchitecture colors={colors} />
+      {stationXs.map((x) => <Plinth key={x} x={x} colors={colors} />)}
+      {football ? (
+        <>
+          <PitchMarkings />
+          <FerencvarosArt stationXs={stationXs} stationZ={stationZ} />
+        </>
+      ) : (
+        <>
+          <SolarPanel />
+          <TransitionModel />
+          <FutureSculpture />
+        </>
+      )}
     </>
   );
 }
