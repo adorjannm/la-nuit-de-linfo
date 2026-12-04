@@ -1,17 +1,30 @@
 // Emergency workflow: screenshot a page in your own headless browser (never share a browser
 // between agents). Prints console errors, then writes the PNG. View it with your image reader.
-//   node scripts/lme-shot.mjs <url> <out.png> [--wait=2500] [--mobile] [--full] [--firefox|--webkit]
-//   node scripts/lme-shot.mjs "http://localhost:3101/?at=planet:item-0&q=high" shot.png
-// Software WebGL is slow: with q=high give it --wait=6000.
+//
+//   node scripts/lme-shot.mjs <url> <out.png> [flags]
+//
+//   --wait=2500           ms to wait before the shot (software WebGL is slow: use 6000+ with q=high)
+//   --mobile              Pixel 7 portrait instead of 1440×810
+//   --full                full-page screenshot
+//   --firefox | --webkit  another engine
+//   --decide=first|last   tour only: decide every room (erase its first or last item) so all are reachable
+//   --at=<room>:<waypoint> tour only: start the visit and jump there (after --decide)
+//   --click=<selector>    click an element (after --at), e.g. --click='[data-testid="place-gate"]'
+//
+//   node scripts/lme-shot.mjs "http://localhost:3101/?q=high" planet.png --decide=last --at=planet:item-0 --wait=7000
 import { chromium, devices, firefox, webkit } from '@playwright/test';
 
 const [url, out = 'shot.png', ...flags] = process.argv.slice(2);
 if (!url) {
-  console.error('usage: node scripts/lme-shot.mjs <url> <out.png> [--wait=ms] [--mobile] [--full] [--firefox|--webkit]');
+  console.error('usage: node scripts/lme-shot.mjs <url> <out.png> [--wait=ms] [--mobile] [--full] [--firefox|--webkit] [--decide=first|last] [--at=room:waypoint] [--click=selector]');
   process.exit(2);
 }
 const flag = (name) => flags.includes(`--${name}`);
-const wait = Number(flags.find((entry) => entry.startsWith('--wait='))?.slice(7) ?? 2500);
+const option = (name) => flags.find((entry) => entry.startsWith(`--${name}=`))?.slice(name.length + 3);
+const wait = Number(option('wait') ?? 2500);
+const decide = option('decide');
+const at = option('at');
+const click = option('click');
 
 const engine = flag('firefox') ? firefox : flag('webkit') ? webkit : chromium;
 const browser = await engine.launch(
@@ -29,6 +42,20 @@ page.on('console', (message) => {
 page.on('pageerror', (error) => console.log('pageerror:', String(error).slice(0, 300)));
 try {
   await page.goto(url, { waitUntil: 'load', timeout: 60_000 });
+  if (decide || at) {
+    await page.waitForFunction(() => window.__tourStore?.getState().hydrated === true, null, { timeout: 30_000 });
+    const result = await page.evaluate(
+      ({ decide, at }) => {
+        if (decide) window.__tourDebug?.decideAll(decide);
+        if (!at) return 'ok';
+        const [room, waypoint] = at.split(':');
+        return window.__tourStore.getState().teleport({ room, waypoint }) ? 'ok' : `teleport refused: ${at}`;
+      },
+      { decide, at },
+    );
+    if (result !== 'ok') console.log(result);
+  }
+  if (click) await page.click(click, { timeout: 10_000 });
   await page.waitForTimeout(wait);
   await page.screenshot({ path: out, fullPage: flag('full') });
   console.log('saved', out);

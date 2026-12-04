@@ -14,14 +14,15 @@
  */
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
-import type {
-  Deletions,
-  Overlay,
-  SceneStatus,
-  TopicId,
-  TourLocation,
-  TourReview,
-  TourSettings,
+import {
+  TOPIC_IDS,
+  type Deletions,
+  type Overlay,
+  type SceneStatus,
+  type TopicId,
+  type TourLocation,
+  type TourReview,
+  type TourSettings,
 } from '../contracts';
 import { TOPICS, getItem } from '../content';
 import { validDeletions } from '../domain/future';
@@ -328,11 +329,27 @@ export async function hydrateTourStore(): Promise<void> {
   useTourStore.setState({ hydrated: true });
 }
 
+/**
+ * Debugging and tests: decide every undecided room by erasing its first or last item, so every
+ * room is reachable. `scripts/lme-shot.mjs --decide=first|last` uses it.
+ */
+export function decideAllRooms(which: 'first' | 'last' = 'first'): void {
+  const next: Deletions = { ...useTourStore.getState().deletions };
+  for (const topic of TOPIC_IDS) {
+    if (next[topic] === undefined) next[topic] = TOPICS[topic].items[which === 'first' ? 0 : 3].id;
+  }
+  useTourStore.setState({ deletions: next });
+}
+
 declare global {
   interface Window {
-    /** Test and debugging handle. Not an API. */
+    /** Test and debugging handles. Not an API. */
     __tourStore?: typeof useTourStore;
+    __tourDebug?: { decideAll: typeof decideAllRooms };
   }
 }
 
-if (typeof window !== 'undefined') window.__tourStore = useTourStore;
+if (typeof window !== 'undefined') {
+  window.__tourStore = useTourStore;
+  window.__tourDebug = { decideAll: decideAllRooms };
+}
