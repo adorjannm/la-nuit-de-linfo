@@ -78,7 +78,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       # Pull requests: run the image and check the home page, a nested route without its
-      # trailing slash (/about → /about/index.html) and the 404. /about exists on every branch.
+      # trailing slash (/credits → /credits/index.html) and the 404. /credits exists on every branch.
       - name: Smoke test the image
         if: env.PUSH != 'true'
         env:
@@ -88,7 +88,7 @@ jobs:
           trap 'docker logs museum; docker rm -f museum >/dev/null' EXIT
           for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/ && break; sleep 1; done
           curl -fsS -o /dev/null http://127.0.0.1:8080/
-          curl -fsS -o /dev/null -L http://127.0.0.1:8080/about
+          curl -fsS -o /dev/null -L http://127.0.0.1:8080/credits
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/no-such-room/)" = 404
 
       - name: Attest build provenance

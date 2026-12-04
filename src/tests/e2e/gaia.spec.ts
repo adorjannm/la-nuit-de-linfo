@@ -1,6 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ROUTES } from '../../domain/constants';
-import { roomRoute } from '../../features/walkthrough/rooms/chain';
 import { HISTORY_LIMIT, TICK_MS } from '../../features/challenges/gaia/simulation';
 
 // GAIA-46 (Ctrl+Alt+Lab): simulated readings on a compressed day, the brief's required
@@ -122,18 +121,12 @@ test('The full history keeps an alert that has left the latest readings, and the
   expect(errors).toEqual([]);
 });
 
-// TODO(integration): the sensor card lived in the removed 2D Planet gallery. Fixme until it is
-// placed in the Planet room; the GAIA-46 page links back to the entrance meanwhile.
-test.fixme('The Planet gallery leads to the GAIA-46 sensor and back', async ({ page }) => {
-  await page.goto(roomRoute('planet'));
-  const entry = page.getByRole('region', { name: 'Street sensor GAIA-46' });
-  await expect(entry).toContainText('Simulated data · fictional device');
-
-  await entry.getByRole('link', { name: 'Watch the live sensor' }).click();
-  await expect(page).toHaveURL(new RegExp(`${ROUTES.gaia46}$`));
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('GAIA-46, the street that measures itself');
-
-  await page.getByRole('link', { name: 'Back to the sensor in The Planet' }).click();
-  await expect(page).toHaveURL(new RegExp(`${roomRoute('planet')}#street-sensor$`));
-  await expect(entry).toBeFocused();
+test('the GAIA-46 page links to the sensor inside the museum and to nothing that was removed', async ({ page }) => {
+  await page.goto(ROUTES.gaia46);
+  const related = page.getByRole('navigation', { name: 'Related' });
+  await expect(related.getByRole('link', { name: 'See it in the museum' })).toHaveAttribute(
+    'href',
+    '/?demo=1&at=planet:item-0',
+  );
+  await expect(page.locator('a[href^="/museum"], a[href^="/council"], a[href^="/future"], a[href^="/archive"], a[href^="/about"]')).toHaveCount(0);
 });

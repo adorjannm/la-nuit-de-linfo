@@ -1,0 +1,67 @@
+/* Stage layout only: the canvas fills the viewport, the HUD and the root layout's widgets sit above it. */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0a0c10;
+  color: #f2efe8;
+  isolation: isolate;
+}
+
+.viewport {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.viewport:active {
+  cursor: grabbing;
+}
+
+.viewport:focus-visible {
+  box-shadow: inset 0 0 0 2px #8fdcff;
+}
+
+.canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Only the canvas swallows touch gestures (drag to look): HUD panels above it still scroll. */
+  touch-action: none;
+}
+
+.fade {
+  position: absolute;
+  inset: 0;
+  background: #05060a;
+  opacity: 1;
+  pointer-events: none;
+}
+
+.fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: end center;
+  padding: 1.5rem 1.5rem 6rem;
+  background:
+    radial-gradient(60% 45% at 50% 38%, rgb(143 220 255 / 0.22), transparent 70%),
+    linear-gradient(#14171d, #0a0c10 70%);
+  text-align: center;
+}
+
+.fallback p {
+  max-width: 32rem;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #c9d2de;
+}

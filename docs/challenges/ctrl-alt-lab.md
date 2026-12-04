@@ -1,9 +1,18 @@
 # Ctrl+Alt+Lab — GAIA-46, a simulated city sensor
 
+## Jury: two minutes
+
+1. Open `/?demo=1&at=planet:item-0` (the 3D tour, Planet room). GAIA-46 is the wall-mounted unit on the left wall; click it (or select it with the keyboard) to open its panel.
+2. Read the identity, watch the temperature, humidity and PM2.5 update by themselves and the live chart with the 35 °C threshold.
+3. Press **Simulate a Threshold Breach**: the alert appears at once, and in the room the LED turns red, a warning ring pulses and a wall strip lights red. **Reset to normal** returns it.
+4. The device's own page: `/challenges/gaia-46/` shows the same simulated sensor full-page, with its breach button.
+
+All data is simulated and labelled as such.
+
 [Official brief](https://www.nuitdelinfo.com/defis/01a21de8-b424-7777-ba0f-f255a4769b1a): give life to an imaginary connected object, as a digital twin inside the team's site.
 
 **Where:**
-- In the museum: the **Street sensor GAIA-46** card lived in the 2D Planet gallery, removed when the museum became a walk through the rooms (#74). The card will move into the Planet room (`TODO(integration)`); meanwhile the sensor page is reached directly, and its back link returns to the entrance.
+- In the museum: The Planet gallery (`/museum/planet/`). The **Street sensor GAIA-46** card sits below the decision chamber and leads to the sensor with **Watch the live sensor**.
 - Direct: `/challenges/gaia-46/` (`ROUTES.gaia46`). It is a static page: no account, and it works offline once loaded.
 
 **Code:** `src/features/challenges/gaia/`:
@@ -79,7 +88,7 @@ The button **« Simuler un dépassement »** is the one the brief requires. Its 
 
 ## Demo steps for the jury
 
-1. Open `/challenges/gaia-46/` directly (also listed on `/challenges/`).
+1. Open The Planet gallery (`/museum/planet/`). Scroll below the decision chamber to **Street sensor GAIA-46** and select **Watch the live sensor**. You can also open `/challenges/gaia-46/` directly.
 2. Read **The device**: its name, what it measures, where it would be installed and why it matters.
 3. Watch the readings. The clock starts at 06:00 and moves 15 simulated minutes per reading:
    - within about 15 seconds, PM2.5 rises for the morning rush hour, which peaks around 08:00;
@@ -130,3 +139,25 @@ The button **« Simuler un dépassement »** is the one the brief requires. Its 
 - The Planet → sensor → back, with focus returning to the card.
 
 The smoke suite requests `ROUTES.gaia46` directly.
+
+## In-tour demo script (3D museum, `/`)
+
+GAIA-46 also lives inside the tour as a digital twin: a wall-mounted unit on the Planet room's
+left wall, between the two bays.
+
+1. Walk into the Planet room (or use `?at=planet:<waypoint>`). Look at the left wall: the unit's LED ring
+   breathes in the room's moss-green accent. The device ticks only while the Planet room is
+   mounted or its panel is open, and only while the tab is visible.
+2. Click the unit. The **GAIA-46** panel opens:
+   identity (what it measures, where it is installed, why the museum needs it), live temperature,
+   humidity and PM2.5 with units, a live temperature chart with the 35 °C threshold, and a table
+   of the latest readings as the text alternative. The panel states that the data is simulated.
+3. Press **Simulate a Threshold Breach**. At once the panel shows the alert (announced once via
+   `aria-live`), and in the room the LED turns alarm red, a warning ring pulses around the unit and
+   a strip on the wall beside it lights red.
+4. Press **Reset to normal**: panel and room return to the normal state.
+
+Preview without the tour: `/lab/device` shows the unit on a dark wall next to the live panel.
+Code: `src/features/tour/device/**`, `src/features/tour/extras/devices.tsx`,
+`src/features/tour/hud/device-overlay.tsx`. The simulation maths are reused from
+`src/features/challenges/gaia/simulation.ts`, not forked.

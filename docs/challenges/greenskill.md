@@ -1,5 +1,15 @@
 # GreenSkill — `greenskill-analyser`
 
+## Jury: two minutes
+
+1. Open `.claude/skills/greenskill-analyser/SKILL.md`: the metadata (`name`, and a `description` with the trigger phrases, for example "reduce the resource consumption of this code" and `/greenskill-analyser`) and the workflow: find, fix the most valuable case, measure the same way before and after.
+2. Read **Applied to the museum** below for the findings and measurements.
+3. Note: the measured evidence below concerns the earlier gallery pages and shared state. The next candidate in the 3D tour (`src/features/tour/`) is listed under **Next candidate in the tour**; it is not yet measured.
+
+## Next candidate in the tour (not yet measured)
+
+`src/features/tour/state/tour-store.ts` (persist storage, `localStorage.setItem` near line 175): Zustand's `persist` serialises the `partialize`d record and calls `setItem` on every `set()`, including changes to fields that are not persisted (`overlay`, `travel`, `sceneStatus`, `compareTopic`), so opening or closing a panel and every travel step rewrite an identical record. Pattern: redundant storage I/O. Smallest fix: keep the last serialised string in the storage adapter and skip `setItem` when it is unchanged. Measurement: `scripts/browser-probe.js` counts Web Storage writes during the same scripted walk through one room, before and after.
+
 GreenSkill is a Claude skill. It finds code in MUSEUM 2046 that wastes CPU, memory, storage or network I/O, or download size. It fixes the most valuable case with the smallest safe change, and it measures with the same command before and after. It reports neutral results honestly and never claims energy savings it did not measure. [Official challenge brief](https://www.nuitdelinfo.com/defis/01a21f23-42c9-7c60-89c8-11ec0c8b6ee4)
 
 **Skill:** `.claude/skills/greenskill-analyser/`
@@ -11,9 +21,7 @@ GreenSkill is a Claude skill. It finds code in MUSEUM 2046 that wastes CPU, memo
 
 **Applied to the museum:**
 
-> **Note (2026-12-04).** The credits Council was replaced by the Decision Chamber (`docs/decision-chamber.md`), so `council-board.tsx` no longer exists on `main`. The fix and the measurements below stay valid for the code they measured, last present at commit `3d7ed77`: build that commit to reproduce them. The Decision Chamber (`src/features/decision/decision-chamber.tsx`) applies the same pattern, memoized per-gallery groups with stable callbacks, but it has not been re-measured.
-
-- `src/features/council/council-board.tsx` (until commit `3d7ed77`): the fix.
+- `src/features/council/council-board.tsx`: the fix.
 - `src/tests/e2e/council.spec.ts`: a guard against regressions.
 - `scripts/measure-council.mjs`: the measurement.
 
@@ -28,8 +36,8 @@ The skill is committed with the repository, so Claude Code finds it in any clone
 | « Réduis la consommation de src/features/council/council-board.tsx » | Detects, fixes one problem, measures before and after |
 | « Ce composant est trop gourmand, optimise ses ressources » | Same, for the component under discussion |
 | « Analyse la consommation de src/state, sans rien modifier » | Audit only: findings, suggested fixes and metrics |
-| "Reduce the resource usage of the Council board" | Same as the first request |
-| `/greenskill-analyser src/features/council` | Explicit command with a file, folder or feature |
+| "Reduce the resource usage of the atrium floor plan" | Same as the first request |
+| `/greenskill-analyser src/features/atrium` | Explicit command with a file, folder or feature |
 | `/greenskill-analyser` | No target: it analyses the files changed on the current branch |
 
 We checked both entry points in fresh non-interactive Claude Code 2.1.332 sessions (`npx claude -p`, told not to edit files; the working tree stayed clean):
@@ -51,7 +59,7 @@ To limit cost, we capped both runs at a few turns, so they stopped before writin
 
 ## Run on the museum
 
-We ran the skill on `src/features/council`, `src/features/atrium` (removed since, in #74), `src/state` and `src/components`, the areas this task could change, then ran a quicker pass over the rest of `src/`. In addition, a fresh Claude subagent received only `SKILL.md` and its reference. It repeated the analysis in audit-only mode while HEAD moved from `1b52bff` to `6de452e`. It ranked the Council finding first, found findings 2–4 too, and added findings 5, 6 and 7. It saw the Council fix land while it worked. It also reported eight unclear or missing instructions, which we fixed in `c228d0b`.
+We ran the skill on `src/features/council`, `src/features/atrium`, `src/state` and `src/components`, the areas this task could change, then ran a quicker pass over the rest of `src/`. In addition, a fresh Claude subagent received only `SKILL.md` and its reference. It repeated the analysis in audit-only mode while HEAD moved from `1b52bff` to `6de452e`. It ranked the Council finding first, found findings 2–4 too, and added findings 5, 6 and 7. It saw the Council fix land while it worked. It also reported eight unclear or missing instructions, which we fixed in `c228d0b`.
 
 ### Findings
 
@@ -63,7 +71,7 @@ We ran the skill on `src/features/council`, `src/features/atrium` (removed since
 | 4 | `state/visitor-store.ts`, `setInvestments` | **Clear all** recreates all six gallery objects, so all six rows re-render once, even after the fix | Each **Clear all** | Not changed: rare action. Fix: keep unchanged objects | D1 |
 | 5 | `evidenceDecisions` in the store | Audit entries only grow, and each storage write saves the whole list again | Grows with each decision | Not changed: needs a decision on the persisted contract | D1, D5, D7 |
 | 6 | `challenges/evidence/evidence-inspector.tsx` | Each keystroke in the rationale re-renders the whole inspector, including both tables | Each keystroke | Not changed: work in progress in #44 | D5 |
-| 7 | Site header, footer and atrium links | `/museum/` links to 14 other routes, including the Hall while it is locked. In production, Next.js prefetches each route whose link enters the viewport (Next 16.5 prefetching guide) | Each full page load | Not changed and not measured: `prefetch={false}` slows the first visit to those pages, a UX choice. Since #74 the atrium is gone and the header carries no route links, so this finding no longer applies | D2 |
+| 7 | Site header, footer and atrium links | `/museum/` links to 14 other routes, including the Hall while it is locked. In production, Next.js prefetches each route whose link enters the viewport (Next 16.5 prefetching guide) | Each full page load | Not changed and not measured: `prefetch={false}` slows the first visit to those pages, a UX choice | D2 |
 
 No findings: no loops over large data (every loop covers 3 stations or 6 galleries), no `setInterval`, `setTimeout` or `requestAnimationFrame`, no `fetch` or XHR, no listener leaks. No heavy libraries load: three, react-three-fiber, drei, recharts and motion are dependencies, but `src/` imports none of them.
 
@@ -130,6 +138,6 @@ The ranges do not overlap. The count phase gave identical values in all 9 runs.
 ## Demo steps for the jury
 
 1. Clone the repository, run `npm ci`, then open Claude Code at the repository root.
-2. Ask « Réduis la consommation de src/state, analyse seulement », or type `/greenskill-analyser src/features/council`. Claude applies the skill and reports findings in the format above.
+2. Ask « Réduis la consommation de src/state, analyse seulement », or type `/greenskill-analyser src/features/atrium`. Claude applies the skill and reports findings in the format above.
 3. Ask for a fix, for example « Réduis la consommation de src/features/council/council-board.tsx ». The skill then measures, fixes and measures again with the same command.
 4. To reproduce our evidence, run the commands in "Measurement". To see the guard, run `npm run build` then `npx playwright test src/tests/e2e/council.spec.ts`.

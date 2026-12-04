@@ -2,18 +2,21 @@
 
 /**
  * Letter from 2046 (`/future/letter`). Same gate as the Hall: neutral loading until hydrated,
- * sealed unless six valid erasures are confirmed. The letter is rebuilt from stored inputs on
+ * sealed unless all six galleries are complete. The letter is rebuilt from stored inputs on
  * every render; printing uses the browser's own print / "Save as PDF" dialog.
  */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { buttonClasses } from '@/components/ui/button';
+import { canEnterFuture } from '@/domain/completion';
 import { ROUTES } from '@/domain/constants';
+import { getAllOutcomes } from '@/domain/decisions';
 import { buildLetter } from '@/domain/letter';
-import { useVisitorStore } from '@/state/visitor-store';
-import { galleryTitle } from './gallery-registry';
-import { HallLoading, useHallState } from './hall-of-tomorrow';
+import { useIsHydrated } from '@/state/hydration';
+import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
+import { galleryTitle, HALL_GALLERIES, strategyLabel } from './gallery-registry';
+import { DemoContentNotice, HallLoading } from './hall-of-tomorrow';
 import { HallLocked } from './hall-locked';
 
 function ResetVisit() {
@@ -40,7 +43,7 @@ function ResetVisit() {
       className="w-full max-w-md rounded-[2px] border border-rule bg-surface-raised p-4 text-center"
     >
       <p id="reset-warning">
-        This clears your erasures and progress on this device. Your display preferences
+        This clears your choices, credits and progress on this device. Your display preferences
         are kept. This cannot be undone.
       </p>
       <div className="mt-3 flex justify-center gap-3">
@@ -68,17 +71,20 @@ function ResetVisit() {
 }
 
 export function LetterFrom2046() {
-  const { hydrated, galleries, open, future } = useHallState();
-  const letter = useMemo(() => (future ? buildLetter(future) : null), [future]);
+  const hydrated = useIsHydrated();
+  const galleries = useVisitorStore(selectGalleries);
+  const outcomes = useMemo(() => getAllOutcomes({ galleries }, HALL_GALLERIES), [galleries]);
+  const letter = useMemo(() => buildLetter(outcomes), [outcomes]);
 
   if (!hydrated) return <HallLoading />;
-  if (!open || !future || !letter) {
+  if (!canEnterFuture({ galleries })) {
     return <HallLocked galleries={galleries} title="Your letter from 2046 is sealed" />;
   }
 
   return (
     <div>
       <div className="print:hidden">
+        <DemoContentNotice />
       </div>
 
       <article
@@ -108,13 +114,14 @@ export function LetterFrom2046() {
         </div>
 
         <footer className="mt-10 break-inside-avoid border-t border-brass/40 pt-4 text-sm">
-          <p className="font-semibold uppercase tracking-widest text-brass">P.S. What you erased</p>
+          <p className="font-semibold uppercase tracking-widest text-brass">P.S. Your paths</p>
           <ul className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 print:grid-cols-2">
-            {future.map((entry) => (
-              <li key={entry.galleryId}>
-                <span className="font-serif">{galleryTitle(entry.galleryId)}</span>
+            {outcomes.map((outcome) => (
+              <li key={outcome.galleryId}>
+                <span className="font-serif">{galleryTitle(outcome.galleryId)}</span>
                 {' — '}
-                {entry.erased.title} ({entry.erased.yearLabel})
+                {strategyLabel(outcome.galleryId, outcome.scenario.strategyId)} (
+                {outcome.investment} credits)
               </li>
             ))}
           </ul>
@@ -137,7 +144,7 @@ export function LetterFrom2046() {
             href={ROUTES.council}
             className={buttonClasses('secondary')}
           >
-            Try another future in the Decision Chamber
+            Try another future in the Council
           </Link>
           <Link href={ROUTES.future} className="underline underline-offset-4">
             Back to the Hall

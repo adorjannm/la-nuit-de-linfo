@@ -11,7 +11,7 @@ export default function NotFound() {
         </p>
         <p className="mt-8">
           <Link href={ROUTES.entrance} className="text-link text-lg">
-            Return to the entrance
+            Back to the museum
           </Link>
         </p>
       </div>

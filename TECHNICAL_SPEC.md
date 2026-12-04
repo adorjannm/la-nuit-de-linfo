@@ -1,3 +1,5 @@
+> **Current product:** the 3D museum tour described in [`docs/emergency/PLAN.md`](docs/emergency/PLAN.md) replaces the six-gallery product below; this document describes the older site.
+
 # MUSEUM 2046 — Technical specification
 
 **Version:** 1.0 | **Date:** 2026-12-03

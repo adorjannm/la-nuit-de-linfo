@@ -1,14 +1,19 @@
 # AGENTS.md — MUSEUM 2046
 
+> **EMERGENCY BRANCH OVERRIDE (`last_minute_emergency` and every `lme/*` branch).**
+> The supervising dev replaced the workflow below for the final hours. On these branches
+> `docs/emergency/PLAN.md` is the source of truth and wins over everything in this file:
+> the product is the 3D tour in `src/features/tour/` (seven themed rooms, erase-one-of-four
+> decisions), **no OpenSpec**, branches are `lme/<issue>-<slug>`, PRs target
+> `last_minute_emergency` (never `main`), and nobody waits for `adorjannm`.
+> Read only the sections of `docs/emergency/PLAN.md` your task names. The rest of this file is
+> background on the older six-gallery site, which stays in the repo untouched.
+
 Shared root instructions for Claude Code, Codex and human contributors. Keep this file short; read only task-relevant sections of `PRODUCT_SPEC.md` and `TECHNICAL_SPEC.md`. Do not bulk-load every doc, but do use the repo skills and MCP servers whenever they fit the task (see "Skills and MCP"). For Claude Code, the team may add a tiny `CLAUDE.md` containing `@AGENTS.md` to import these instructions; do not duplicate them. This file is instructions, not a feature backlog or an implemented Claude skill.
 
 ## Mission
 
-Build an English, elegant hybrid 2.5D virtual museum for La Nuit de l'Info 2026. Seven people, fourteen hours. Immersion first; six distinct galleries, each with 4 items (3 past 2006–2025, 1 present 2026), and a speculative 2046. AURA is a human-like holographic curator. After all six galleries, in the Decision Chamber the visitor erases exactly one item per gallery from the timeline; the six erasures select a fixed, pre-written 2046 shown in the Hall of Tomorrow and compared with AURA's original 2046. Personalized future artifacts and printable letter. No accounts, backend, database or proprietary runtime AI.
-
-## Current design decision (2026-12-04): read first
-
-The Decision Chamber was redesigned. **`docs/decision-chamber.md` is the source of truth** for the Decision Chamber, futures and Hall of Tomorrow, and overrides the credits/budget/tiers/dilemmas/strategies still described in `PRODUCT_SPEC.md`, `TECHNICAL_SPEC.md` and `src/domain/`. Do not reintroduce credits or dilemmas. Until the code and specs are migrated (through OpenSpec), flag any conflict to your supervising dev instead of following the old version.
+Build an English, elegant hybrid 2.5D virtual museum for La Nuit de l'Info 2026. Seven people, fourteen hours. Immersion first; six distinct galleries covering past (2006–2025), present (2026) and speculative 2046. AURA is a human-like holographic curator. Visitors distribute 100 fictional credits and select one strategy per gallery, unlocking the Hall of Tomorrow only after all six are completed. Personalized future artifacts and printable letter. No accounts, backend, database or proprietary runtime AI.
 
 ## Sources of truth
 
@@ -24,7 +29,7 @@ The Decision Chamber was redesigned. **`docs/decision-chamber.md` is the source 
 1. Next.js App Router, strict TypeScript, static export to Vercel, local assets, no required server services. Preserve direct URL and static build support. Client-only storage/WebGL must hydrate safely.
 2. Reuse one gallery template. Keep UI, content, pure domain functions and persisted state separate. Do not fork shared types. Use stable IDs from `domain/constants.ts`.
 3. Mouse/touch click-to-move and drag-to-look plus full accessible equivalent. Keyboard, mobile, reduced motion, focus and meaningful text alternatives. No core feature gated by WebGL, sound or AI. If spatial slice fails by hour 3, simplify to CSS perspective.
-4. Decision Chamber per `docs/decision-chamber.md`: exactly one erased item per gallery (six in total), confirmed before the Hall. Derived deterministic outcomes from fixed authored futures, Hall and letter locked until six galleries are visited and the erasures confirmed. Persist only validated inputs; no fabricated scientific predictions or false facts.
+4. Budget 100, nonnegative 5-credit steps, no overspend. Completion = three opened stations + submitted strategy. Derived deterministic outcomes, Hall and letter locked until six completed. Persist only validated inputs; no fabricated scientific predictions or false facts.
 5. Use open-source dependencies and only verified openly licensed downloaded assets. Record author, exact source URL, license/version and modifications in asset registry; respect attribution and share-alike. No hotlinked/unverified media, generated production images, proprietary APIs, invented references, secrets or telemetry. Clearly label simulated sensor data and fictional 2046 scenarios. Original code/interface geometry allowed.
 6. Scope discipline: no full walking physics, auth, multiplayer, backend, advanced AI/animation or speculative extra frameworks. Stop feature work at hour 10. Protect the working museum.
 
@@ -80,7 +85,7 @@ Never overwrite someone else's changes, force push, reset shared branches, auto-
 | D4 | AURA visual, dialogue, preferences, mascot evidence | D1/D3/D7 for events |
 | D5 | Planet + Essentials content, GAIA-46, evidence inspector | D3/D6, D1 for persistence |
 | D6 | four remaining galleries, conditional anomalies | D5 for sources/assets; D3 for schema |
-| D7 | Decision Chamber erase logic, pure outcome logic, Hall, letter | D1/D3/D4 |
+| D7 | budget/dilemmas, pure outcome logic, Hall, letter | D1/D3/D4 |
 
 Use assigned owner/task; do not implement every row in parallel from one prompt. D5/D6 split source and asset entries into separate files if contention occurs. D1 reviews shared contract changes before merge. Other contributors help content/licensing once their features stabilize.
 

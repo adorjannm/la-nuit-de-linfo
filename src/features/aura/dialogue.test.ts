@@ -2,8 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { GALLERY_IDS, ROUTES, STATIONS } from '@/domain/constants';
 import type { CuratorEvent, GalleryProgress } from '@/domain/types';
 import { createInitialVisitorState } from '@/domain/visitor';
-import { TIMELINES } from '@/features/decision/timeline-registry';
-import { roomRoute } from '@/features/walkthrough/rooms/chain';
 import {
   getAutomaticPrompt,
   getCompletionEvent,
@@ -22,10 +20,7 @@ describe('AURA prompting', () => {
     expect(getAutomaticPrompt(welcome, 'silent', undefined, 0)).toBeUndefined();
     expect(getAutomaticPrompt(exhibit, 'discreet', undefined, 0)).toBeUndefined();
     expect(getAutomaticPrompt(welcome, 'discreet', undefined, 0)?.message.title).toMatch(/welcome/i);
-    expect(getAutomaticPrompt(exhibit, 'guided', undefined, 0)?.message.title).toMatch(/turning point/i);
-    expect(getAutomaticPrompt(
-      { type: 'insufficient-credits', galleryId: 'planet' }, 'discreet', undefined, 0,
-    )?.message.action?.href).toBe(roomRoute('chamber'));
+    expect(getAutomaticPrompt(exhibit, 'guided', undefined, 0)).toBeDefined();
   });
 
   it('waits eight seconds between unsolicited tips and suppresses repeated dialogue', () => {
@@ -36,56 +31,47 @@ describe('AURA prompting', () => {
     expect(getAutomaticPrompt(welcome, 'guided', previous, 30_000)).toBeUndefined();
 
     const firstExhibit = getAutomaticPrompt(exhibit, 'guided', undefined, 0);
-    const sameDialogue = { ...exhibit, galleryId: 'culture' } as const;
+    const sameDialogue = { ...exhibit, galleryId: 'essentials' } as const;
     expect(getAutomaticPrompt(sameDialogue, 'guided', firstExhibit, 30_000)).toBeUndefined();
   });
 
-  it('gives each station meaningfully different guidance', () => {
-    const messages = STATIONS.map((station) => getCuratorMessage({ ...exhibit, station }));
-    expect(new Set(messages.map(({ text }) => text)).size).toBe(STATIONS.length);
-  });
-
-  it('matches only routes with dedicated automatic reactions', () => {
+  it('greets only on the tour and stays quiet on the information pages', () => {
     expect(getRouteEvent(ROUTES.entrance)).toEqual(welcome);
-    expect(getRouteEvent('/rooms/planet/')).toBeUndefined();
-    expect(getRouteEvent(ROUTES.future)).toEqual({ type: 'future-enter' });
-    expect(getRouteEvent(ROUTES.council)).toBeUndefined();
-    expect(getRouteEvent(ROUTES.letter)).toBeUndefined();
-    expect(getRouteEvent('/museum/')).toBeUndefined();
+    for (const path of [ROUTES.sources, ROUTES.credits, ROUTES.privacy, ROUTES.challenges, ROUTES.gaia46]) {
+      expect(getRouteEvent(path)).toBeUndefined();
+    }
     expect(getRouteEvent('/museum/planet/')).toBeUndefined();
   });
 
-  it('offers useful manual help in the Decision Chamber and at the Hall gate', () => {
-    const state = createInitialVisitorState();
-    expect(getManualHelp(ROUTES.council, state).title).toBe('Visit every gallery first');
-    expect(getManualHelp(ROUTES.future, state).text).toContain('0 of 6 galleries');
-
-    for (const id of GALLERY_IDS) state.galleries[id].visited = ['past', 'present'];
-    state.erasures = { planet: TIMELINES.planet.items[0].id };
-    const help = getManualHelp(ROUTES.council, state);
-    expect(help.text).toContain('Erase exactly one moment in each gallery');
-    expect(help.text).toContain('You have chosen 1 of 6');
-    expect(help.text).not.toMatch(/credit/i);
-    expect(getManualHelp(ROUTES.future, state).action?.href).toBe(roomRoute('chamber'));
+  it('answers a request for help outside the tour with one line back to the museum', () => {
+    for (const path of [ROUTES.sources, ROUTES.credits, ROUTES.privacy, ROUTES.challenges, '/nowhere/']) {
+      const help = getManualHelp(path);
+      expect(help.action).toEqual({ label: 'Back to the museum', href: ROUTES.entrance });
+      expect(help.text).not.toMatch(/atrium|six galleries|credits|Council/i);
+    }
+    expect(getManualHelp(ROUTES.entrance).action).toBeUndefined();
   });
 
-  it('answers each archive find in Discreet with its own line and the field notes', () => {
-    const find = { type: 'anomaly-found', anomalyId: 'atrium-floor-plan' } as const;
-    const prompt = getAutomaticPrompt(find, 'discreet', undefined, 0);
-    expect(prompt?.message.title).toBe('Someone was here before you');
-    expect(prompt?.message.action).toEqual({ label: 'Open your field notes', href: ROUTES.archive });
-    const next = getAutomaticPrompt(
-      { type: 'anomaly-found', anomalyId: 'council-ledger' }, 'discreet', prompt, PROMPT_INTERVAL_MS,
-    );
-    expect(next?.message.title).toBe('A signature from next year');
-    expect(getAutomaticPrompt(find, 'silent', undefined, 0)).toBeUndefined();
-
-    const unknown = getCuratorMessage({ type: 'anomaly-found', anomalyId: 'anomaly-1' });
-    expect(unknown.title).toBe('An archive anomaly');
-    expect(unknown.text).not.toMatch(/evidence/);
+  it('never links to a page that was removed', () => {
+    const events: CuratorEvent[] = [
+      welcome,
+      exhibit,
+      { type: 'gallery-enter', galleryId: 'planet' },
+      { type: 'insufficient-credits', galleryId: 'planet' },
+      { type: 'gallery-complete', galleryId: 'planet' },
+      { type: 'all-complete' },
+      { type: 'future-enter' },
+      { type: 'anomaly-found', anomalyId: 'atrium-floor-plan' },
+      { type: 'inactivity' },
+    ];
+    for (const event of events) {
+      const { action, text } = getCuratorMessage(event);
+      if (action && 'href' in action) expect(action.href).toBe(ROUTES.entrance);
+      expect(text).not.toMatch(/atrium|six galleries|Council/i);
+    }
   });
 
-  it('reacts once on completion and gives the Hall unlock priority for the sixth gallery', () => {
+  it('reacts once on completion and gives the full set priority', () => {
     const start = createInitialVisitorState();
     const first = createInitialVisitorState();
     const complete: GalleryProgress = { visited: [...STATIONS], strategy: 'a', investment: 0 };
@@ -98,11 +84,6 @@ describe('AURA prompting', () => {
     for (const id of GALLERY_IDS) all.galleries[id] = complete;
     const five = { ...all, galleries: { ...all.galleries, planet: start.galleries.planet } };
     expect(getCompletionEvent(five, all)).toEqual({ type: 'all-complete' });
-    expect(getCuratorMessage({ type: 'all-complete' }).action?.href).toBe(roomRoute('chamber'));
-    expect(getManualHelp(ROUTES.future, all).action?.href).toBe(roomRoute('chamber'));
-    all.erasures = Object.fromEntries(GALLERY_IDS.map((id) => [id, TIMELINES[id].items[1].id]));
-    all.erasuresConfirmed = true;
-    expect(getManualHelp(ROUTES.future, all).action?.href).toBe(ROUTES.letter);
   });
 
   it('delivers typed events and removes the listener on cleanup', () => {
@@ -112,5 +93,38 @@ describe('AURA prompting', () => {
     unsubscribe();
     emitCuratorEvent(welcome);
     expect(listener).toHaveBeenCalledExactlyOnceWith(exhibit);
+  });
+});
+
+describe('tour hints and frequency stops', () => {
+  const hint = (level: 'key' | 'tip' | 'chatter', id: string = level): CuratorEvent => ({
+    type: 'tour-hint',
+    hint: { id, level, title: `Title ${id}`, text: `Text ${id}`, action: { label: 'Take me there', actionId: 'go' } },
+  });
+
+  it('lets more through as the slider moves from quiet to chatty', () => {
+    expect(getAutomaticPrompt(hint('key'), 'silent', undefined, 0)).toBeUndefined();
+    expect(getAutomaticPrompt(hint('key'), 'discreet', undefined, 0)?.message.action).toEqual({ label: 'Take me there', actionId: 'go' });
+    expect(getAutomaticPrompt(hint('tip'), 'discreet', undefined, 0)).toBeUndefined();
+    expect(getAutomaticPrompt(hint('tip'), 'guided', undefined, 0)).toBeDefined();
+    expect(getAutomaticPrompt(hint('chatter'), 'chatty', undefined, 0)).toBeUndefined();
+    expect(getAutomaticPrompt(hint('chatter'), 'clippy', undefined, 0)).toBeDefined();
+  });
+
+  it('never makes a key warning wait, and Clippy mode never waits at all', () => {
+    const previous = getAutomaticPrompt(hint('tip', 'a'), 'guided', undefined, 0);
+    expect(getAutomaticPrompt(hint('tip', 'b'), 'guided', previous, 1)).toBeUndefined();
+    expect(getAutomaticPrompt(hint('key', 'c'), 'guided', previous, 1)).toBeDefined();
+    expect(getAutomaticPrompt(hint('tip', 'a'), 'clippy', previous, 1)).toBeDefined();
+  });
+
+  it('runs registered actions', async () => {
+    const { registerCuratorAction, runCuratorAction } = await import('./events');
+    const run = vi.fn();
+    const unregister = registerCuratorAction('go', run);
+    expect(runCuratorAction('go')).toBe(true);
+    unregister();
+    expect(runCuratorAction('go')).toBe(false);
+    expect(run).toHaveBeenCalledOnce();
   });
 });

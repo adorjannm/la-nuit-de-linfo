@@ -14,12 +14,7 @@
  *
  * Pure module (no React or store), so AURA's dialogue can read it too.
  */
-import { ROUTES } from '@/domain/constants';
-import { roomRoute } from '@/features/walkthrough/rooms/chain';
-
-// TODO(integration): the planet plaque and both atrium faults lived in the removed 2D gallery and
-// atrium pages. Until they are placed in the rooms, their cards point at the Planet room and the
-// entrance, where they cannot be found yet.
+import { ROUTES, galleryRoute } from '@/domain/constants';
 
 /** Stable kebab-case IDs saved in `foundAnomalies`. Never rename one: saved finds refer to them. */
 export const ANOMALY_IDS = [
@@ -58,7 +53,7 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
   'planet-archive-number': {
     title: 'A plaque in The Planet',
     place: 'The Planet',
-    href: roomRoute('planet'),
+    href: galleryRoute('planet'),
     clue: 'Every object entered the archive in the same year. One plaque disagrees.',
     hint: 'Open the three stations in The Planet and compare the small “Archive no.” line on each plaque.',
     question: 'What year does the odd archive number give?',
@@ -79,7 +74,7 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
   'atrium-clock': {
     title: 'An instrument in the atrium',
     place: 'the atrium',
-    href: ROUTES.entrance,
+    href: ROUTES.museum,
     clue: 'In the atrium, one instrument disagrees with your watch, and the gap keeps growing.',
     hint: 'Watch the archive clock under “Your visit” for a few seconds.',
     question: 'What is wrong with it?',
@@ -117,11 +112,11 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
     },
   },
   'council-ledger': {
-    title: 'The Decision Chamber’s ledger',
-    place: 'the Decision Chamber',
+    title: 'The Council’s accounts',
+    place: 'the Council',
     href: ROUTES.council,
-    clue: 'Someone certified the Decision Chamber’s ledger on a date the archive has not reached.',
-    hint: 'Look under the introduction of the Decision Chamber.',
+    clue: 'Someone certified the Council’s accounts on a date the archive has not reached.',
+    hint: 'Look under the credits meter in the Council.',
     question: 'In which year was the ledger certified?',
     answers: [
       '2047',
@@ -139,7 +134,7 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
   'atrium-floor-plan': {
     title: 'The atrium floor plan',
     place: 'the atrium',
-    href: ROUTES.entrance,
+    href: ROUTES.museum,
     clue: 'The floor plan tells you where you are. Read it again: it also remembers you somewhere else.',
     hint: 'Read every label on the atrium floor plan, including the locked Hall of Tomorrow.',
     question: 'What does the floor plan say, and where?',
@@ -173,7 +168,7 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
   },
 };
 
-/** The four faults in visit order: Planet, atrium, Decision Chamber, then the plan's locked Hall. */
+/** The four faults in visit order: Planet, atrium, Council, then the plan's locked Hall. */
 export const ARCHIVE_ANOMALIES: readonly ArchiveAnomaly[] = ANOMALY_IDS.map((id) => ({ id, ...RECORDS[id] }));
 
 /** Narrows untrusted input (an event payload, a stored ID) to a known fault. */

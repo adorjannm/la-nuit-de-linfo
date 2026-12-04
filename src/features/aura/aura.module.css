@@ -208,3 +208,274 @@
     display: none;
   }
 }
+
+/* ───────── Tour controls: the action button, mute, the frequency slider ───────── */
+
+.act,
+.mute {
+  min-block-size: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--aura-edge);
+  border-radius: 2rem;
+  background: rgb(111 214 255 / 0.12);
+  color: var(--aura-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.act {
+  margin-block-start: 0.55rem;
+}
+
+.act:hover,
+.mute:hover {
+  background: rgb(111 214 255 / 0.24);
+}
+
+.mute[aria-pressed='true'] {
+  background: rgb(255 177 74 / 0.2);
+  border-color: rgb(255 177 74 / 0.6);
+}
+
+.preferences input[type='range'] {
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  accent-color: #6fd6ff;
+}
+
+.stops {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+  margin: -0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--aura-muted);
+  font-size: 0.7rem;
+}
+
+.stops [data-active] {
+  color: #6fd6ff;
+  font-weight: 700;
+}
+
+.mutedTag {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid rgb(255 177 74 / 0.6);
+  border-radius: 1rem;
+  color: #ffcf8f;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ───────── Hologram life: a breathing light, and a flare when she has something to say ───────── */
+
+.emblem {
+  animation: breathe 4.2s ease-in-out infinite;
+}
+
+.widget[data-muted] .emblem {
+  animation: none;
+  opacity: 0.55;
+}
+
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(111 214 255 / 0); }
+  50% { box-shadow: 0 0 14px 2px rgb(111 214 255 / 0.45); }
+}
+
+.widget[data-alert='odd'] .panel:not([hidden]) {
+  animation: flare-a 0.8s ease-out 1;
+}
+
+.widget[data-alert='even'] .panel:not([hidden]) {
+  animation: flare-b 0.8s ease-out 1;
+}
+
+@keyframes flare-a {
+  0% { opacity: 0; transform: translateY(8px); filter: brightness(1.8); }
+  40% { opacity: 1; }
+  100% { transform: none; filter: none; }
+}
+
+@keyframes flare-b {
+  0% { opacity: 0; transform: translateY(8px); filter: brightness(1.8); }
+  40% { opacity: 1; }
+  100% { transform: none; filter: none; }
+}
+
+/* ───────── On the tour (/): fixed in the corner at every width, glass over the scene ───────── */
+
+.tour {
+  --aura-surface: rgb(8 14 22 / 0.62);
+  --aura-edge: rgb(111 214 255 / 0.32);
+  position: fixed;
+  z-index: 60;
+  font-family: var(--font-display, 'Bricolage Grotesque Variable', system-ui, sans-serif);
+}
+
+.tour .launcher,
+.tour .panel {
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow:
+    inset 0 0 0 1px rgb(111 214 255 / 0.08),
+    0 12px 36px rgb(0 0 0 / 0.5),
+    0 0 24px rgb(111 214 255 / 0.12);
+}
+
+.tour .copy h2 {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 40rem) {
+  .tour {
+    position: fixed;
+    inset-inline: auto max(0.75rem, env(safe-area-inset-right));
+    inset-block-end: max(0.75rem, env(safe-area-inset-bottom));
+    padding: 0;
+  }
+
+  .tour .panel {
+    inline-size: min(25rem, calc(100vw - 1.5rem));
+  }
+}
+
+/* ───────── Tour bubble: compact, beside the launcher, below the HUD's modal dialogs ───────── */
+
+.unread {
+  position: absolute;
+  inset-block-start: 0.2rem;
+  inset-inline-end: 0.2rem;
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: #ffb547;
+  box-shadow: 0 0 0 2px rgb(8 14 22 / 0.9);
+}
+
+.tour .launcher {
+  position: relative;
+}
+
+.tour[data-bubble] {
+  grid-template-columns: auto auto;
+  align-items: end;
+}
+
+.tour[data-bubble] .launcher {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.tour[data-bubble] .panel {
+  grid-row: 1;
+  grid-column: 1;
+  inline-size: min(24rem, calc(100vw - 9rem));
+  padding: 0.7rem 2.9rem 0.75rem 0.9rem;
+  border-radius: 0.9rem 0.9rem 0.25rem 0.9rem;
+}
+
+.tour[data-bubble] .intro {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tour[data-bubble] .intro > :first-child:not(.copy) {
+  display: none;
+}
+
+.tour[data-bubble] .copy h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.tour[data-bubble] .copy p {
+  display: -webkit-box;
+  margin: 0.2rem 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.tour[data-bubble] .act,
+.tour[data-bubble] .copy a {
+  margin-block-start: 0.45rem;
+}
+
+.tour[data-bubble] .dismiss {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  font-size: 1.3rem;
+}
+
+/* Settings opened from the launcher: a popover above it. */
+.tour:not([data-bubble]) .panel {
+  inline-size: min(24rem, calc(100vw - 1.5rem));
+  max-block-size: calc(100dvh - 7rem);
+}
+
+@media (max-width: 40rem) {
+  .tour {
+    inset-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+    inset-block-end: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .tour .launcher {
+    justify-content: center;
+    inline-size: 3rem;
+    min-block-size: 3rem;
+    block-size: 3rem;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .tour .name,
+  .tour .mutedTag {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tour[data-bubble] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tour[data-bubble] .panel {
+    grid-row: 1;
+    grid-column: 1;
+    inline-size: 100%;
+  }
+
+  .tour[data-bubble] .launcher {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .tour:not([data-bubble]) .panel {
+    inline-size: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emblem,
+  .widget[data-alert] .panel:not([hidden]) {
+    animation: none;
+  }
+}
+
+/* On phones a tour dialog fills the screen: she steps out until it closes (she speaks afterwards). */
+@media (max-width: 40rem) {
+  .tour[data-under-dialog] {
+    visibility: hidden;
+  }
+}

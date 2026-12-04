@@ -6,7 +6,7 @@
  * Pure; no React.
  */
 import { STATIONS } from '@/domain/constants';
-import type { LegacyGalleryId, Station } from '@/domain/types';
+import type { GalleryId, Station } from '@/domain/types';
 
 /** Year every object entered the archive. */
 export const ARCHIVE_ENTRY_YEAR = 2046;
@@ -14,24 +14,22 @@ export const ARCHIVE_ENTRY_YEAR = 2046;
 export const MISFILED_YEAR = 1846;
 
 /** Two-letter gallery codes. A `Record` so the compiler checks that all six galleries have one. */
-const GALLERY_CODES: Record<LegacyGalleryId, string> = {
+const GALLERY_CODES: Record<GalleryId, string> = {
   planet: 'PL',
-  society: 'SO',
-  health: 'HE',
-  technology: 'TE',
-  culture: 'CU',
-  exploration: 'EX',
-  // Legacy 2D gallery, still printed on its archived plaques.
+  'human-body': 'HB',
+  'human-mind': 'HM',
+  'beyond-earth': 'BE',
+  'living-together': 'LT',
   essentials: 'ES',
 };
 
 /** True only for the one plaque whose archive number is the fault (Planet, present station). */
-export function isAnomalousArchiveNumber(galleryId: LegacyGalleryId, period: Station): boolean {
+export function isAnomalousArchiveNumber(galleryId: GalleryId, period: Station): boolean {
   return galleryId === 'planet' && period === 'present';
 }
 
 /** Archive number for a gallery station, e.g. `archiveNumber('planet', 'past')` → `2046.PL.01`. */
-export function archiveNumber(galleryId: LegacyGalleryId, period: Station): string {
+export function archiveNumber(galleryId: GalleryId, period: Station): string {
   const year = isAnomalousArchiveNumber(galleryId, period) ? MISFILED_YEAR : ARCHIVE_ENTRY_YEAR;
   const station = String(STATIONS.indexOf(period) + 1).padStart(2, '0');
   return `${year}.${GALLERY_CODES[galleryId]}.${station}`;

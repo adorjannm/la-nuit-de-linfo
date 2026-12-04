@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ROUTES } from '../../domain/constants';
 import {
-  CHALLENGE_ENTRIES,
+  CHALLENGE_ENTRIES, TOUR_HREFS,
   CHALLENGE_STATUS_LABEL,
 } from '../../features/challenges/challenge-entries';
 
@@ -52,22 +52,19 @@ test('lists every partner challenge with a text status and only the links that e
   }
 });
 
-test('the Data Detective link opens the inspector by keyboard (#18)', async ({ page }) => {
-  const demo = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective')?.demos.find(
-    ({ href }) => href === ROUTES.dataDetective,
-  );
-  if (!demo) throw new Error('The Data Detective entry has no inspector link');
+// The hub now sends juries to the feature inside the 3D tour: the audit desk in the Hall of Tomorrow.
+test('the Data Detective link opens the audit desk in the tour by keyboard (#18)', async ({ page }) => {
+  const demo = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective')?.demos.find(({ href }) => href === TOUR_HREFS.audit);
+  if (!demo) throw new Error('The Data Detective entry has no audit desk link');
 
   await page.goto(ROUTES.challenges);
   const link = page.getByRole('link', { name: demo.label, exact: true });
-  await expect(link).toHaveAttribute('href', ROUTES.dataDetective);
+  await expect(link).toHaveAttribute('href', /at=hall(:|%3A)audit/);
   await tabTo(page, link);
   await page.keyboard.press('Enter');
 
-  await expect(page).toHaveURL(ROUTES.dataDetective);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scientific Evidence Inspector');
-  // The inspector itself rendered: its duplicate-row check is on screen.
-  await expect(page.getByText('Duplicate of row 1')).toBeVisible();
+  await expect(page).toHaveURL(/at=hall(:|%3A)audit/);
+  await expect(page.getByTestId('tour-stage')).toHaveAttribute('data-room', 'hall');
 });
 
 test('every demo link opens a page of this site, at its target element', async ({ page }) => {

@@ -2,10 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ROUTES } from '@/domain/constants';
-import { ROOM_IDS, roomRoute } from '@/features/walkthrough/rooms/chain';
-import { CHALLENGE_ENTRIES, CHALLENGE_IDS, REPOSITORY_URL, mainBlobUrl } from './challenge-entries';
-import { ARCHIVE_INTAKE_HREF } from './evidence/intake-record';
+import { ROUTES, galleryRoute } from '@/domain/constants';
+import {
+  CHALLENGE_ENTRIES,
+  CHALLENGE_IDS,
+  REPOSITORY_URL,
+  TOUR_HREFS,
+  mainBlobUrl,
+} from './challenge-entries';
 
 // `/challenges/` must never show a dead link. Every linked file and route has to exist in this
 // tree, which is `main` once the change is merged.
@@ -15,15 +19,18 @@ const BLOB_PREFIX = `${REPOSITORY_URL}/blob/main/`;
 const BRIEF_URL = /^https:\/\/www\.nuitdelinfo\.com\/defis\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** A site path with the export's trailing slash, optionally pointing at an element ID. */
 const SITE_PATH = /^\/(?:[a-z0-9-]+\/)*(?:#[a-z0-9-]+)?$/;
+/** The 3D tour's debug deep link: the root page with `demo` and `at` parameters only. */
+const TOUR_LINK = /^\/\?demo=1(?:&at=[a-z]+:[a-z0-9-]+)?$/;
 
 /**
  * Whether a site path (fragment ignored) is an exported page: a static `page.tsx`, or one of the
- * rooms that the dynamic `rooms/[room]` route exports.
+ * galleries that the dynamic `museum/[gallery]` route exports.
  */
 function isSitePage(href: string): boolean {
   const [pathname] = href.split('#');
   if (existsSync(join(ROOT, 'src/app', pathname, 'page.tsx'))) return true;
-  return ROOM_IDS.some((id) => roomRoute(id) === pathname);
+  // The older site's gallery pages are gone: only the static pages above are exported.
+  return false;
 }
 
 /** GitHub's heading anchor: lowercase, punctuation dropped, each space turned into a hyphen. */
@@ -71,6 +78,11 @@ describe('CHALLENGE_ENTRIES', () => {
   it('links demos only to pages of this site', () => {
     for (const { id, demos } of CHALLENGE_ENTRIES) {
       for (const { href } of demos) {
+        if (href.startsWith('/?')) {
+          // A deep link into the 3D tour at `/`.
+          expect(href, id).toMatch(TOUR_LINK);
+          continue;
+        }
         // Trailing slash, like every exported route (next.config.ts: trailingSlash).
         expect(href, id).toMatch(SITE_PATH);
         expect(isSitePage(href), `${id}: ${href} is an exported page`).toBe(true);
@@ -103,18 +115,19 @@ describe('CHALLENGE_ENTRIES', () => {
     expect(french.map((entry) => entry.id)).toEqual(['mascot', 'bug-dans-la-matrice']);
   });
 
-  it('links Data Detective through the shared route with a clearly named link (#18)', () => {
-    const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective');
-    const inspector = entry?.demos.find(({ href }) => href === ROUTES.dataDetective);
-    expect(inspector?.label).toContain('Data Detective');
+  it('points every challenge shown in the tour at its feature inside the tour', () => {
+    const hrefs = (id: string) =>
+      CHALLENGE_ENTRIES.find((entry) => entry.id === id)?.demos.map(({ href }) => href);
+    expect(hrefs('mascot')).toEqual([TOUR_HREFS.visit]);
+    expect(hrefs('ctrl-alt-lab')).toEqual([TOUR_HREFS.device]);
+    expect(hrefs('data-detective')).toEqual([TOUR_HREFS.audit]);
+    expect(hrefs('bug-dans-la-matrice')).toEqual([TOUR_HREFS.start]);
   });
 
-  // TODO(integration): restore [ARCHIVE_INTAKE_HREF, ROUTES.dataDetective] once the intake record
-  // is placed in the Planet room.
-  it('links only the inspector while the figure moves into the Planet room', () => {
-    const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective');
-    expect(entry?.demos.map(({ href }) => href)).toEqual([ROUTES.dataDetective]);
-    expect(entry?.demos.map(({ href }) => href)).not.toContain(ARCHIVE_INTAKE_HREF);
+  it('warns about spoilers wherever the Glitch in the Matrix document is linked', () => {
+    const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'bug-dans-la-matrice');
+    expect(entry?.evidenceUrl).toBe(mainBlobUrl('docs/challenges/glitch-in-the-matrix.md'));
+    expect(entry?.demonstrates.toLowerCase()).toContain('spoiler');
   });
 });
 
@@ -148,13 +161,15 @@ describe('dead-link guards', () => {
     expect(anchorsOf(markdown)).toEqual(['museum-2046', 'jury-entry-points']);
   });
 
-  it('accept static pages and exported rooms, with or without a fragment', () => {
+  it('accept the pages that exist, with or without a fragment, and reject the retired ones', () => {
     expect(isSitePage(ROUTES.entrance)).toBe(true);
-    expect(isSitePage(ROUTES.dataDetective)).toBe(true);
-    expect(isSitePage(`${roomRoute('planet')}#archive-intake`)).toBe(true);
-    expect(`${roomRoute('planet')}#archive-intake`).toMatch(SITE_PATH);
-    expect(isSitePage('/rooms/mars/')).toBe(false);
-    expect(isSitePage('/museum/planet/')).toBe(false);
+    expect(isSitePage(ROUTES.gaia46)).toBe(true);
+    expect(isSitePage(`${ROUTES.gaia46}#sensor`)).toBe(true);
+    expect(`${ROUTES.gaia46}#sensor`).toMatch(SITE_PATH);
+    // The older six-gallery site is gone: its pages are no longer valid link targets.
+    expect(isSitePage(ROUTES.dataDetective)).toBe(false);
+    expect(isSitePage(galleryRoute('planet'))).toBe(false);
+    expect(isSitePage('/museum/mars/')).toBe(false);
     expect(isSitePage('/no-such-page/')).toBe(false);
     expect('/challenges').not.toMatch(SITE_PATH);
   });

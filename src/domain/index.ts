@@ -6,4 +6,3 @@ export * from './visitor';
 export * from './decisions';
 export * from './completion';
 export * from './letter';
-export * from './timeline';

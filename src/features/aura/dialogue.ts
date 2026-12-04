@@ -1,161 +1,68 @@
-import {
-  canEnterChamber,
-  canEnterFuture,
-  getCompletedCount,
-  isGalleryComplete,
-} from '@/domain/completion';
+import { canEnterFuture, isGalleryComplete } from '@/domain/completion';
 import { GALLERY_IDS, ROUTES } from '@/domain/constants';
-import { countValidErasures, getMissingErasures } from '@/domain/timeline';
-import type { AssistanceMode, CuratorEvent, GalleryId, Station, VisitorState } from '@/domain/types';
-import { getAnomaly } from '@/features/challenges/archive/anomalies';
-import { TIMELINES } from '@/features/decision/timeline-registry';
-import { FIRST_ROOM_HREF, ROOM_INFO, roomRoute } from '@/features/walkthrough/rooms/chain';
+import type { AssistanceMode, CuratorEvent, VisitorState } from '@/domain/types';
 
 export interface CuratorMessage {
   title: string;
   text: string;
-  action?: { label: string; href: string };
+  /** A link to another page, or a button that runs a registered action (see events.ts). */
+  action?: { label: string; href: string } | { label: string; actionId: string };
 }
 
-/** Gallery names as the rooms sign them (Planet, Society, …). */
-const galleryNames = Object.fromEntries(GALLERY_IDS.map((id) => [id, ROOM_INFO[id].title])) as Record<
-  GalleryId,
-  string
->;
+/** The one thing AURA offers on a page that is not the tour: the way back into the building. */
+const backToMuseum = { label: 'Back to the museum', href: ROUTES.entrance };
 
-const stationGuidance: Record<Station, CuratorMessage> = {
-  past: {
-    title: 'Find the turning point',
-    text: 'Look for the change that made this achievement possible. You can compare it with the 2026 exhibit at the next station.',
-  },
-  present: {
-    title: 'Take stock of 2026',
-    text: 'Notice what is already in use and what still needs work. That gap will help you weigh what each moment gave us and what it cost.',
-  },
-  future: {
-    title: 'Explore a possible 2046',
-    text: 'This exhibit is a fictional scenario, not a prediction. Your own 2046 will come from the moments you erase in the Decision Chamber.',
-  },
+const BACK_HELP: CuratorMessage = {
+  title: 'The museum is this way',
+  text: 'This page is outside the building. The seven rooms and the Hall of Tomorrow are in the museum.',
+  action: backToMuseum,
 };
 
-const museumAction = { label: 'Go to the first room', href: FIRST_ROOM_HREF };
-const chamberAction = { label: 'Open the Decision Chamber', href: roomRoute('chamber') };
-const fieldNotesAction = { label: 'Open your field notes', href: ROUTES.archive };
-
+/**
+ * AURA's lines. In the tour she speaks through `tour-hint` events, whose text comes from the tour
+ * itself. The other event types belong to pages that no longer exist; they stay in the shared
+ * `CuratorEvent` type, so each still gets a line, and every such line points back to the museum.
+ */
 export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
   switch (event.type) {
     case 'welcome':
       return {
-        title: 'Welcome, time traveler',
-        text: 'I’m AURA, your curator from 2046. Step through the doorway and walk from room to room to help reconstruct our archive.',
-        action: museumAction,
+        title: 'Welcome to MUSEUM 2046',
+        text: 'I’m AURA, the museum’s guide. Seven rooms of real achievements lead to the Hall of Tomorrow. Ask me whenever you want a hint.',
       };
-    case 'gallery-enter':
+    case 'tour-hint':
       return {
-        title: `Welcome to the ${galleryNames[event.galleryId]} gallery`,
-        text: 'Four moments wait in this room: three from the past and one from 2026. Weigh what each gave us and what it cost. Once you have walked through all six rooms, the Decision Chamber opens.',
+        title: event.hint.title,
+        text: event.hint.text,
+        action: event.hint.action,
       };
     case 'exhibit-open':
-      return stationGuidance[event.station];
+      return {
+        title: 'Take your time',
+        text: 'Every exhibit from 2006 to 2026 is real, and its source is listed on the Sources page.',
+      };
+    case 'gallery-enter':
     case 'insufficient-credits':
-      // Deprecated: credits left the visitor flow and nothing emits this event any more.
-      return {
-        title: 'The Decision Chamber',
-        text: 'Erase exactly one moment per gallery, then confirm your six choices.',
-        action: chamberAction,
-      };
     case 'gallery-complete':
-      // Fires as the visitor walks into a room for the first time (entering records the gallery).
-      return {
-        title: `The ${galleryNames[event.galleryId]} gallery`,
-        text: 'Four moments wait here: three from the past and one from 2026. Weigh what each gave us and what it cost, then walk on through the next doorway. I’ve added this gallery to your archive.',
-      };
     case 'all-complete':
-      return {
-        title: 'The Decision Chamber is open',
-        text: 'You have walked through all six galleries. In the Decision Chamber, erase one moment from each timeline: your 2046 will grow from those six choices.',
-        action: chamberAction,
-      };
     case 'future-enter':
-      return {
-        title: 'Look back from 2046',
-        text: 'Read the 2046 your six erasures made, then reveal my original future to compare. When you’re ready, take a letter from this possible future with you.',
-        action: { label: 'Read your letter', href: ROUTES.letter },
-      };
-    case 'anomaly-found': {
-      // Bug dans la matrice: each fault has its own line, so de-duplication never drops a find.
-      const anomaly = getAnomaly(event.anomalyId);
-      return anomaly
-        ? { ...anomaly.aura, action: fieldNotesAction }
-        : {
-            title: 'An archive anomaly',
-            text: 'Something here does not match the rest of the archive. Your field notes can help.',
-            action: fieldNotesAction,
-          };
-    }
+    case 'anomaly-found':
     case 'inactivity':
-      return {
-        title: 'Find your next step',
-        text: event.galleryId
-          ? `In the ${galleryNames[event.galleryId]} room, use the room controls to walk to an exhibit.`
-          : 'Walk to a doorway to continue to the next room.',
-        action: event.galleryId ? undefined : museumAction,
-      };
+      return BACK_HELP;
   }
 }
 
+/** Only the tour's own page greets the visitor; the information pages stay quiet. */
 export function getRouteEvent(path: string): CuratorEvent | undefined {
   if (path === ROUTES.entrance) return { type: 'welcome' };
-  if (path === ROUTES.future) return { type: 'future-enter' };
 }
 
-export function getManualHelp(path: string, state: VisitorState): CuratorMessage {
-  if (path === ROUTES.council || path === roomRoute('chamber')) {
-    if (!canEnterChamber(state)) {
-      return {
-        title: 'Visit every gallery first',
-        text: `You’ve completed ${getCompletedCount(state)} of ${GALLERY_IDS.length} galleries. The chamber opens once you have walked through all six rooms.`,
-        action: museumAction,
-      };
-    }
-    const chosen = countValidErasures(state.erasures, TIMELINES);
-    const missing = getMissingErasures(state.erasures, TIMELINES).map((id) => galleryNames[id]);
-    return {
-      title: 'Rewrite the timeline',
-      text:
-        `Erase exactly one moment in each gallery: its benefits and its costs both disappear from your 2046. ` +
-        (missing.length > 0
-          ? `You have chosen ${chosen} of ${GALLERY_IDS.length}. Still to choose: ${missing.join(', ')}.`
-          : 'All six are chosen. Confirm them to open the Hall of Tomorrow; you can still change your mind before.'),
-    };
-  }
-  if (path === ROUTES.future || path === ROUTES.letter) {
-    if (!canEnterFuture(state)) {
-      return canEnterChamber(state)
-        ? {
-            title: 'One step left',
-            text: 'Erase one moment per gallery in the Decision Chamber and confirm your six choices to unlock the Hall and letter.',
-            action: chamberAction,
-          }
-        : {
-            title: 'Finish your collection',
-            text: `You’ve completed ${getCompletedCount(state)} of ${GALLERY_IDS.length} galleries. Walk through every room, then confirm your erasures in the Decision Chamber.`,
-            action: museumAction,
-          };
-    }
-    if (path === ROUTES.future) return getCuratorMessage({ type: 'future-enter' });
-    return {
-      title: 'Keep your letter',
-      text: 'Use the letter’s print option to keep a copy of the future you explored.',
-    };
-  }
-  const routeEvent = getRouteEvent(path);
-  if (routeEvent) return getCuratorMessage(routeEvent);
-  return {
-    title: 'Explore the museum',
-    text: 'Step through the entrance and walk from room to room to pick up your visit.',
-    action: museumAction,
-  };
+/** What AURA says when asked for help on a page that is not the tour: one line, back to `/`. */
+export function getManualHelp(path: string, state?: VisitorState): CuratorMessage {
+  // The mascot still passes the old visit state; no remaining page needs it.
+  void state;
+  if (path === ROUTES.entrance) return getCuratorMessage({ type: 'welcome' });
+  return BACK_HELP;
 }
 
 export function getCompletionEvent(
@@ -163,7 +70,7 @@ export function getCompletionEvent(
   current: VisitorState,
 ): CuratorEvent | undefined {
   if (previous.galleries === current.galleries) return;
-  if (canEnterChamber(current) && !canEnterChamber(previous)) return { type: 'all-complete' };
+  if (canEnterFuture(current) && !canEnterFuture(previous)) return { type: 'all-complete' };
 
   const galleryId = GALLERY_IDS.find(
     (id) => isGalleryComplete(current.galleries[id]) && !isGalleryComplete(previous.galleries[id]),
@@ -172,6 +79,8 @@ export function getCompletionEvent(
 }
 
 export const PROMPT_INTERVAL_MS = 8_000;
+/** Chatty mode lets AURA speak twice as often. */
+export const CHATTY_INTERVAL_MS = 4_000;
 
 const discreetEvents = new Set<CuratorEvent['type']>([
   'welcome',
@@ -194,17 +103,33 @@ export function getAutomaticPrompt(
   previous: PresentedPrompt | undefined,
   time: number,
 ): PresentedPrompt | undefined {
-  if (assistance === 'silent' || (assistance === 'discreet' && !discreetEvents.has(event.type))) {
-    return;
-  }
+  if (!isWanted(event, assistance)) return;
   const message = getCuratorMessage(event);
+  // Clippy mode is the deliberately insistent stop: no pause, no de-duplication.
+  if (assistance === 'clippy') return { message, time };
+  const interval = assistance === 'chatty' ? CHATTY_INTERVAL_MS : PROMPT_INTERVAL_MS;
   // Compare what the visitor would actually see, even if the event payloads differ.
+  // A key tour hint prevents a mistake, so it never waits for the pause.
+  const urgent = event.type === 'tour-hint' && event.hint.level === 'key';
   if (
     previous &&
-    (time - previous.time < PROMPT_INTERVAL_MS ||
+    ((!urgent && time - previous.time < interval) ||
       (message.title === previous.message.title && message.text === previous.message.text))
   ) {
     return;
   }
   return { message, time };
+}
+
+/** Which events each frequency stop lets through, from quiet to chatty. */
+function isWanted(event: CuratorEvent, assistance: AssistanceMode): boolean {
+  if (assistance === 'silent') return false;
+  if (event.type === 'tour-hint') {
+    const { level } = event.hint;
+    if (level === 'chatter') return assistance === 'clippy';
+    if (level === 'tip') return assistance !== 'discreet';
+    return true;
+  }
+  if (assistance === 'discreet') return discreetEvents.has(event.type);
+  return true;
 }

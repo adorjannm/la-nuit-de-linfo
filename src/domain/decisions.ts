@@ -1,8 +1,6 @@
 /**
- * @deprecated Credits, tiers and strategies left the visitor flow (docs/decision-chamber.md).
- * The Decision Chamber and the Hall use `@/domain/timeline`. These helpers stay only while the
- * gallery rooms (D3) and the store's deprecated actions still read them; a follow-up change
- * deletes this module.
+ * Pure budget and outcome derivation (TECHNICAL_SPEC.md §5). No React or Zustand imports.
+ * Owned by D7. Outcomes are derived on demand from stored inputs and never persisted.
  */
 import { BUDGET_TOTAL, GALLERY_IDS, STRATEGY_IDS, TIER_THRESHOLDS } from './constants';
 import { isGalleryId, isStrategyId, isValidInvestmentAmount } from './guards';

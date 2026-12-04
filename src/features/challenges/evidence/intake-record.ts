@@ -14,7 +14,7 @@
  * SYNTHETIC DATA ONLY: shown apart from the sourced exhibits, the strategy and the credits
  * (PRODUCT_SPEC.md §8, TECHNICAL_SPEC.md §7).
  */
-import { roomRoute } from '@/features/walkthrough/rooms/chain';
+import { galleryRoute } from '@/domain/constants';
 import type { EvidenceDecision, GalleryId } from '@/domain/types';
 import {
   DATASET_V1,
@@ -30,12 +30,8 @@ export const ARCHIVE_INTAKE_GALLERY: GalleryId = 'planet';
 /** Fragment ID of the record on its gallery page. */
 export const ARCHIVE_INTAKE_ID = 'archive-intake';
 
-/**
- * The record inside its room, e.g. for the inspector's way back.
- * TODO(integration): the record was shown on the removed 2D Planet gallery page; place it in the
- * Planet room (or on the Data Detective page) and keep this link pointing at it.
- */
-export const ARCHIVE_INTAKE_HREF = `${roomRoute('planet')}#${ARCHIVE_INTAKE_ID}`;
+/** The record inside its gallery, e.g. for the inspector's way back. */
+export const ARCHIVE_INTAKE_HREF = `${galleryRoute(ARCHIVE_INTAKE_GALLERY)}#${ARCHIVE_INTAKE_ID}`;
 
 export type IntakeStatus = ReturnType<typeof getCurrentValue>['status'];
 

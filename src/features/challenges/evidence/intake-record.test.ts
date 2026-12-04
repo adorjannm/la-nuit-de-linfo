@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { galleryRoute } from '@/domain/constants';
 import type { EvidenceDecision } from '@/domain/types';
 import { createVisitorStore } from '@/state/visitor-store';
 import { DATASET_V1, analyse, buildDecision, type Analysis, type DecisionChoice } from './calculation';
@@ -88,7 +89,7 @@ describe('getIntakeRecord', () => {
 describe('record location and formatting', () => {
   it('points the way back at the record in The Planet', () => {
     expect(ARCHIVE_INTAKE_GALLERY).toBe('planet');
-    expect(ARCHIVE_INTAKE_HREF).toBe('/rooms/planet/#archive-intake');
+    expect(ARCHIVE_INTAKE_HREF).toBe(`${galleryRoute('planet')}#archive-intake`);
   });
 
   it('writes figures and timestamps the same way in the record and the audit trail', () => {
