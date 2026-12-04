@@ -1,3 +1,6 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
 import { ROUTES } from '@/domain/constants';
 import { NavLink } from './nav-link';
 
@@ -10,8 +13,10 @@ const LINKS = [
   { href: ROUTES.archive, label: 'Field notes' },
 ] as const;
 
-/** Rendered once in the root layout, on every page. */
+/** Rendered once in the root layout, on every page except the 3D tour, which fills the viewport. */
 export function SiteFooter() {
+  const pathname = usePathname();
+  if (pathname === '/') return null;
   return (
     <footer className="surface-night mt-auto border-t border-rule print:hidden">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-5 text-sm sm:px-8">
