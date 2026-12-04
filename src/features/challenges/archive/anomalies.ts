@@ -14,7 +14,12 @@
  *
  * Pure module (no React or store), so AURA's dialogue can read it too.
  */
-import { ROUTES, galleryRoute } from '@/domain/constants';
+import { ROUTES } from '@/domain/constants';
+import { roomRoute } from '@/features/walkthrough/rooms/chain';
+
+// TODO(integration): the planet plaque and both atrium faults lived in the removed 2D gallery and
+// atrium pages. Until they are placed in the rooms, their cards point at the Planet room and the
+// entrance, where they cannot be found yet.
 
 /** Stable kebab-case IDs saved in `foundAnomalies`. Never rename one: saved finds refer to them. */
 export const ANOMALY_IDS = [
@@ -53,7 +58,7 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
   'planet-archive-number': {
     title: 'A plaque in The Planet',
     place: 'The Planet',
-    href: galleryRoute('planet'),
+    href: roomRoute('planet'),
     clue: 'Every object entered the archive in the same year. One plaque disagrees.',
     hint: 'Open the three stations in The Planet and compare the small “Archive no.” line on each plaque.',
     question: 'What year does the odd archive number give?',
@@ -74,7 +79,7 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
   'atrium-clock': {
     title: 'An instrument in the atrium',
     place: 'the atrium',
-    href: ROUTES.museum,
+    href: ROUTES.entrance,
     clue: 'In the atrium, one instrument disagrees with your watch, and the gap keeps growing.',
     hint: 'Watch the archive clock under “Your visit” for a few seconds.',
     question: 'What is wrong with it?',
@@ -134,7 +139,7 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
   'atrium-floor-plan': {
     title: 'The atrium floor plan',
     place: 'the atrium',
-    href: ROUTES.museum,
+    href: ROUTES.entrance,
     clue: 'The floor plan tells you where you are. Read it again: it also remembers you somewhere else.',
     hint: 'Read every label on the atrium floor plan, including the locked Hall of Tomorrow.',
     question: 'What does the floor plan say, and where?',

@@ -1,3 +1,4 @@
+import { EXPLORATION_REFLECTION } from '@/content/exhibits/exploration';
 import { ROUTES } from '@/domain/constants';
 import { healthRoomIntro } from '@/content/exhibits/health';
 import type { Doorway } from './types';
@@ -20,12 +21,17 @@ export interface RoomInfo {
 const PREPARING = 'This room is being prepared. Walk around, then continue through a doorway.';
 
 export const ROOM_INFO: Record<RoomId, RoomInfo> = {
-  planet: { title: 'Planet', description: PREPARING, accent: '#6fa883' },
-  society: { title: 'Society', description: PREPARING, accent: '#c48b5c' },
+  planet: {
+    title: 'Planet',
+    description:
+      'The Earth Observatory. Four stations around a turning Earth: coal power, fast fashion, solar and wind power, and electric mobility. Humanity has developed powerful ways to transform its planet. But every environmental decision also affects the people, industries and cultures that depend on it.',
+    accent: '#4f7d6c',
+  },
+  society: { title: 'Society', description: 'The Human Forum: how humanity connects, works, travels and learns, and what each advance costs.', accent: '#c48b5c' },
   health: { title: 'Health', description: healthRoomIntro, accent: '#7fb6c4' },
-  technology: { title: 'Technology', description: PREPARING, accent: '#8f9bd6' },
+  technology: { title: 'Technology', description: 'The Innovation Engine: AI data centres, smartphones, facial recognition and autonomous machines. Technology extends what humanity can do. Its value depends not only on its power, but on how responsibly we develop and use it.', accent: '#8f9bd6' },
   culture: { title: 'Culture', description: PREPARING, accent: '#c97a9a' },
-  exploration: { title: 'Exploration', description: PREPARING, accent: '#d4b062' },
+  exploration: { title: 'Exploration', description: `The Final Frontier, from the ocean depths to the Moon. ${EXPLORATION_REFLECTION}`, accent: '#d4b062' },
 };
 
 export function isRoomId(value: string): value is RoomId {
@@ -43,19 +49,36 @@ export interface Neighbour {
   accent: string;
 }
 
-const ATRIUM: Neighbour = { href: ROUTES.museum, name: 'The Atrium', accent: '#8a7a5a' };
-const HALL: Neighbour = { href: ROUTES.future, name: 'Hall of Tomorrow', accent: '#5fcfa8' };
+/** Where the visit begins: the entrance's doorway opens into the first room. */
+export const FIRST_ROOM_HREF = roomRoute(ROOM_IDS[0]);
+
+const ENTRANCE: Neighbour = { href: ROUTES.entrance, name: 'The Entrance', accent: '#8a7a5a' };
+/** After the six rooms the visitor erases one moment per gallery, then enters the Hall of Tomorrow. */
+const CHAMBER: Neighbour = { href: ROUTES.council, name: 'Decision Chamber', accent: '#5fcfa8' };
 
 function neighbour(id: RoomId): Neighbour {
   const { title, accent } = ROOM_INFO[id];
   return { href: roomRoute(id), name: title, accent };
 }
 
-/** The rooms beyond each doorway: the first room opens back onto the Atrium, the last onto the Hall. */
+/** The walkable room beyond a doorway, or null where the chain ends (the entrance, the Decision Chamber). */
+export function neighbourRoom(id: RoomId, doorway: Doorway): RoomId | null {
+  const index = ROOM_IDS.indexOf(id) + (doorway === 'next' ? 1 : -1);
+  return ROOM_IDS[index] ?? null;
+}
+
+/** In room `to`, the doorway that leads back to room `from`, if the two are neighbours. */
+export function doorwayBack(from: RoomId, to: RoomId): Doorway | null {
+  if (neighbourRoom(to, 'previous') === from) return 'previous';
+  if (neighbourRoom(to, 'next') === from) return 'next';
+  return null;
+}
+
+/** The rooms beyond each doorway: the first room opens back onto the entrance, the last onto the Decision Chamber. */
 export function neighbours(id: RoomId): Record<Doorway, Neighbour> {
   const index = ROOM_IDS.indexOf(id);
   return {
-    previous: index > 0 ? neighbour(ROOM_IDS[index - 1]) : ATRIUM,
-    next: index < ROOM_IDS.length - 1 ? neighbour(ROOM_IDS[index + 1]) : HALL,
+    previous: index > 0 ? neighbour(ROOM_IDS[index - 1]) : ENTRANCE,
+    next: index < ROOM_IDS.length - 1 ? neighbour(ROOM_IDS[index + 1]) : CHAMBER,
   };
 }

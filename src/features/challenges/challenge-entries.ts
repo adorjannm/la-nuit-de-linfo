@@ -11,7 +11,6 @@
  * `challenge-entries.test.ts` checks these rules, so the page never shows a dead link.
  */
 import { ROUTES } from '@/domain/constants';
-import { ARCHIVE_INTAKE_HREF } from '@/features/challenges/evidence/intake-record';
 
 /** Stable challenge IDs, in display order. */
 export const CHALLENGE_IDS = [
@@ -80,25 +79,24 @@ const mascot: ChallengeEntry = {
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a21535-bf5f-7f01-a633-6e0c4f96e38a',
   feature: 'AURA, the holographic curator on every page',
   demonstrates:
-    'AURA welcomes you, points you to the atrium to choose your next gallery when you complete ' +
-    'one and explains the Decision Chamber: one moment to erase per gallery. You decide how ' +
-    'often AURA speaks: Silent, Discreet or Guided. Guided also introduces each gallery. This ' +
-    'browser remembers your choice. AURA works with the keyboard, uses no sound and respects ' +
+    'AURA welcomes you at the entrance, offers the way to the first room and explains the ' +
+    'Decision Chamber: one moment to erase per gallery. You decide how often AURA speaks: ' +
+    'Silent, Discreet or Guided. This browser remembers your choice. AURA works with the keyboard, uses no sound and respects ' +
     'reduced motion.',
   demos: [{ href: ROUTES.entrance, label: 'Meet AURA at the entrance' }],
   evidenceUrl: mainBlobUrl('docs/challenges/mascot.md'),
   status: 'ready',
 };
 
-// Ctrl+Alt+Lab: GAIA-46 (D5, #7; brief alignment #48). The Planet gallery shows a card that leads
-// to the sensor page; the jury notes map the brief's scoring grid to the evidence.
+// Ctrl+Alt+Lab: GAIA-46 (D5, #7; brief alignment #48). The jury notes map the brief's scoring grid
+// to the evidence. TODO(integration): its card in the removed Planet gallery moves into the room.
 const ctrlAltLab: ChallengeEntry = {
   id: 'ctrl-alt-lab',
   officialName: 'Ctrl+Alt+Lab',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a21de8-b424-7777-ba0f-f255a4769b1a',
   feature: 'GAIA-46, a simulated street sensor',
   demonstrates:
-    'A fictional sensor from 2046, reached from The Planet gallery, that tracks heat, humidity ' +
+    'A fictional sensor from 2046 that tracks heat, humidity ' +
     'and fine particles in a city square. Its clearly simulated readings follow a compressed ' +
     'summer day on live charts: a temperature cycle, humidity that falls as the air warms and ' +
     'rush-hour peaks of fine particles. A test button pushes the temperature over an ' +
@@ -106,6 +104,7 @@ const ctrlAltLab: ChallengeEntry = {
   demos: [{ href: ROUTES.gaia46, label: 'Open the GAIA-46 sensor' }],
   evidenceUrl: mainBlobUrl('docs/challenges/ctrl-alt-lab.md'),
   status: 'ready',
+  statusNote: 'Its card is moving into the Planet room. Open the sensor page directly for now.',
 };
 
 // Bug dans la matrice: anomalies hidden in the museum (D6, #41). No spoilers on this page: the
@@ -123,6 +122,8 @@ const bugDansLaMatrice: ChallengeEntry = {
   demos: [{ href: ROUTES.archive, label: 'The traveler’s field notes' }],
   evidenceUrl: mainBlobUrl('README.md#bug-dans-la-matrice'),
   status: 'ready',
+  // TODO(integration): three anomalies lived in the removed atrium and gallery pages.
+  statusNote: 'Three of the four anomalies are moving into the new rooms. One can be found today.',
 };
 
 // GreenSkill: a Claude skill in `.claude/skills/greenskill-analyser/`, not part of the website
@@ -143,25 +144,23 @@ const greenskill: ChallengeEntry = {
   status: 'ready',
 };
 
-// Data Detective (D5, #18, #35): the check starts from the figure The Planet displays and opens
-// the Scientific Evidence Inspector. Details in docs/challenges/data-detective.md.
+// Data Detective (D5, #18, #35): the Scientific Evidence Inspector. Details in
+// docs/challenges/data-detective.md. TODO(integration): the figure it checks lived in the removed
+// Planet gallery; once the intake record is in the Planet room, list ARCHIVE_INTAKE_HREF first again.
 const dataDetective: ChallengeEntry = {
   id: 'data-detective',
   officialName: 'Data Detective',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a22d88-5efb-7525-a26f-c1dae37cd544',
-  feature: 'A figure on display in The Planet, checked in the Scientific Evidence Inspector',
+  feature: 'An archive figure, checked in the Scientific Evidence Inspector',
   demonstrates:
-    'The Planet gallery displays a synthetic archive intake record. Its “Inspect this figure” ' +
-    'link opens the inspector, which shows the data and the calculation, flags a duplicated row ' +
-    'and compares 71.4% as reported with 60.0% corrected. Accept the correction or flag the ' +
-    'figure for verification, with a reason. The gallery then shows the figure in use, with ' +
-    'your decision, its time and your reason.',
-  demos: [
-    { href: ARCHIVE_INTAKE_HREF, label: 'See the Data Detective figure in The Planet' },
-    { href: ROUTES.dataDetective, label: 'Open the Data Detective inspector' },
-  ],
+    'The inspector checks a synthetic archive intake record: it shows the data and the ' +
+    'calculation, flags a duplicated row and compares 71.4% as reported with 60.0% corrected. ' +
+    'Accept the correction or flag the figure for verification, with a reason. Your decision, ' +
+    'its time and your reason are kept in an audit trail.',
+  demos: [{ href: ROUTES.dataDetective, label: 'Open the Data Detective inspector' }],
   evidenceUrl: mainBlobUrl('docs/challenges/data-detective.md'),
   status: 'ready',
+  statusNote: 'The figure it checks is moving into the Planet room. The inspector works on its own.',
 };
 
 /** Every partner challenge, in `CHALLENGE_IDS` order. */

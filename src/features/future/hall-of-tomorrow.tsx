@@ -12,7 +12,7 @@ import { Button, buttonClasses } from '@/components/ui/button';
 import { canEnterHall } from '@/domain/completion';
 import { FUTURE_COMBINATIONS, ROUTES } from '@/domain/constants';
 import { getFutureKey, getVisitorFuture } from '@/domain/timeline';
-import { DEMO_TIMELINE_IDS, TIMELINES, USES_DEMO_TIMELINES } from '@/features/decision/timeline-registry';
+import { TIMELINES } from '@/features/decision/timeline-registry';
 import { useIsHydrated } from '@/state/hydration';
 import {
   selectErasures,
@@ -29,16 +29,6 @@ export function HallLoading() {
   return (
     <p role="status" className="py-24 text-center font-serif text-xl text-ink-soft">
       Opening the archive…
-    </p>
-  );
-}
-
-export function DemoContentNotice() {
-  if (!USES_DEMO_TIMELINES) return null;
-  return (
-    <p className="mx-auto mb-8 max-w-2xl rounded border border-dashed border-brass px-4 py-2 text-center text-sm">
-      Demo content: the timelines of {DEMO_TIMELINE_IDS.map(galleryTitle).join(', ')} are
-      placeholders until their items are published.
     </p>
   );
 }
@@ -74,7 +64,6 @@ export function HallOfTomorrow() {
 
   return (
     <div className="hall-open">
-      <DemoContentNotice />
       <header className="text-center">
         <h1 className="font-serif text-5xl sm:text-7xl">The Hall of Tomorrow</h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-ink-soft">
@@ -175,8 +164,8 @@ export function HallOfTomorrow() {
         <Link href={ROUTES.council} className={buttonClasses('secondary')}>
           Change your erasures in the Decision Chamber
         </Link>
-        <Link href={ROUTES.museum} className="text-link">
-          Back to the atrium
+        <Link href={ROUTES.entrance} className="text-link">
+          Back to the entrance
         </Link>
       </nav>
     </div>

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { ROUTES } from '@/domain/constants';
-import { ROOM_IDS, ROOM_INFO, isRoomId, neighbours, roomRoute } from './chain';
+import {
+  FIRST_ROOM_HREF,
+  ROOM_IDS,
+  ROOM_INFO,
+  doorwayBack,
+  isRoomId,
+  neighbourRoom,
+  neighbours,
+  roomRoute,
+} from './chain';
 import { ROOMS } from './index';
 
 describe('room chain', () => {
@@ -10,12 +19,22 @@ describe('room chain', () => {
     expect(Object.keys(ROOMS).sort()).toEqual([...ROOM_IDS].sort());
   });
 
-  it('links each room to its neighbours, from the Atrium to the Hall of Tomorrow', () => {
-    expect(neighbours('planet').previous.href).toBe(ROUTES.museum);
+  it('links each room to its neighbours, from the entrance to the Decision Chamber', () => {
+    expect(FIRST_ROOM_HREF).toBe('/rooms/planet/');
+    expect(neighbours('planet').previous).toMatchObject({ href: ROUTES.entrance, name: 'The Entrance' });
     expect(neighbours('planet').next.href).toBe('/rooms/society/');
     expect(neighbours('society').previous).toMatchObject({ href: '/rooms/planet/', name: 'Planet' });
     expect(neighbours('exploration').previous.href).toBe(roomRoute('culture'));
-    expect(neighbours('exploration').next.href).toBe(ROUTES.future);
+    expect(neighbours('exploration').next).toMatchObject({ href: ROUTES.council, name: 'Decision Chamber' });
+  });
+
+  it('names the walkable room beyond each doorway and the doorway leading back', () => {
+    expect(neighbourRoom('planet', 'next')).toBe('society');
+    expect(neighbourRoom('planet', 'previous')).toBeNull();
+    expect(neighbourRoom('exploration', 'next')).toBeNull();
+    expect(doorwayBack('planet', 'society')).toBe('previous');
+    expect(doorwayBack('society', 'planet')).toBe('next');
+    expect(doorwayBack('planet', 'health')).toBeNull();
   });
 
   it('recognises only rooms in the chain', () => {

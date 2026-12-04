@@ -48,12 +48,13 @@ In the old design the visitor split 100 credits across the six themes. Everythin
 - Future key: the 6 chosen item indexes (0–3) in fixed gallery order, which gives a number from 0 to 4,095.
 - Only the visitor's inputs are stored (localStorage). Futures are derived from them, never stored.
 
-## Open questions (do not decide alone, ask the team)
+## Decisions taken (2026-12-04)
 
-1. Writing and reviewing 4,096 complete futures is not realistic in a 14-hour hackathon. The recommended approach is to write 24 consequence blocks, one per item: "what 2046 looks like in this gallery without this item". The visitor's future is then the 6 blocks of their choices, optionally with a few cross-gallery interaction rules. That still gives 4,096 deterministic futures, but only 24 texts to write and check.
-2. Is AURA's original 2046 the timeline where nothing was erased (all 24 items happened)?
-3. Can the visitor go back and redo the Decision Chamber after seeing the Hall of Tomorrow?
-4. The gallery IDs in the repo (`planet`, `human-body`, `human-mind`, `beyond-earth`, `living-together`, `essentials`) must be aligned with the six galleries above.
+1. Futures are composed from 24 authored "2046 without it" blocks, one per item, plus AURA's original 2046 per gallery (`src/features/decision/museum-timelines.ts`, AI-assisted, labelled speculative, pending review by the futures teammate). Same choices, same future; the future key (0–4,095) allows a per-combination table later.
+2. AURA's original 2046 is the timeline where nothing was erased.
+3. The visitor can return from the Hall and change erasures; the Hall reseals until they confirm again.
+4. The gallery IDs are the room IDs: `planet`, `society`, `health`, `technology`, `culture`, `exploration`. A gallery counts as visited once its room is entered; the Exploration room's last doorway leads to the Decision Chamber.
+5. The exhibit files say deprioritising a past exhibit "never erases history"; this document wins: an erased past item never happened.
 
 ## Rules for AI assistants
 

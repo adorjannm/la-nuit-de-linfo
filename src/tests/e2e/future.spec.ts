@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
+import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY } from '../../domain/constants';
 import type { GalleryId } from '../../domain/types';
+import { roomRoute } from '../../features/walkthrough/rooms/chain';
 import { createInitialVisitorState } from '../../domain/visitor';
 import { TIMELINES } from '../../features/decision/timeline-registry';
 
@@ -40,11 +41,11 @@ test.describe('Hall of Tomorrow gate', () => {
     await seed(page, { visited: GALLERY_IDS.slice(0, 5) });
     await page.goto(ROUTES.future);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow is sealed');
-    await expect(page.getByText('5 of 6 galleries complete')).toBeVisible();
-    await expect(page.getByText('0 of 2 exhibits opened')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Visit The Essentials' })).toHaveAttribute(
+    await expect(page.getByText('5 of 6 galleries visited')).toBeVisible();
+    await expect(page.getByText('Room not visited yet')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Visit Exploration' })).toHaveAttribute(
       'href',
-      galleryRoute('essentials'),
+      roomRoute('exploration'),
     );
 
     await page.goto(ROUTES.letter);
@@ -56,7 +57,7 @@ test.describe('Hall of Tomorrow gate', () => {
     await seed(page, { erase: eraseAll(1), confirmed: false });
     await page.goto(ROUTES.future);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow is sealed');
-    await expect(page.getByText('6 of 6 galleries complete')).toBeVisible();
+    await expect(page.getByText('6 of 6 galleries visited')).toBeVisible();
     await expect(
       page.getByRole('main').getByRole('link', { name: 'Open the Decision Chamber' }).first(),
     ).toHaveAttribute('href', ROUTES.council);
@@ -65,21 +66,21 @@ test.describe('Hall of Tomorrow gate', () => {
 
 test.describe('Hall of Tomorrow', () => {
   test('shows the visitor’s 2046, then reveals and compares AURA’s original', async ({ page }) => {
-    await seed(page, { erase: { ...eraseAll(0), 'beyond-earth': 1 }, confirmed: true });
+    await seed(page, { erase: { ...eraseAll(0), 'exploration': 1 }, confirmed: true });
     await page.goto(ROUTES.future);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow');
 
     const yours = main.getByRole('region', { name: 'Your 2046' });
     await expect(yours.getByRole('listitem')).toHaveCount(GALLERY_IDS.length);
-    const falcon = TIMELINES['beyond-earth'].items[1];
-    const beyond = yours.getByRole('listitem').filter({ hasText: 'Beyond Earth' });
-    await expect(beyond).toContainText(`Erased: ${falcon.title}`);
-    await expect(beyond).toContainText(falcon.withoutIt2046);
-    await expect(beyond).toContainText(SCENARIO);
+    const reusable = TIMELINES['exploration'].items[1];
+    const card = yours.getByRole('listitem').filter({ hasText: 'Exploration' });
+    await expect(card).toContainText(`Erased: ${reusable.title}`);
+    await expect(card).toContainText(reusable.withoutIt2046);
+    await expect(card).toContainText(SCENARIO);
 
     // The original stays hidden until the visitor asks for it.
-    const original = TIMELINES['beyond-earth'].original2046;
+    const original = TIMELINES['exploration'].original2046;
     await expect(main.getByText(original)).toHaveCount(0);
     await main.getByRole('button', { name: 'Reveal AURA’s original 2046' }).click();
     const heading = main.getByRole('heading', { name: 'AURA’s original 2046' });
@@ -87,10 +88,10 @@ test.describe('Hall of Tomorrow', () => {
     const compared = main
       .getByRole('region', { name: 'AURA’s original 2046' })
       .getByRole('listitem')
-      .filter({ hasText: 'Beyond Earth' });
+      .filter({ hasText: 'Exploration' });
     await expect(compared).toContainText(original);
-    await expect(compared).toContainText(falcon.withoutIt2046);
-    await expect(compared).toContainText(`Without ${falcon.title} (${falcon.yearLabel})`);
+    await expect(compared).toContainText(reusable.withoutIt2046);
+    await expect(compared).toContainText(`Without ${reusable.title} (${reusable.yearLabel})`);
 
     await expect(main.getByRole('link', { name: 'Read your letter from 2046' })).toHaveAttribute(
       'href',
@@ -101,8 +102,8 @@ test.describe('Hall of Tomorrow', () => {
   test('changing an erasure in the chamber reseals the Hall until it is confirmed again', async ({ page }) => {
     await seed(page, { erase: eraseAll(2), confirmed: true });
     await page.goto(ROUTES.council);
-    const artemis = TIMELINES['beyond-earth'].items[3];
-    await page.locator(`#erase-${artemis.id}`).check();
+    const megaconstellations = TIMELINES['exploration'].items[3];
+    await page.locator(`#erase-${megaconstellations.id}`).check();
     await expect(page.getByRole('button', { name: 'Confirm my six erasures' })).toBeEnabled();
 
     await page.goto(ROUTES.future);
@@ -112,8 +113,8 @@ test.describe('Hall of Tomorrow', () => {
     await page.getByRole('button', { name: 'Confirm my six erasures' }).click();
     await page.getByRole('link', { name: 'Enter the Hall of Tomorrow' }).click();
     await expect(
-      page.getByRole('region', { name: 'Your 2046' }).getByRole('listitem').filter({ hasText: 'Beyond Earth' }),
-    ).toContainText(`Erased: ${artemis.title}`);
+      page.getByRole('region', { name: 'Your 2046' }).getByRole('listitem').filter({ hasText: 'Exploration' }),
+    ).toContainText(`Erased: ${megaconstellations.title}`);
   });
 });
 
@@ -156,6 +157,6 @@ test.describe('Letter from 2046', () => {
 
     await page.goto(ROUTES.future);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow is sealed');
-    await expect(page.getByText('0 of 6 galleries complete')).toBeVisible();
+    await expect(page.getByText('0 of 6 galleries visited')).toBeVisible();
   });
 });

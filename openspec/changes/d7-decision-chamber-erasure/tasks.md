@@ -73,5 +73,12 @@
 
 ## Workflow follow-up
 
-- Open the follow-up changes: D3 rooms with 4 items and no future station; the items teammate and D5/D6 publishing the real timelines; D1 renaming the gallery IDs and deleting the deprecated strategy/credit code.
+- Open the follow-up changes: futures teammate review of the 30 texts in `museum-timelines.ts`; D1 deleting the deprecated strategy/credit code and the legacy `Gallery` content.
 - Archive this change after merge (`openspec-archive-change`).
+
+## 8. Integration with the rooms on main (2026-12-04, after #74, #81, #83–#87, #100)
+
+- [x] 8.1 Merge `origin/main`: keep main's removal of the atrium and the 2D gallery pages, keep this change's removal of the credits Council. Verify that no `galleryRoute`/`ROUTES.museum` reference is left.
+- [x] 8.2 Rename `GALLERY_IDS` to the room IDs (`planet`, `society`, `health`, `technology`, `culture`, `exploration`, same order as `ROOM_IDS`). Legacy 2D content (`Gallery`, `Exhibit`, sources page) is typed with the deprecated `LegacyGalleryId` (adds `essentials`). Gallery titles come from `ROOM_INFO`. Verify with `npm run typecheck` and the unit tests.
+- [x] 8.3 Replace the demo timelines with `src/features/decision/museum-timelines.ts`, built from the published exhibits P1–E4: title, summary, benefit (positive effects), cost (negative effects) and sources unchanged; three past items in room order, then the present one shown as 2026; 30 AI-assisted speculative 2046 texts (24 "without it", 6 originals) with no figures. Remove the demo notices. Verify with `timeline-registry.test.ts` (valid timelines, 24 unique IDs, items match the room exhibits and their sources, 30 distinct texts).
+- [x] 8.4 Gallery visited = its room was entered: store action `markRoomEntered` (records past and present in one write), called by the rooms after hydration. Exploration's next doorway leads to the Decision Chamber. Verify with the store unit tests and the entrance e2e walk (six rooms → open chamber with 24 radios).

@@ -11,11 +11,12 @@ import Link from 'next/link';
 import { memo, useCallback } from 'react';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { canEnterChamber, getCompletedCount, isGalleryVisited } from '@/domain/completion';
-import { GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
+import { GALLERY_IDS, ROUTES } from '@/domain/constants';
 import { countValidErasures, findItem, getMissingErasures, isSelectionComplete } from '@/domain/timeline';
 import type { GalleryId, GalleryProgress, GalleryTimeline } from '@/domain/types';
 import { LedgerStamp } from '@/features/challenges/archive/spots';
 import { galleryTitle } from '@/features/future/gallery-registry';
+import { roomRoute } from '@/features/walkthrough/rooms/chain';
 import { useIsHydrated } from '@/state/hydration';
 import {
   selectErasures,
@@ -23,7 +24,7 @@ import {
   selectGalleries,
   useVisitorStore,
 } from '@/state/visitor-store';
-import { DEMO_TIMELINE_IDS, TIMELINES, USES_DEMO_TIMELINES } from './timeline-registry';
+import { TIMELINES } from './timeline-registry';
 
 function listTitles(ids: readonly GalleryId[]): string {
   const titles = ids.map(galleryTitle);
@@ -40,14 +41,14 @@ function ChamberGate({ galleries }: { galleries: Record<GalleryId, GalleryProgre
         Visit every gallery first
       </h2>
       <p className="mx-auto mt-3 max-w-[52ch] text-ink-soft">
-        The chamber opens once you have seen the past and present of all six galleries.{' '}
+        The chamber opens once you have walked through all six galleries.{' '}
         {getCompletedCount({ galleries })} of {GALLERY_IDS.length} visited.
       </p>
       <ul className="mt-6 divide-y divide-rule border-y border-rule text-left">
         {remaining.map((id) => (
           <li key={id} className="flex items-center justify-between gap-4 py-3.5">
             <span className="font-serif text-xl">{galleryTitle(id)}</span>
-            <Link href={galleryRoute(id)} className={buttonClasses('secondary', 'shrink-0 text-sm')}>
+            <Link href={roomRoute(id)} className={buttonClasses('secondary', 'shrink-0 text-sm')}>
               Visit<span className="sr-only"> {galleryTitle(id)}</span>
             </Link>
           </li>
@@ -182,13 +183,6 @@ export function DecisionChamber() {
         <LedgerStamp />
       </header>
 
-      {USES_DEMO_TIMELINES ? (
-        <p className="mx-auto mt-6 max-w-2xl rounded border border-dashed border-brass px-4 py-2 text-center text-sm">
-          Demo content: the items of {listTitles(DEMO_TIMELINE_IDS)} are placeholders until they are
-          published.
-        </p>
-      ) : null}
-
       {!open ? (
         <ChamberGate galleries={galleries} />
       ) : (
@@ -256,8 +250,8 @@ export function DecisionChamber() {
       )}
 
       <nav aria-label="Decision Chamber" className="mt-14 flex justify-center">
-        <Link href={ROUTES.museum} className="text-link">
-          Back to the atrium
+        <Link href={roomRoute('exploration')} className="text-link">
+          Back to the Exploration room
         </Link>
       </nav>
     </div>

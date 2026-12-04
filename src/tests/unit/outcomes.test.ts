@@ -70,7 +70,7 @@ describe('getOutcome', () => {
 
   it('is deterministic', () => {
     const p = progress('c', 20);
-    expect(getOutcome(fakeGallery('essentials'), p)).toEqual(getOutcome(fakeGallery('essentials'), p));
+    expect(getOutcome(fakeGallery('culture'), p)).toEqual(getOutcome(fakeGallery('culture'), p));
   });
 
   it('does not depend on opened stations', () => {
@@ -85,9 +85,9 @@ describe('getAllOutcomes', () => {
   });
 
   it('follows GALLERY_IDS order and skips galleries without a strategy', () => {
-    const state = stateWith({ essentials: ['c', 10], planet: ['a', 30], 'human-mind': ['b', 0] });
+    const state = stateWith({ culture: ['c', 10], planet: ['a', 30], 'technology': ['b', 0] });
     const outcomes = getAllOutcomes(state, galleries);
-    expect(outcomes.map((o) => o.galleryId)).toEqual(['planet', 'human-mind', 'essentials']);
+    expect(outcomes.map((o) => o.galleryId)).toEqual(['planet', 'technology', 'culture']);
     expect(outcomes.map((o) => o.tier)).toEqual(['high', 'none', 'limited']);
   });
 
@@ -97,7 +97,7 @@ describe('getAllOutcomes', () => {
   });
 
   it('skips galleries missing from a partial registry', () => {
-    const state = stateWith({ planet: ['a', 5], essentials: ['b', 5] });
+    const state = stateWith({ planet: ['a', 5], culture: ['b', 5] });
     const outcomes = getAllOutcomes(state, { planet: galleries.planet });
     expect(outcomes.map((o) => o.galleryId)).toEqual(['planet']);
   });

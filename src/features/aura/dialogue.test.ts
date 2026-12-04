@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GALLERY_IDS, ROUTES, STATIONS, galleryRoute } from '@/domain/constants';
+import { GALLERY_IDS, ROUTES, STATIONS } from '@/domain/constants';
 import type { CuratorEvent, GalleryProgress } from '@/domain/types';
 import { createInitialVisitorState } from '@/domain/visitor';
 import { TIMELINES } from '@/features/decision/timeline-registry';
@@ -35,7 +35,7 @@ describe('AURA prompting', () => {
     expect(getAutomaticPrompt(welcome, 'guided', previous, 30_000)).toBeUndefined();
 
     const firstExhibit = getAutomaticPrompt(exhibit, 'guided', undefined, 0);
-    const sameDialogue = { ...exhibit, galleryId: 'essentials' } as const;
+    const sameDialogue = { ...exhibit, galleryId: 'culture' } as const;
     expect(getAutomaticPrompt(sameDialogue, 'guided', firstExhibit, 30_000)).toBeUndefined();
   });
 
@@ -46,12 +46,12 @@ describe('AURA prompting', () => {
 
   it('matches only routes with dedicated automatic reactions', () => {
     expect(getRouteEvent(ROUTES.entrance)).toEqual(welcome);
-    expect(getRouteEvent(galleryRoute('planet'))).toEqual({ type: 'gallery-enter', galleryId: 'planet' });
+    expect(getRouteEvent('/rooms/planet/')).toBeUndefined();
     expect(getRouteEvent(ROUTES.future)).toEqual({ type: 'future-enter' });
     expect(getRouteEvent(ROUTES.council)).toBeUndefined();
     expect(getRouteEvent(ROUTES.letter)).toBeUndefined();
-    expect(getRouteEvent('/museum/mars/')).toBeUndefined();
-    expect(getRouteEvent('/museum/planet/unknown/')).toBeUndefined();
+    expect(getRouteEvent('/museum/')).toBeUndefined();
+    expect(getRouteEvent('/museum/planet/')).toBeUndefined();
   });
 
   it('offers useful manual help in the Decision Chamber and at the Hall gate', () => {

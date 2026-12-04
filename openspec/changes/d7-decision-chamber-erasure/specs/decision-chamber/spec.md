@@ -8,15 +8,15 @@ Lets the visitor change the timeline after the galleries: in the Decision Chambe
 
 ### Requirement: Every gallery offers four erasable items
 
-For each of the six galleries, the Decision Chamber SHALL list that gallery's 4 items in timeline order: three past items (2006–2025) followed by one present item (2026). Each item SHALL show its year, title, benefit and cost in text.
+For each of the six galleries, the Decision Chamber SHALL list that gallery's 4 items in timeline order: three past items (2006–2025) followed by one present item (2026). The items SHALL be the four exhibits the gallery's room shows, with the same title, benefits, costs and sources. Each item SHALL show its year, title, benefit and cost in text.
 
 #### Scenario: Reading a gallery's items
 - **WHEN** a visitor opens the Decision Chamber after visiting all six galleries
 - **THEN** each gallery shows four items, the 2026 item last, each with year, title, benefit and cost
 
-#### Scenario: Demo items before content is published
-- **WHEN** a gallery's real items are not published yet
-- **THEN** its items are shown with a visible demo label
+#### Scenario: Same items as the room
+- **WHEN** a visitor compares the Technology items in the chamber with the Technology room
+- **THEN** both show AI data centres, smartphones, facial recognition and autonomous machines, with the same benefits and costs
 
 ### Requirement: Exactly one erasure per gallery
 
@@ -44,11 +44,15 @@ The visitor SHALL be able to confirm only when all six galleries have a valid er
 
 ### Requirement: The chamber opens after the galleries
 
-The Decision Chamber SHALL accept erasures only after the visitor has opened the past and present exhibits of all six galleries. Before that it SHALL list the galleries still to visit, with links to them. Visiting a gallery SHALL NOT require any choice inside the gallery.
+The Decision Chamber SHALL accept erasures only after the visitor has entered the rooms of all six galleries. Before that it SHALL list the galleries still to visit, with links to their rooms. Visiting a gallery SHALL NOT require any choice inside the gallery.
 
 #### Scenario: Galleries still to visit
-- **WHEN** a visitor who has visited four galleries opens the Decision Chamber
-- **THEN** the chamber shows no erase controls and links the two remaining galleries
+- **WHEN** a visitor who has entered four rooms opens the Decision Chamber
+- **THEN** the chamber shows no erase controls and links the two remaining rooms
+
+#### Scenario: Walking the six rooms
+- **WHEN** a visitor walks from the entrance through the six rooms
+- **THEN** the last doorway leads into the Decision Chamber, open, with four items per gallery
 
 ### Requirement: Choices persist locally
 
@@ -64,7 +68,7 @@ Erasures and their confirmation SHALL be stored only in the visitor's browser, t
 
 ### Requirement: No credits or strategies in the visitor flow
 
-The Decision Chamber, Hall of Tomorrow, letter, atrium and home and about pages SHALL NOT show credits, budgets, investment tiers or strategy choices.
+The Decision Chamber, Hall of Tomorrow, letter, rooms and home and about pages SHALL NOT show credits, budgets, investment tiers or strategy choices.
 
 #### Scenario: Opening the Decision Chamber
 - **WHEN** a visitor opens the Decision Chamber

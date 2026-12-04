@@ -16,7 +16,7 @@ describe('archive numbers', () => {
     expect(new Set(numbers).size).toBe(GALLERY_IDS.length * STATIONS.length);
     expect(numbers.filter((number) => !number.startsWith('2046.'))).toEqual(['1846.PL.02']);
     expect(archiveNumber('essentials', 'future')).toBe('2046.ES.03');
-    expect(archiveNumber('human-mind', 'past')).toBe('2046.HM.01');
+    expect(archiveNumber('technology', 'past')).toBe('2046.TE.01');
   });
 
   it('marks exactly one plaque as anomalous', () => {

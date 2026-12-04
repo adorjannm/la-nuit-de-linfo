@@ -75,22 +75,22 @@ describe('investment amounts', () => {
 
 describe('budget', () => {
   it('sums spent and remaining', () => {
-    const s = withInvestments({ planet: 30, essentials: 25 });
+    const s = withInvestments({ planet: 30, culture: 25 });
     expect(getSpent(s)).toBe(55);
     expect(getRemaining(s)).toBe(45);
   });
 
   it('allows exactly 100 and rejects over-limit', () => {
-    const s = withInvestments({ planet: 50, 'human-body': 45 });
-    expect(canAllocate(s, 'human-mind', 5)).toBe(true);
-    expect(canAllocate(s, 'human-mind', 10)).toBe(false);
+    const s = withInvestments({ planet: 50, 'health': 45 });
+    expect(canAllocate(s, 'technology', 5)).toBe(true);
+    expect(canAllocate(s, 'technology', 10)).toBe(false);
   });
 
   it('allows decreasing and reallocating the same gallery', () => {
     const s = withInvestments({ planet: 100 });
     expect(canAllocate(s, 'planet', 40)).toBe(true);
     expect(canAllocate(s, 'planet', 100)).toBe(true);
-    expect(canAllocate(s, 'essentials', 5)).toBe(false);
+    expect(canAllocate(s, 'culture', 5)).toBe(false);
   });
 
   it('rejects unknown galleries and invalid amounts', () => {
@@ -101,9 +101,9 @@ describe('budget', () => {
   });
 
   it('validates bulk reallocation atomically', () => {
-    const s = withInvestments({ planet: 60, essentials: 40 });
-    expect(canAllocateAll(s, { planet: 20, 'human-body': 40 })).toBe(true);
-    expect(canAllocateAll(s, { 'human-body': 5 })).toBe(false);
+    const s = withInvestments({ planet: 60, culture: 40 });
+    expect(canAllocateAll(s, { planet: 20, 'health': 40 })).toBe(true);
+    expect(canAllocateAll(s, { 'health': 5 })).toBe(false);
     expect(canAllocateAll(s, { planet: 20, mars: 5 })).toBe(false);
     expect(canAllocateAll(s, { planet: 2 })).toBe(false);
   });
@@ -134,7 +134,7 @@ describe('completion', () => {
     const s = completeAll(createInitialVisitorState());
     expect(getCompletedCount(s)).toBe(6);
     expect(canEnterChamber(s)).toBe(true);
-    s.galleries.essentials.visited = ['past'];
+    s.galleries.culture.visited = ['past'];
     expect(getCompletedCount(s)).toBe(5);
     expect(canEnterChamber(s)).toBe(false);
   });
@@ -194,7 +194,7 @@ describe('sanitizeVisitorState (persisted input)', () => {
       extra: true,
       galleries: {
         planet: { visited: ['future', 'past', 'past', 'attic'], strategy: 'd', investment: 7 },
-        'human-body': { visited: ['present'], strategy: 'c', investment: 20 },
+        'health': { visited: ['present'], strategy: 'c', investment: 20 },
         mars: { visited: ['past'], strategy: 'a', investment: 5 },
       },
       preferences: { assistance: 'loud', navigation: 'accessible' },
@@ -205,7 +205,7 @@ describe('sanitizeVisitorState (persisted input)', () => {
     expect(out.started).toBe(false);
     expect(out.tour).toBe('free');
     expect(out.galleries.planet).toEqual({ visited: ['past', 'future'], strategy: null, investment: 0 });
-    expect(out.galleries['human-body']).toEqual({ visited: ['present'], strategy: 'c', investment: 20 });
+    expect(out.galleries['health']).toEqual({ visited: ['present'], strategy: 'c', investment: 20 });
     expect(out.galleries).not.toHaveProperty('mars');
     expect(out.preferences).toEqual({ assistance: 'discreet', navigation: 'accessible' });
     expect(out.foundAnomalies).toEqual(['ok-id']);
@@ -215,7 +215,7 @@ describe('sanitizeVisitorState (persisted input)', () => {
   it('keeps valid erasures and drops unknown galleries or malformed IDs', () => {
     const out = sanitizeVisitorState({
       ...createInitialVisitorState(),
-      erasures: { planet: 'planet-item-2', essentials: 'Bad ID', mars: 'mars-item-1', 'human-body': 7 },
+      erasures: { planet: 'planet-item-2', culture: 'Bad ID', mars: 'mars-item-1', 'health': 7 },
       erasuresConfirmed: true,
     });
     expect(out.erasures).toEqual({ planet: 'planet-item-2' });
@@ -246,7 +246,7 @@ describe('sanitizeVisitorState (persisted input)', () => {
   it('resets all allocations (keeps choices) when the stored total exceeds the budget', () => {
     const s = completeAll(createInitialVisitorState());
     s.galleries.planet.investment = 60;
-    s.galleries.essentials.investment = 60;
+    s.galleries.culture.investment = 60;
     const out = sanitizeVisitorState(s);
     expect(getSpent(out)).toBe(0);
     expect(out.galleries.planet.strategy).toBe('a');

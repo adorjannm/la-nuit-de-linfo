@@ -2,14 +2,10 @@ import { CircleCheck } from 'lucide-react';
 import Link from 'next/link';
 import { buttonClasses } from '@/components/ui/button';
 import { isGalleryVisited } from '@/domain/completion';
-import { GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
+import { GALLERY_IDS, ROUTES } from '@/domain/constants';
+import { FIRST_ROOM_HREF, roomRoute } from '@/features/walkthrough/rooms/chain';
 import type { GalleryId, GalleryProgress } from '@/domain/types';
 import { galleryTitle } from './gallery-registry';
-
-function missingSteps(progress: GalleryProgress): string {
-  const opened = (['past', 'present'] as const).filter((s) => progress.visited.includes(s)).length;
-  return `${opened} of 2 exhibits opened`;
-}
 
 /** Point on the seal ring, in the door drawing's coordinates. */
 function ringPoint(angle: number, r: number) {
@@ -109,11 +105,11 @@ export function HallLocked({
       <p className="leading-relaxed mx-auto mt-4 max-w-[52ch] text-lg text-ink-soft">
         {allVisited
           ? 'You have seen every gallery. In the Decision Chamber, erase one moment from each timeline and confirm: your 2046 takes shape from those six erasures.'
-          : 'Visit the past and present of every gallery, then erase one moment per gallery in the Decision Chamber. Your 2046 takes shape from those six erasures.'}
+          : 'Walk through every gallery, then erase one moment per gallery in the Decision Chamber. Your 2046 takes shape from those six erasures.'}
       </p>
 
       <p className="mt-8 font-serif text-2xl text-highlight lining-nums" id="hall-progress-label">
-        {completed} of {GALLERY_IDS.length} galleries complete
+        {completed} of {GALLERY_IDS.length} galleries visited
       </p>
 
       {allVisited ? (
@@ -128,16 +124,16 @@ export function HallLocked({
               <li key={id} className="flex items-center justify-between gap-4 py-3.5">
                 <div>
                   <p className="font-serif text-xl">{galleryTitle(id)}</p>
-                  {isDone ? null : <p className="text-sm text-ink-soft">{missingSteps(galleries[id])}</p>}
+                  {isDone ? null : <p className="text-sm text-ink-soft">Room not visited yet</p>}
                 </div>
                 {isDone ? (
                   <span className="flex items-center gap-1.5 text-sm font-medium text-highlight">
                     <CircleCheck aria-hidden="true" className="size-4" />
-                    Complete
+                    Visited
                   </span>
                 ) : (
                   <Link
-                    href={galleryRoute(id)}
+                    href={roomRoute(id)}
                     className="inline-flex min-h-11 shrink-0 items-center rounded-[2px] border border-rule-strong px-4 text-sm font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-accent-ink"
                   >
                     Visit<span className="sr-only"> {galleryTitle(id)}</span>
@@ -150,8 +146,8 @@ export function HallLocked({
       )}
 
       <nav aria-label="Hall" className="mt-8 flex flex-wrap justify-center gap-6">
-        <Link href={ROUTES.museum} className="text-link">
-          Back to the atrium
+        <Link href={FIRST_ROOM_HREF} className="text-link">
+          Walk the rooms
         </Link>
         {allVisited ? null : (
           <Link href={ROUTES.council} className="text-link">

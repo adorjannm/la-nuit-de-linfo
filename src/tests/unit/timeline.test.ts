@@ -33,18 +33,18 @@ describe('validateTimeline', () => {
       items: [
         { ...t.items[0], period: 'present' },
         { ...t.items[1], id: t.items[0].id },
-        { ...t.items[2], galleryId: 'essentials', cost: ' ' },
+        { ...t.items[2], galleryId: 'culture', cost: ' ' },
       ],
       original2046: '',
     } as unknown as GalleryTimeline;
-    const problems = validateTimeline(broken, 'essentials');
+    const problems = validateTimeline(broken, 'culture');
     expect(problems).toEqual(
       expect.arrayContaining([
-        'planet: registered under essentials',
+        'planet: registered under culture',
         'planet: expected 4 items, found 3',
         'planet: item 1 must be past',
         'planet: duplicate item ID planet-item-1',
-        'planet: item planet-item-3 belongs to essentials',
+        'planet: item planet-item-3 belongs to culture',
         'planet: item planet-item-3 has no cost',
         'planet: missing original2046',
       ]),
@@ -55,22 +55,22 @@ describe('validateTimeline', () => {
 describe('erasure selection', () => {
   it('accepts only items of their own gallery', () => {
     expect(isItemOfGallery(timelines.planet, 'planet-item-2')).toBe(true);
-    expect(isItemOfGallery(timelines.planet, 'essentials-item-2')).toBe(false);
+    expect(isItemOfGallery(timelines.planet, 'culture-item-2')).toBe(false);
     expect(isItemOfGallery(undefined, 'planet-item-2')).toBe(false);
   });
 
   it('treats foreign or unknown items as no erasure', () => {
-    const selection = { planet: 'essentials-item-1', essentials: 'essentials-item-3', 'human-body': 'nope' };
-    expect(Object.keys(getValidErasures(selection, timelines))).toEqual(['essentials']);
+    const selection = { planet: 'culture-item-1', culture: 'culture-item-3', 'health': 'nope' };
+    expect(Object.keys(getValidErasures(selection, timelines))).toEqual(['culture']);
     expect(countValidErasures(selection, timelines)).toBe(1);
-    expect(getMissingErasures(selection, timelines)).toEqual(GALLERY_IDS.filter((id) => id !== 'essentials'));
+    expect(getMissingErasures(selection, timelines)).toEqual(GALLERY_IDS.filter((id) => id !== 'culture'));
   });
 
   it('is complete only with six valid erasures', () => {
     const selection = eraseAll(2);
     expect(isSelectionComplete(selection, timelines)).toBe(true);
     expect(isSelectionComplete({ ...selection, planet: undefined }, timelines)).toBe(false);
-    expect(isSelectionComplete(selection, { ...timelines, essentials: undefined })).toBe(false);
+    expect(isSelectionComplete(selection, { ...timelines, culture: undefined })).toBe(false);
   });
 });
 

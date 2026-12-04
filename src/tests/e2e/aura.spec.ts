@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
+import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY } from '../../domain/constants';
 import { createInitialVisitorState } from '../../domain/visitor';
 import { TIMELINES } from '../../features/decision/timeline-registry';
+import { roomRoute } from '../../features/walkthrough/rooms/chain';
 
 test('default welcome is non-modal, announces once and can be reopened and dismissed with keys', async ({ page }) => {
   await page.goto(ROUTES.entrance);
@@ -11,10 +12,10 @@ test('default welcome is non-modal, announces once and can be reopened and dismi
   await expect(curator.getByRole('status')).toContainText('Welcome, time traveler');
   expect(await curator.locator(':focus').count()).toBe(0);
 
-  const explore = page.getByRole('button', { name: 'Explore freely' });
-  await explore.focus();
+  const enter = page.getByRole('main').getByRole('link', { name: 'Enter the museum' });
+  await enter.focus();
   await expect(launcher).toHaveAttribute('aria-expanded', 'true');
-  await expect(explore).toBeFocused();
+  await expect(enter).toBeFocused();
 
   await launcher.focus();
   await page.keyboard.press('Tab');
@@ -29,29 +30,21 @@ test('default welcome is non-modal, announces once and can be reopened and dismi
   await expect(launcher).toBeFocused();
 });
 
-test('Guided respects the cross-route cooldown and Silent persists without hiding manual help', async ({ page }) => {
-  await page.clock.install();
+test('Guided persists across rooms and Silent persists without hiding manual help', async ({ page }) => {
   await page.goto(ROUTES.entrance);
   const curator = page.getByRole('complementary', { name: 'Museum curator' });
   const launcher = curator.getByRole('button', { name: 'AURA', exact: true });
   const frequency = curator.getByLabel('AURA frequency');
-  const planet = page.getByRole('navigation', { name: 'Floor plan' }).getByRole('link', { name: /^The Planet/ });
   await expect(frequency).toHaveValue('discreet');
   await frequency.selectOption('guided');
-  await curator.getByRole('link', { name: 'Go to the atrium' }).click();
-  await expect(page).toHaveURL(ROUTES.museum);
-  await planet.click();
-  await expect(page).toHaveURL(galleryRoute('planet'));
-  await expect(launcher).toHaveAttribute('aria-expanded', 'false');
+  await curator.getByRole('link', { name: 'Go to the first room' }).click();
+  await expect(page).toHaveURL(roomRoute('planet'));
+  await expect(page.getByRole('heading', { level: 1, name: 'Planet' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Atrium', exact: true }).click();
-  await expect(page).toHaveURL(ROUTES.museum);
-  await page.clock.fastForward(8_100);
-  await planet.click();
-  await expect(curator.getByRole('heading', { name: 'Welcome to The Planet' })).toBeVisible();
-  expect(await curator.locator(':focus').count()).toBe(0);
-
+  // The rooms raise no route event, so AURA waits to be asked.
   await page.reload();
+  await expect(launcher).toHaveAttribute('aria-expanded', 'false');
+  await launcher.click();
   await expect(frequency).toHaveValue('guided');
   await frequency.selectOption('silent');
   await page.reload();
@@ -60,7 +53,7 @@ test('Guided respects the cross-route cooldown and Silent persists without hidin
   await expect(curator.getByRole('status')).toBeEmpty();
   await launcher.click();
   await expect(frequency).toHaveValue('silent');
-  await expect(curator.getByRole('heading', { name: 'Welcome to The Planet' })).toBeVisible();
+  await expect(curator.getByRole('heading', { name: 'Explore the museum' })).toBeVisible();
   await curator.getByRole('button', { name: 'Dismiss AURA' }).click();
   await expect(launcher).toHaveAttribute('aria-expanded', 'false');
 });
@@ -84,8 +77,8 @@ test('AURA explains the Hall gate, opens the Decision Chamber at the sixth galle
     VISITOR_STORAGE_KEY,
     JSON.stringify({ version: 1, state }),
   ]);
-  await page.goto(galleryRoute('planet'));
-  await page.getByRole('button', { name: /Present · 2026/ }).click();
+  // Entering the last unvisited room completes the sixth gallery and opens the chamber.
+  await page.goto(roomRoute('planet'));
   await expect(curator.getByRole('heading', { name: 'The Decision Chamber is open' })).toBeVisible();
   await expect(curator.getByRole('link', { name: 'Open the Decision Chamber' })).toHaveAttribute('href', ROUTES.council);
 

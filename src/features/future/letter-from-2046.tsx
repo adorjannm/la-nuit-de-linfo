@@ -13,7 +13,7 @@ import { ROUTES } from '@/domain/constants';
 import { buildLetter } from '@/domain/letter';
 import { useVisitorStore } from '@/state/visitor-store';
 import { galleryTitle } from './gallery-registry';
-import { DemoContentNotice, HallLoading, useHallState } from './hall-of-tomorrow';
+import { HallLoading, useHallState } from './hall-of-tomorrow';
 import { HallLocked } from './hall-locked';
 
 function ResetVisit() {
@@ -79,7 +79,6 @@ export function LetterFrom2046() {
   return (
     <div>
       <div className="print:hidden">
-        <DemoContentNotice />
       </div>
 
       <article

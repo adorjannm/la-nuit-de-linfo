@@ -15,6 +15,11 @@ import type {
 } from './constants';
 
 export type GalleryId = (typeof GALLERY_IDS)[number];
+/**
+ * @deprecated Owner of legacy 2D gallery content (`Gallery`, `Exhibit`): the six galleries plus
+ * the retired Essentials gallery, still listed on the sources page. Nothing in the visit reads it.
+ */
+export type LegacyGalleryId = GalleryId | 'essentials';
 export type Station = (typeof STATIONS)[number];
 /** @deprecated Strategies left the visitor flow (docs/decision-chamber.md). */
 export type StrategyId = (typeof STRATEGY_IDS)[number];
@@ -50,7 +55,7 @@ export interface AssetCredit {
 
 export interface Exhibit {
   id: string;
-  galleryId: GalleryId;
+  galleryId: LegacyGalleryId;
   period: Station;
   yearLabel: string;
   title: string;
@@ -98,7 +103,7 @@ export interface GalleryTheme {
 }
 
 export interface Gallery {
-  id: GalleryId;
+  id: LegacyGalleryId;
   title: string;
   description: string;
   theme: GalleryTheme;
@@ -190,7 +195,7 @@ export interface SensorReading {
 
 /** @deprecated Replaced by `GalleryFuture` from `@/domain/timeline`. */
 export interface Outcome {
-  galleryId: GalleryId;
+  galleryId: LegacyGalleryId;
   scenario: FutureScenario;
   investment: number;
   tier: InvestmentTier;

@@ -3,15 +3,11 @@
  * Changing anything here is a contract change: coordinate with D1 (and D7 for budget rules).
  */
 
-/** Ordered gallery IDs. Hall of Tomorrow order follows this list. */
-export const GALLERY_IDS = [
-  'planet',
-  'human-body',
-  'human-mind',
-  'beyond-earth',
-  'living-together',
-  'essentials',
-] as const;
+/**
+ * Ordered gallery IDs: the six walkable rooms, in visiting order (same as `ROOM_IDS` in
+ * features/walkthrough/rooms/chain.ts). Decision Chamber, Hall and future-key order follow it.
+ */
+export const GALLERY_IDS = ['planet', 'society', 'health', 'technology', 'culture', 'exploration'] as const;
 
 /** Ordered stations inside every gallery. */
 export const STATIONS = ['past', 'present', 'future'] as const;
@@ -63,10 +59,9 @@ export const STABLE_ID_MAX_LENGTH = 64;
 /** Maximum stored length of an evidence-decision rationale. */
 export const EVIDENCE_REASON_MAX_LENGTH = 1000;
 
-/** Application routes. Gallery routes are `/museum/<GalleryId>/`. */
+/** Application routes. The walkable rooms are `/rooms/<RoomId>/` (see features/walkthrough/rooms/chain.ts). */
 export const ROUTES = {
   entrance: '/',
-  museum: '/museum/',
   council: '/council/',
   future: '/future/',
   letter: '/future/letter/',
@@ -81,6 +76,3 @@ export const ROUTES = {
   dataDetective: '/challenges/data-detective/',
 } as const;
 
-export function galleryRoute(galleryId: (typeof GALLERY_IDS)[number]): string {
-  return `/museum/${galleryId}/`;
-}

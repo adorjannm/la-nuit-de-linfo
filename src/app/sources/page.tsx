@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FUTURE_LABEL } from '@/content/galleries/planet';
 import { sources } from '@/content/sources';
-import { ROUTES, galleryRoute } from '@/domain/constants';
+import { ROUTES } from '@/domain/constants';
 import { PUBLISHED_GALLERIES } from '@/features/sources/published-galleries';
 import {
   OTHER_ROOM,
@@ -103,9 +103,7 @@ export default function Page() {
         {index.groups.map((group) => (
           <section key={group.galleryId} aria-labelledby={`room-${group.galleryId}`} className="mt-8">
             <h3 id={`room-${group.galleryId}`} className="font-serif text-xl">
-              <Link href={galleryRoute(group.galleryId)} className="underline decoration-line underline-offset-4 hover:decoration-charcoal">
-                {group.galleryTitle}
-              </Link>
+              {group.galleryTitle}
             </h3>
             <ul className="mt-3">
               {group.entries.map((entry) => (
@@ -145,7 +143,7 @@ export default function Page() {
             <Link href={ROUTES.credits}>Media credits</Link>
           </li>
           <li>
-            <Link href={ROUTES.museum}>Back to the museum</Link>
+            <Link href={ROUTES.entrance}>Back to the entrance</Link>
           </li>
         </ul>
       </nav>

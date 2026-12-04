@@ -54,6 +54,11 @@ export interface VisitorActions {
   startVisit(tour: TourMode): void;
   /** Idempotent. Call only when a station's detail is actually opened. */
   markVisited(galleryId: GalleryId, station: Station): void;
+  /**
+   * Idempotent. The visitor walked into this gallery's room, which shows its past and present
+   * exhibits together: records both stations in one write, so the gallery counts as visited.
+   */
+  markRoomEntered(galleryId: GalleryId): void;
   /** @deprecated Strategies left the visitor flow (docs/decision-chamber.md). */
   setStrategy(galleryId: GalleryId, strategy: StrategyId): void;
   /** @deprecated Credits left the visitor flow (docs/decision-chamber.md). */
@@ -121,6 +126,18 @@ export function createVisitorStore({ getStorage = getBrowserStorage }: CreateVis
             updateGallery(galleryId, (progress) => ({
               ...progress,
               visited: STATIONS.filter((s) => s === station || progress.visited.includes(s)),
+            }));
+          },
+
+          markRoomEntered(galleryId) {
+            if (!isGalleryId(galleryId)) return;
+            const { visited } = get().galleries[galleryId];
+            if (visited.includes('past') && visited.includes('present')) return;
+            updateGallery(galleryId, (progress) => ({
+              ...progress,
+              visited: STATIONS.filter(
+                (s) => s === 'past' || s === 'present' || progress.visited.includes(s),
+              ),
             }));
           },
 

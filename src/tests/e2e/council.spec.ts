@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
+import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY } from '../../domain/constants';
 import type { GalleryId } from '../../domain/types';
 import { createInitialVisitorState } from '../../domain/visitor';
 import { TIMELINES } from '../../features/decision/timeline-registry';
+import { roomRoute } from '../../features/walkthrough/rooms/chain';
 
 /*
  * Decision Chamber (`/council/`, docs/decision-chamber.md) plus the GreenSkill render guard
@@ -24,7 +25,7 @@ async function groupsRerenderedBy(page: Page, action: () => Promise<void>): Prom
   return page.evaluate((groups) => window.__greenskill.touched(groups), GROUPS);
 }
 
-/** Seeds a visit: `visited` galleries have their past and present opened. */
+/** Seeds a visit: `visited` galleries' rooms were entered (past and present recorded). */
 async function seed(page: Page, visited: readonly GalleryId[]) {
   const state = createInitialVisitorState();
   state.started = true;
@@ -51,9 +52,9 @@ test('stays closed and links the galleries still to visit', async ({ page }) => 
   await page.goto(ROUTES.council);
   await expect(page.getByRole('heading', { name: 'Visit every gallery first' })).toBeVisible();
   await expect(page.getByText('4 of 6 visited.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Visit The Essentials' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Visit Exploration' })).toHaveAttribute(
     'href',
-    galleryRoute('essentials'),
+    roomRoute('exploration'),
   );
   await expect(page.getByRole('radio')).toHaveCount(0);
   // The archive anomaly stays reachable before the chamber opens.
@@ -69,7 +70,7 @@ test('erasing needs one item in every gallery, then confirms and opens the Hall'
 
   for (const id of GALLERY_IDS.slice(0, 5)) await radio(page, id, 1).check();
   await expect(status(page)).toContainText('5 of 6 galleries chosen');
-  await expect(status(page)).toContainText('Still to choose: The Essentials.');
+  await expect(status(page)).toContainText('Still to choose: Exploration.');
   await expect(confirm).toBeDisabled();
 
   // Changing a choice replaces it.
@@ -77,7 +78,7 @@ test('erasing needs one item in every gallery, then confirms and opens the Hall'
   await expect(radio(page, 'planet', 1)).not.toBeChecked();
   await expect(page.getByText('Erased: ' + TIMELINES.planet.items[3].title)).toBeVisible();
 
-  await radio(page, 'essentials', 0).check();
+  await radio(page, 'exploration', 0).check();
   await expect(status(page)).toContainText('6 of 6 galleries chosen');
   await confirm.click();
   await expect(page.getByText('Your six erasures are confirmed.')).toBeVisible();
@@ -99,7 +100,7 @@ test('choosing in one gallery re-renders only that gallery', async ({ page }) =>
     await expect(status(page)).toContainText('1 of 6');
   });
   const second = await groupsRerenderedBy(page, async () => {
-    await radio(page, 'beyond-earth', 2).check();
+    await radio(page, 'exploration', 2).check();
     await expect(status(page)).toContainText('2 of 6');
   });
   const change = await groupsRerenderedBy(page, async () => {

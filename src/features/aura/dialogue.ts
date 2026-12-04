@@ -4,12 +4,12 @@ import {
   getCompletedCount,
   isGalleryComplete,
 } from '@/domain/completion';
-import { GALLERY_IDS, ROUTES, galleryRoute } from '@/domain/constants';
-import { isGalleryId } from '@/domain/guards';
+import { GALLERY_IDS, ROUTES } from '@/domain/constants';
 import { countValidErasures, getMissingErasures } from '@/domain/timeline';
 import type { AssistanceMode, CuratorEvent, GalleryId, Station, VisitorState } from '@/domain/types';
 import { getAnomaly } from '@/features/challenges/archive/anomalies';
 import { TIMELINES } from '@/features/decision/timeline-registry';
+import { FIRST_ROOM_HREF, ROOM_INFO } from '@/features/walkthrough/rooms/chain';
 
 export interface CuratorMessage {
   title: string;
@@ -17,14 +17,11 @@ export interface CuratorMessage {
   action?: { label: string; href: string };
 }
 
-const galleryNames: Record<GalleryId, string> = {
-  planet: 'The Planet',
-  'human-body': 'The Human Body',
-  'human-mind': 'The Human Mind',
-  'beyond-earth': 'Beyond Earth',
-  'living-together': 'Living Together',
-  essentials: 'The Essentials',
-};
+/** Gallery names as the rooms sign them (Planet, Society, …). */
+const galleryNames = Object.fromEntries(GALLERY_IDS.map((id) => [id, ROOM_INFO[id].title])) as Record<
+  GalleryId,
+  string
+>;
 
 const stationGuidance: Record<Station, CuratorMessage> = {
   past: {
@@ -41,7 +38,7 @@ const stationGuidance: Record<Station, CuratorMessage> = {
   },
 };
 
-const museumAction = { label: 'Go to the atrium', href: ROUTES.museum };
+const museumAction = { label: 'Go to the first room', href: FIRST_ROOM_HREF };
 const chamberAction = { label: 'Open the Decision Chamber', href: ROUTES.council };
 const fieldNotesAction = { label: 'Open your field notes', href: ROUTES.archive };
 
@@ -50,13 +47,13 @@ export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
     case 'welcome':
       return {
         title: 'Welcome, time traveler',
-        text: 'I’m AURA, your curator from 2046. Begin in the atrium and choose any of the six galleries to help reconstruct our archive.',
+        text: 'I’m AURA, your curator from 2046. Step through the doorway and walk from room to room to help reconstruct our archive.',
         action: museumAction,
       };
     case 'gallery-enter':
       return {
-        title: `Welcome to ${galleryNames[event.galleryId]}`,
-        text: 'Open the past and present exhibits to complete this gallery. Once all six are complete, the Decision Chamber opens.',
+        title: `Welcome to the ${galleryNames[event.galleryId]} gallery`,
+        text: 'Four moments wait in this room: three from the past and one from 2026. Weigh what each gave us and what it cost. Once you have walked through all six rooms, the Decision Chamber opens.',
       };
     case 'exhibit-open':
       return stationGuidance[event.station];
@@ -68,15 +65,15 @@ export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
         action: chamberAction,
       };
     case 'gallery-complete':
+      // Fires as the visitor walks into a room for the first time (entering records the gallery).
       return {
-        title: `${galleryNames[event.galleryId]} complete`,
-        text: 'This gallery is recorded in your archive. Choose another in the atrium.',
-        action: museumAction,
+        title: `The ${galleryNames[event.galleryId]} gallery`,
+        text: 'Four moments wait here: three from the past and one from 2026. Weigh what each gave us and what it cost, then walk on through the next doorway. I’ve added this gallery to your archive.',
       };
     case 'all-complete':
       return {
         title: 'The Decision Chamber is open',
-        text: 'Your six galleries are complete. In the Decision Chamber, erase one moment from each timeline: your 2046 will grow from those six choices.',
+        text: 'You have walked through all six galleries. In the Decision Chamber, erase one moment from each timeline: your 2046 will grow from those six choices.',
         action: chamberAction,
       };
     case 'future-enter':
@@ -100,21 +97,16 @@ export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
       return {
         title: 'Find your next step',
         text: event.galleryId
-          ? `In ${galleryNames[event.galleryId]}, use the station controls to open an exhibit.`
-          : 'The atrium shows the six galleries. You can choose any of them to continue.',
+          ? `In the ${galleryNames[event.galleryId]} room, use the room controls to walk to an exhibit.`
+          : 'Walk to a doorway to continue to the next room.',
         action: event.galleryId ? undefined : museumAction,
       };
   }
 }
 
 export function getRouteEvent(path: string): CuratorEvent | undefined {
-  if (path === ROUTES.entrance || path === ROUTES.museum) return { type: 'welcome' };
+  if (path === ROUTES.entrance) return { type: 'welcome' };
   if (path === ROUTES.future) return { type: 'future-enter' };
-
-  const galleryId = path.split('/')[2];
-  if (isGalleryId(galleryId) && path === galleryRoute(galleryId)) {
-    return { type: 'gallery-enter', galleryId };
-  }
 }
 
 export function getManualHelp(path: string, state: VisitorState): CuratorMessage {
@@ -122,7 +114,7 @@ export function getManualHelp(path: string, state: VisitorState): CuratorMessage
     if (!canEnterChamber(state)) {
       return {
         title: 'Visit every gallery first',
-        text: `You’ve completed ${getCompletedCount(state)} of ${GALLERY_IDS.length} galleries. The chamber opens once you have opened the past and present exhibits of all six.`,
+        text: `You’ve completed ${getCompletedCount(state)} of ${GALLERY_IDS.length} galleries. The chamber opens once you have walked through all six rooms.`,
         action: museumAction,
       };
     }
@@ -147,7 +139,7 @@ export function getManualHelp(path: string, state: VisitorState): CuratorMessage
           }
         : {
             title: 'Finish your collection',
-            text: `You’ve completed ${getCompletedCount(state)} of ${GALLERY_IDS.length} galleries. Open the past and present exhibits in each, then confirm your erasures in the Decision Chamber.`,
+            text: `You’ve completed ${getCompletedCount(state)} of ${GALLERY_IDS.length} galleries. Walk through every room, then confirm your erasures in the Decision Chamber.`,
             action: museumAction,
           };
     }
@@ -157,18 +149,11 @@ export function getManualHelp(path: string, state: VisitorState): CuratorMessage
       text: 'Use the letter’s print option to keep a copy of the future you explored.',
     };
   }
-  if (path === ROUTES.museum) {
-    return {
-      title: 'Choose a gallery',
-      text: `You’ve completed ${getCompletedCount(state)} of ${GALLERY_IDS.length} galleries. Choose any gallery on the map; after all six, the Decision Chamber opens.`,
-      action: chamberAction,
-    };
-  }
   const routeEvent = getRouteEvent(path);
   if (routeEvent) return getCuratorMessage(routeEvent);
   return {
     title: 'Explore the museum',
-    text: 'Open the atrium to find the museum’s six galleries and pick up your visit.',
+    text: 'Step through the entrance and walk from room to room to pick up your visit.',
     action: museumAction,
   };
 }
