@@ -9,6 +9,9 @@ AURA is the Adaptive Universal Research Archivist, Museum 2046’s fictional cur
 | Open the museum entrance in a fresh browser session. | Welcomes you and offers a shortcut to the first room, *Go to the first room*. |
 | In a completed visit, open the Hall of Tomorrow. | Explains what the six personalized artifacts represent and links to the letter. |
 | With the Hall still locked, open its URL and select **AURA**. | Shows how many galleries you’ve completed and links to the first room. |
+| Walk into the Society room and select **AURA**. | Names the room (2 of 6), explains how to move with and without a mouse, and offers *Continue to Health*. |
+| In the last room, Exploration, select **AURA**. | Says the Hall of Tomorrow lies beyond the next doorway, and how many of the six galleries are complete until it opens. Once it is open, links to it. |
+| On Sources, Challenges, the field notes, GAIA-46 or the Evidence Inspector, select **AURA**. | Explains what the page is for. On the field notes it counts the anomalies you’ve logged. |
 | On the Council page, select **AURA**. | Shows your remaining credits and explains the five-credit increment. |
 | In the Council, assign all 100 credits to one gallery and try adding five to another. | Explains how to free credits for the gallery whose allocation was rejected. |
 

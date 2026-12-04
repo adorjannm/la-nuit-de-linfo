@@ -11,6 +11,7 @@ import {
   PROMPT_INTERVAL_MS,
 } from './dialogue';
 import { emitCuratorEvent, subscribeToCuratorEvents } from './events';
+import { ROOM_IDS, ROOM_INFO, roomRoute } from '@/features/walkthrough/rooms/chain';
 
 const welcome = { type: 'welcome' } as const;
 const exhibit = { type: 'exhibit-open', galleryId: 'planet', station: 'past' } as const;
@@ -58,6 +59,48 @@ describe('AURA prompting', () => {
     state.galleries.planet.investment = 45;
     expect(getManualHelp(ROUTES.council, state).text).toContain('55 of your 100 credits');
     expect(getManualHelp(ROUTES.future, state).text).toContain('0 of 6 galleries');
+  });
+
+  it('tells the visitor where they are in each room and links the next room', () => {
+    const state = createInitialVisitorState();
+    ROOM_IDS.slice(0, -1).forEach((id, index) => {
+      const next = ROOM_IDS[index + 1];
+      const help = getManualHelp(roomRoute(id), state);
+      expect(help.title).toBe(`You’re in the ${ROOM_INFO[id].title} room`);
+      expect(help.text).toContain(`Room ${index + 1} of ${ROOM_IDS.length}.`);
+      expect(help.text).toMatch(/drag to look around/i);
+      expect(help.text).toMatch(/without a mouse/i);
+      expect(help.text).toContain(`the ${ROOM_INFO[next].title} room`);
+      expect(help.action).toEqual({ label: `Continue to ${ROOM_INFO[next].title}`, href: roomRoute(next) });
+    });
+    expect(getManualHelp('/rooms/society/', state).action?.href).toBe('/rooms/health/');
+    expect(getManualHelp('/rooms/atrium/', state).title).toBe('Explore the museum');
+  });
+
+  it('points to the Hall from the last room and links it only once it is open', () => {
+    const last = roomRoute(ROOM_IDS[ROOM_IDS.length - 1]);
+    const locked = getManualHelp(last, createInitialVisitorState());
+    expect(locked.text).toContain('Hall of Tomorrow');
+    expect(locked.text).toContain('you’ve completed 0');
+    expect(locked.action).toBeUndefined();
+
+    const all = createInitialVisitorState();
+    const complete: GalleryProgress = { visited: [...STATIONS], strategy: 'a', investment: 0 };
+    for (const id of GALLERY_IDS) all.galleries[id] = complete;
+    expect(getManualHelp(last, all).action?.href).toBe(ROUTES.future);
+  });
+
+  it('explains each secondary page with its own help', () => {
+    const state = createInitialVisitorState();
+    const pages = [ROUTES.sources, ROUTES.challenges, ROUTES.archive, ROUTES.gaia46, ROUTES.dataDetective];
+    const fallback = getManualHelp(ROUTES.privacy, state);
+    const help = pages.map((page) => getManualHelp(page, state));
+    for (const message of help) expect(message.title).not.toBe(fallback.title);
+    expect(new Set(help.map(({ title }) => title)).size).toBe(pages.length);
+    expect(new Set(help.map(({ text }) => text)).size).toBe(pages.length);
+
+    state.foundAnomalies = ['council-ledger'];
+    expect(getManualHelp(ROUTES.archive, state).text).toContain('logged 1 of 4 archive anomalies');
   });
 
   it('answers each archive find in Discreet with its own line and the field notes', () => {
