@@ -4,8 +4,8 @@ import { ROUTES } from '../../domain/constants';
 const planet = '/rooms/planet/';
 const society = '/rooms/society/';
 const unavailable = '3D is unavailable on this device.';
-// In the entrance view the floor fills the lower middle of the stage, clear of the HUD.
-const FLOOR = { x: 0.5, y: 0.62 };
+// In the Planet room's entrance view, open floor left of the Earth's pedestal, clear of the HUD.
+const FLOOR = { x: 0.3, y: 0.66 };
 
 const test = base.extend({
   launchOptions: [async ({ browserName, launchOptions }, use) => {
@@ -73,7 +73,8 @@ test('without WebGL the rooms say so and stay navigable by keyboard', async ({ p
   await page.goto(planet);
   await expect(page.getByRole('heading', { level: 1, name: 'Planet' })).toBeVisible();
   await expect(page.getByText(unavailable)).toBeVisible();
-  await expect(page.getByText('No exhibits in this room yet.')).toBeVisible();
+  // The room's exhibits stay listed as text and buttons without WebGL.
+  await expect(page.getByRole('button', { name: /Walk to Coal power/ })).toBeVisible();
 
   const rooms = page.getByRole('navigation', { name: 'Rooms' });
   await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', ROUTES.entrance);
