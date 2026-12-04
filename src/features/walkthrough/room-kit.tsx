@@ -8,10 +8,10 @@ import {
 import { metricBox } from './room-textures';
 
 /*
- * Shared building blocks for the walkthrough rooms. Untextured boxes share one unit geometry
- * scaled per mesh; textured boxes get a cached geometry with UVs in metres so their texture keeps
- * its scale. Materials are shared per finish. They live for the page's lifetime: R3F does not
- * dispose objects passed in as props.
+ * Shared building blocks for the room shell and for room contents. Untextured boxes share one
+ * unit geometry scaled per mesh; textured boxes get a cached geometry with UVs in metres so their
+ * texture keeps its scale. Materials are shared per finish. They live for the page's lifetime:
+ * R3F does not dispose objects passed in as props.
  */
 
 export type Vec3 = [number, number, number];
@@ -34,18 +34,6 @@ export const finishes = {
   ceiling: standard('#141f1a', 0.94),
   lamp: glow('#ffe1a8'),
   lampWarm: glow('#f2c17e'),
-  solarFrame: standard('#aa9b79', 0.45, 0.4),
-  solarGlass: standard('#0d1d2b', 0.18, 0.3),
-  solarCell: standard('#2f5b7d', 0.22, 0.45, { emissive: new Color('#0e2234'), emissiveIntensity: 0.6 }),
-  modelBase: standard('#465449', 0.7),
-  modelRoof: standard('#38596d', 0.5, 0.2),
-  modelLight: standard('#d2c4a4', 0.6),
-  modelGreen: standard('#93b9a2', 0.6),
-  turbine: standard('#e9ecdc', 0.4),
-  soil: standard('#4a3a29', 0.95),
-  crop: standard('#7fae5a', 0.7, 0, { emissive: new Color('#1d3312'), emissiveIntensity: 0.4 }),
-  tractor: standard('#b5462f', 0.45, 0.25),
-  tyre: standard('#1d1f1c', 0.85),
   glass: standard('#cfe7dd', 0.08, 0, { transparent: true, opacity: 0.18, depthWrite: false }),
   hologram: standard('#66dcb4', 0.3, 0, {
     emissive: new Color('#2b9c74'),

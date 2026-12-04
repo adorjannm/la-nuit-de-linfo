@@ -1,8 +1,37 @@
 /*
- * The walkthrough is the page: a full-bleed stage under the site header. On wide screens the
- * HUD (arrival label and station rail) floats over the bottom of the stage; below 48rem it
- * follows the stage so the room stays unobstructed on phones.
+ * The room is the page: a full-bleed stage under the site header. On wide screens the title
+ * floats over the top of the stage and the HUD (arrival label and controls) over its bottom;
+ * below 48rem both follow the normal flow so the room stays unobstructed on phones.
  */
+.page {
+  --page-gutter: clamp(1rem, 3vw, 2.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.intro {
+  padding: 1rem var(--page-gutter) 0.75rem;
+}
+
+.intro h1 {
+  margin-block-end: 0.35rem;
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 4.2vw, 3.6rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.intro p {
+  max-width: 46ch;
+  color: var(--ink-soft);
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
 .walkthrough {
   --hud-ink: var(--museum-night-ink);
   --hud-soft: var(--museum-night-soft);
@@ -141,11 +170,8 @@
 
 .exhibitPrompt {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
+  display: grid;
+  gap: 0.1rem;
   width: min(100%, 34rem);
   padding: 0.95rem 1.1rem 1rem;
   border: 1px solid var(--hud-edge);
@@ -174,23 +200,6 @@
   line-height: 1.15;
 }
 
-.exhibitButton,
-.strategy {
-  min-height: 2.75rem;
-  padding: 0.55rem 1rem;
-  border-radius: 0.3rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.exhibitButton {
-  border: 1px solid var(--hud-brass);
-  background: var(--hud-brass);
-  color: var(--museum-night-stone);
-}
-
-.exhibitButton:hover { background: var(--hud-lamp); border-color: var(--hud-lamp); }
-
 .dock {
   display: grid;
   gap: 0.35rem;
@@ -205,7 +214,8 @@
 .exhibitNote {
   margin-block-start: 0.3rem;
   color: var(--hud-soft);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 /* Rooms: the doorways either side, with where the visitor stands between them. */
@@ -257,34 +267,18 @@
   text-align: center;
 }
 
-/* The Future is a passage, not a plinth: its stop reads lighter than the two exhibits. */
-.stations .futureStop button:not([aria-pressed='true']) {
-  border-style: dashed;
-  border-color: rgb(168 245 220 / 0.35);
-}
-
-.dockRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: stretch;
-  gap: 0.65rem;
-}
-
-/* Past, present and future are a sequence, so the stops share one brass rail. */
+/* A room lists as many exhibits as its file declares, wrapping onto more rows as needed. */
 .stations {
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 0.35rem;
 }
 
-.stations::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline: 1.25rem;
-  border-block-start: 1px solid var(--hud-edge);
-  pointer-events: none;
+.empty {
+  padding: 0.35rem 0.55rem;
+  color: var(--hud-soft);
+  font-size: 0.8rem;
+  text-align: center;
 }
 
 .stations li {
@@ -344,17 +338,6 @@
 .stations button[aria-pressed='true'] .stationYear { color: #4a3d25; }
 .stations button[aria-pressed='true'] .visitedMark { background: var(--museum-brass-deep); }
 
-.strategy {
-  border: 1px solid var(--hud-brass);
-  background: transparent;
-  color: var(--hud-brass);
-}
-
-.strategy:hover:not(:disabled) {
-  background: rgb(205 176 131 / 0.14);
-  color: var(--hud-lamp);
-}
-
 .walkthrough button:focus-visible {
   outline: 2px solid var(--hud-lamp);
   outline-offset: 2px;
@@ -363,6 +346,21 @@
 .walkthrough button:disabled { cursor: default; opacity: 0.6; }
 
 @media (min-width: 48rem) {
+  /* The title, the stage and the HUD share one grid cell: the title floats over the scene. */
+  .intro {
+    z-index: 2;
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: start;
+    max-width: min(36rem, 46%);
+    padding-block-start: clamp(1.25rem, 3vh, 2rem);
+    /* The scene stays draggable around the text. */
+    pointer-events: none;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
+  }
+
+  .walkthrough { grid-area: 1 / 1; }
+
   .stage {
     grid-area: 1 / 1;
     /* Fill the viewport below the site header, but never squeeze the room. */
@@ -391,10 +389,8 @@
 
 @media (max-width: 47.99rem) {
   .hud { padding-block-start: 1rem; }
-  .dockRow { grid-template-columns: minmax(0, 1fr); }
   .rooms { grid-template-columns: 1fr 1fr; }
   .rooms .location { grid-column: 1 / -1; grid-row: 1; }
-  .strategy { justify-self: stretch; }
   .stations button { padding-inline: 0.55rem; }
 }
 

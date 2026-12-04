@@ -5,7 +5,7 @@ import { GALLERIES } from '@/content/galleries';
 import { GALLERY_IDS } from '@/domain/constants';
 import { isGalleryId } from '@/domain/guards';
 import { GalleryShell } from '@/features/gallery/gallery-shell';
-import { walkthroughRoute } from '@/features/walkthrough/room-order';
+import { isRoomId, roomRoute } from '@/features/walkthrough/rooms/chain';
 
 // Exactly the six galleries are exported; any other ID is a 404.
 export const dynamicParams = false;
@@ -31,7 +31,7 @@ export default async function GalleryPage({ params }: PageProps<'/museum/[galler
     return (
       <GalleryShell
         gallery={content}
-        navigationLink={{ href: walkthroughRoute(gallery), label: 'Try the 3D walkthrough' }}
+        navigationLink={isRoomId(gallery) ? { href: roomRoute(gallery), label: 'Try the 3D walkthrough' } : undefined}
       />
     );
   }
