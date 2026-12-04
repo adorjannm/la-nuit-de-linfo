@@ -1,0 +1,78 @@
+.exhibit {
+  margin-block-start: clamp(2rem, 5vw, 4rem);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+
+.original {
+  --timeline-paper: #e8f0ee;
+  --timeline-ink: #274c50;
+}
+
+.visitor {
+  --timeline-paper: #f5ead2;
+  --timeline-ink: var(--museum-gold-deep);
+}
+
+.timeline,
+.passage {
+  background-color: var(--timeline-paper);
+  padding: clamp(1rem, 2.8vw, 1.75rem);
+}
+
+.timeline {
+  border-block-start: 3px solid var(--timeline-ink);
+}
+
+.timeline h2,
+.passage dt {
+  color: var(--timeline-ink);
+}
+
+.galleries {
+  display: grid;
+  gap: 1.5rem;
+  margin-block-start: 1.5rem;
+}
+
+.gallery {
+  border: 1px solid var(--rule);
+  background-color: var(--surface-raised);
+}
+
+.galleryHeading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.85rem clamp(1rem, 2.8vw, 1.75rem);
+}
+
+.galleryHeading p:last-child {
+  margin-inline-start: auto;
+}
+
+.passage dt {
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.passage dd {
+  margin-block-start: 0.4rem;
+  max-inline-size: 70ch;
+  line-height: 1.65;
+}
+
+@media (min-width: 48rem) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .passage:only-child {
+    grid-column: 1 / -1;
+  }
+}
