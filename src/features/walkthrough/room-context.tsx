@@ -57,6 +57,11 @@ export interface RoomScene {
   /** `lite` on software renderers: skip shadows, extra lights and fine detail there. */
   quality: SceneQuality;
   reducedMotion: boolean;
+  /**
+   * Whether the room is on screen. Neighbouring rooms wait hidden beside the current one so a
+   * doorway walk can show them at once; until then they should not animate.
+   */
+  shown: { readonly current: boolean };
   surfaces: RoomSurfaces;
   /** IDs of the exhibits the room file declares. */
   exhibitIds: ReadonlySet<string>;

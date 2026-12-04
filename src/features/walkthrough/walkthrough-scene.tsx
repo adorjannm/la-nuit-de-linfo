@@ -1,7 +1,7 @@
 'use client';
 
 import { Html, OrbitControls, useCursor } from '@react-three/drei';
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, events as pointerEvents, useFrame, useThree, type RootStore, type ThreeEvent } from '@react-three/fiber';
 import {
   Component,
   memo,
@@ -26,9 +26,14 @@ import {
   Raycaster,
   Vector3,
   type Group,
+  type Intersection,
+  type Object3D,
+  type WebGLProgram,
   type WebGLRenderer,
 } from 'three';
 import { probeWebGL, type SceneQuality } from '@/lib/webgl-probe';
+import { LightBudget, NEIGHBOUR_ROOM } from './light-budget';
+import { compiledRoom, mountRoom, startPreparation, updatePreparation } from './preparation';
 import { RoomSceneContext, roomMaterials, type RoomScene } from './room-context';
 import {
   DRAG_THRESHOLD,
@@ -50,7 +55,7 @@ import {
   type Point,
   type Stop,
 } from './room-geometry';
-import { RoomShell, SpareLights, doorTransform, type DoorwayState } from './room-shell';
+import { RoomShell, doorTransform, type DoorwayState } from './room-shell';
 import { ROOMS } from './rooms';
 import { ROOM_INFO, neighbourRoom, neighbours, type RoomId } from './rooms/chain';
 import type { Doorway, Vec3 } from './rooms/types';
@@ -84,6 +89,13 @@ const MAX_DPR = 1.75;
 // Software renderers rasterise on the CPU: fewer pixels and no MSAA keep them responsive.
 const LITE_DPR = 0.75;
 const IDENTITY: Placement = { position: [0, 0, 0], rotationY: 0 };
+// A walk advances by at most this much per frame, or three typical frames on a slower device, so
+// a stalled frame slows it instead of skipping it.
+const MAX_WALK_STEP = 0.25;
+// How long the visitor stands still before the next neighbouring room is prepared, in ms.
+const PREPARE_AFTER = 700;
+// The longest a room's shaders are waited for, in ms: past it a doorway walk starts anyway.
+const PREPARE_TIMEOUT = 5000;
 
 export type WalkthroughView = 'third-person' | 'transitioning' | 'first-person';
 
@@ -200,6 +212,8 @@ interface ExplorerHandle {
 
 interface ExplorerProps {
   destination: Target | null;
+  /** The destination's trip cannot start yet (the room beyond its doorway is still compiling). */
+  waiting: boolean;
   resolveTrip: (target: Target, from: Point) => Trip;
   start: Point;
   cameraPose: { position: Vec3; target: Vec3 };
@@ -210,7 +224,7 @@ interface ExplorerProps {
   handle: Ref<ExplorerHandle>;
 }
 
-function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedMotion, onArrive, onViewChange, handle }: ExplorerProps) {
+function Explorer({ destination, waiting, resolveTrip, start, cameraPose, orbit, reducedMotion, onArrive, onViewChange, handle }: ExplorerProps) {
   const avatar = useRef<Group>(null);
   const limbs = useRef<VisitorLimbs>(emptyLimbs());
   const firstPerson = useRef(false);
@@ -219,7 +233,9 @@ function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedM
     key: null as string | null,
     trip: null as Trip | null,
     curve: null as CatmullRomCurve3 | null,
-    startedAt: 0,
+    lastFrame: 0,
+    /** A running average of frame times while walking, in seconds. */
+    frameTime: 1 / 60,
     elapsed: 0,
     duration: 1,
     firstTrip: false,
@@ -240,7 +256,7 @@ function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedM
   const invalidate = useThree((state) => state.invalidate);
   const atEntrance = destination === null;
 
-  useEffect(() => invalidate(), [destinationKey, reducedMotion, invalidate]);
+  useEffect(() => invalidate(), [destinationKey, waiting, reducedMotion, invalidate]);
 
   // At the entrance: the visitor stands at the start, seen from the establishing camera. Runs on
   // mount, and whenever the visitor is sent back to the entrance of a (possibly different) room.
@@ -350,14 +366,17 @@ function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedM
     }
 
     const walk = travel.current;
-    // Travel runs on wall-clock time from the trip's first frame. Demand rendering may have been
-    // idle before it, and a slow device takes bigger steps but still arrives on time.
+    // Travel runs on wall-clock time from the trip's first frame: demand rendering may have been
+    // idle before it, and a slow device takes bigger steps but still arrives on time. A frame far
+    // longer than the device's usual (a shader compiling, say) advances it by no more than
+    // MAX_WALK_STEP or three usual frames, so the walk is still seen.
     const now = performance.now();
-    if (walk.key !== destinationKey) {
+    // While the new trip waits, a walk under way carries on to its end.
+    if (walk.key !== destinationKey && !waiting) {
       const trip = resolveTrip(destination, [player.position.x, player.position.z]);
       walk.key = destinationKey;
       walk.trip = trip;
-      walk.startedAt = now;
+      walk.lastFrame = now;
       walk.elapsed = 0;
       walk.firstTrip = !firstPerson.current;
       const points = trip.points.map(([x, z]) => new Vector3(x, 0, z));
@@ -382,7 +401,11 @@ function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedM
     if (walk.elapsed >= walk.duration || !walk.trip) return;
 
     const { stop, follow } = walk.trip;
-    walk.elapsed = reducedMotion ? walk.duration : Math.min(walk.duration, (now - walk.startedAt) / 1000);
+    const frame = (now - walk.lastFrame) / 1000;
+    const step = Math.min(frame, Math.max(MAX_WALK_STEP, walk.frameTime * 3));
+    walk.frameTime += (Math.min(frame, 1) - walk.frameTime) * 0.25;
+    walk.lastFrame = now;
+    walk.elapsed = reducedMotion ? walk.duration : Math.min(walk.duration, walk.elapsed + step);
     const progress = walk.elapsed / walk.duration;
     const eased = MathUtils.smoothstep(progress, 0, 1);
     const at = walk.curve ? walk.curve.getPointAt(eased, walk.point) : walk.point.set(stop.x, 0, stop.z);
@@ -437,7 +460,7 @@ function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedM
       player.visible = false;
       onViewChange('first-person');
     }
-    onArrive(destinationKey);
+    if (walk.key === destinationKey) onArrive(destinationKey);
   });
 
   return (
@@ -560,6 +583,7 @@ function ArrivalRing({ stop }: { stop: Stop }) {
 }
 
 const DOORWAYS: Doorway[] = ['previous', 'next'];
+const JOIN_ORDER: Doorway[] = ['next', 'previous'];
 const ignoreExhibit = () => {};
 type JoinedDoorway = { doorway: Doorway; state: Exclude<DoorwayState, 'closed'> };
 
@@ -568,28 +592,107 @@ interface RoomInstanceProps {
   placement: Placement;
   /** The room the visitor is in: only it takes clicks and shows doorway signs. */
   primary: boolean;
+  /** Drawn. A neighbouring room waits hidden until a doorway walk joins it. */
+  shown: boolean;
   joined: JoinedDoorway | null;
   quality: SceneQuality;
   reducedMotion: boolean;
   onSelect: (target: Target) => void;
+  /** Called once the shaders of a room mounted hidden are compiled. */
+  onPrepared: (id: RoomId) => void;
+}
+
+/** three.js's WebGLProgram as it is at runtime: its typings leave out `isReady`. */
+type PreparedProgram = WebGLProgram & { isReady: () => boolean };
+
+const NEIGHBOUR = { [NEIGHBOUR_ROOM]: true };
+const CURRENT = { [NEIGHBOUR_ROOM]: false };
+
+/**
+ * Compiles the shaders of a room mounted hidden, so the doorway walk that shows it does not wait
+ * on the GPU. Where the browser compiles in parallel (KHR_parallel_shader_compile) this is off the
+ * main thread; elsewhere each shader is finished in its own task, between frames.
+ */
+function usePrecompile(root: RefObject<Group | null>, enabled: boolean, onDone: () => void) {
+  const get = useThree((state) => state.get);
+  const done = useRef(onDone);
+  useLayoutEffect(() => {
+    done.current = onDone;
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    let finished = false;
+    let timer = 0;
+    const finish = () => {
+      if (cancelled || finished) return;
+      finished = true;
+      done.current();
+    };
+    // Should the browser never report the shaders ready, the room is used as it is.
+    const safety = window.setTimeout(finish, PREPARE_TIMEOUT * 2);
+    // Two frames on, the light budget has made room for this room's lights: the shaders are
+    // then compiled for the light counts they will be drawn with.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        const { gl, camera, scene } = get();
+        if (!root.current) return finish();
+        gl.compileAsync(root.current, camera, scene).then(() => {
+          // A program's first use waits for its link (at once for programs already in use): use
+          // each now, one per task, rather than on the frame that first draws with it. A program
+          // still compiling in parallel is retried a frame later, for a few seconds at most.
+          // Without parallel compiling, three.js reports every program ready.
+          const pending = [...(gl.info.programs ?? [])] as PreparedProgram[];
+          const giveUp = performance.now() + PREPARE_TIMEOUT;
+          const next = () => {
+            if (cancelled) return;
+            if (!pending.length || performance.now() > giveUp) return finish();
+            const program = pending.shift()!;
+            const ready = program.isReady();
+            if (ready) program.getUniforms();
+            else pending.push(program);
+            timer = window.setTimeout(next, ready ? 0 : 16);
+          };
+          next();
+        }).catch(finish);
+      });
+    });
+    get().invalidate();
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      window.clearTimeout(safety);
+    };
+  }, [enabled, get, root]);
 }
 
 /**
  * One room placed in the scene: its shell, its contents and, for the current room, its controls.
  * Memoised: walking changes the destination often; a room changes only when joined or rebased.
  */
-const RoomInstance = memo(function RoomInstance({ id, placement, primary, joined, quality, reducedMotion, onSelect }: RoomInstanceProps) {
+const RoomInstance = memo(function RoomInstance({ id, placement, primary, shown, joined, quality, reducedMotion, onSelect, onPrepared }: RoomInstanceProps) {
   const room = ROOMS[id];
   const accent = ROOM_INFO[id].accent;
   const doorways = useMemo(() => neighbours(id), [id]);
   const doorAccents = useMemo(() => ({ previous: doorways.previous.accent, next: doorways.next.accent }), [doorways]);
   const surfaces = useMemo(() => roomMaterials(quality === 'lite', accent), [quality, accent]);
   const doors = useMemo(() => roomDoors(room), [room]);
+  const root = useRef<Group>(null);
   const contents = useRef<Group>(null);
+  const shownRef = useRef(shown);
+  useLayoutEffect(() => {
+    shownRef.current = shown;
+  }, [shown]);
+  // A room mounted as a hidden neighbour is compiled ahead; the room the scene opens with is
+  // compiled by its first frame anyway.
+  const [mountedHidden] = useState(!shown);
+  usePrecompile(root, mountedHidden, () => onPrepared(id));
   const scene = useMemo<RoomScene>(() => ({
     size: room.size,
     quality,
     reducedMotion,
+    shown: shownRef,
     surfaces,
     exhibitIds: new Set((room.exhibits ?? []).map((exhibit) => exhibit.id)),
     selectExhibit: primary ? (exhibit) => onSelect({ kind: 'exhibit', id: exhibit }) : ignoreExhibit,
@@ -597,7 +700,13 @@ const RoomInstance = memo(function RoomInstance({ id, placement, primary, joined
   const Contents = room.Contents;
 
   return (
-    <group position={placement.position} rotation-y={placement.rotationY}>
+    <group
+      ref={root}
+      position={placement.position}
+      rotation-y={placement.rotationY}
+      visible={shown}
+      userData={primary ? CURRENT : NEIGHBOUR}
+    >
       <RoomShell quality={quality} size={room.size} surfaces={surfaces} doors={doors} doorAccents={doorAccents} joined={joined} />
       <RoomSceneContext.Provider value={scene}>
         <group ref={contents}>
@@ -648,16 +757,48 @@ function RoomsScene({
   const explorer = useRef<ExplorerHandle>(null);
   const invalidate = useThree((state) => state.invalidate);
 
+  // Each neighbouring room has one place in the scene: joined at the doorway that leads to it.
+  // The next room comes first, as the one a visitor most likely heads for.
+  const besides = useMemo(() => JOIN_ORDER.flatMap((from): Join[] => {
+    const id = neighbourRoom(roomId, from);
+    if (!id) return [];
+    const into: Doorway = from === 'next' ? 'previous' : 'next';
+    const frame = roomDoors(ROOMS[id])[into];
+    return [{ id, from, into, frame, placement: joinRooms(doors[from], frame) }];
+  }), [roomId, doors]);
+
   // During a walk through a doorway to a neighbouring room, that room is drawn joined to this one.
   const doorway = destination?.kind === 'door' ? destination.id : null;
-  const join = useMemo<Join | null>(() => {
-    if (!doorway) return null;
-    const id = neighbourRoom(roomId, doorway);
-    if (!id) return null;
-    const into: Doorway = doorway === 'next' ? 'previous' : 'next';
-    const frame = roomDoors(ROOMS[id])[into];
-    return { id, from: doorway, into, frame, placement: joinRooms(doors[doorway], frame) };
-  }, [doorway, roomId, doors]);
+  const wanted = besides.find((beside) => beside.from === doorway) ?? null;
+
+  // Neighbouring rooms are prepared ahead, hidden, while the visitor stands still: mounted one at
+  // a time and their shaders compiled, so a doorway walk only has to show them. Toward a room not
+  // prepared yet, it is prepared at once, and the walk waits for its shaders.
+  const [preparation, setPreparation] = useState(() => startPreparation(roomId));
+  const besideIds = useMemo(() => besides.map((beside) => beside.id), [besides]);
+  const prepared = updatePreparation(preparation, roomId, besideIds, wanted?.id ?? null);
+  if (prepared !== preparation) setPreparation(prepared);
+  const join = wanted && prepared.compiled.includes(wanted.id) ? wanted : null;
+  const waiting = wanted !== null && join === null;
+  const markPrepared = useCallback((id: RoomId) => setPreparation((current) => compiledRoom(current, id)), [setPreparation]);
+
+  const resting = !destination || arrived === targetKey(destination);
+  const unprepared = besideIds.find((id) => !prepared.mounted.includes(id));
+  useEffect(() => {
+    if (!resting || !unprepared) return;
+    // Safari has no idle callbacks: there the delay alone stands in for idleness.
+    const idleCallbacks = 'requestIdleCallback' in window;
+    let idle = 0;
+    const prepare = () => setPreparation((current) => mountRoom(current, roomId, unprepared));
+    const timer = window.setTimeout(() => {
+      if (idleCallbacks) idle = window.requestIdleCallback(prepare, { timeout: 2000 });
+      else prepare();
+    }, PREPARE_AFTER);
+    return () => {
+      window.clearTimeout(timer);
+      if (idle) window.cancelIdleCallback(idle);
+    };
+  }, [resting, unprepared, roomId]);
 
   const resolveTrip = useCallback((target: Target, from: Point): Trip => {
     const straight = (stop: Stop): Trip => ({ points: [from, [stop.x, stop.z]], stop, follow: false, instant: false });
@@ -726,17 +867,29 @@ function RoomsScene({
   return (
     <>
       <SceneLighting quality={quality} size={room.size} bounds={bounds} />
-      {/* Keyed by room, so the joined room keeps its meshes when it becomes the current one. */}
-      <RoomInstance key={roomId} id={roomId} placement={IDENTITY} primary joined={joinedHere} quality={quality} reducedMotion={reducedMotion} onSelect={onSelect} />
-      {join && (
-        <RoomInstance key={join.id} id={join.id} placement={join.placement} primary={false} joined={joinedThere} quality={quality} reducedMotion={reducedMotion} onSelect={onSelect} />
-      )}
-      {/* Keeps the light count constant, so joining a room never recompiles the shaders mid-walk. */}
-      {!join && quality === 'full' && <SpareLights />}
+      {/* Keyed by room, so a neighbour keeps its meshes when it becomes the current room, and back. */}
+      <RoomInstance key={roomId} id={roomId} placement={IDENTITY} primary shown joined={joinedHere} quality={quality} reducedMotion={reducedMotion} onSelect={onSelect} onPrepared={markPrepared} />
+      {besides.filter((beside) => prepared.mounted.includes(beside.id)).map((beside) => (
+        <RoomInstance
+          key={beside.id}
+          id={beside.id}
+          placement={beside.placement}
+          primary={false}
+          shown={beside === join}
+          joined={beside === join ? joinedThere : null}
+          quality={quality}
+          reducedMotion={reducedMotion}
+          onSelect={onSelect}
+          onPrepared={markPrepared}
+        />
+      ))}
+      {/* Keeps the light counts fixed, so showing or dropping a room never recompiles the shaders. */}
+      <LightBudget quality={quality} />
       {arrivedExhibit && <ArrivalRing stop={exhibitStop(room.size, arrivedExhibit)} />}
       <Explorer
         handle={explorer}
         destination={destination}
+        waiting={waiting}
         resolveTrip={resolveTrip}
         start={start.visitor}
         cameraPose={cameraPose}
@@ -747,6 +900,22 @@ function RoomsScene({
       />
     </>
   );
+}
+
+/** Whether `object` sits in a neighbouring room waiting hidden. Hit volumes are invisible meshes, so look only at rooms. */
+function inHiddenRoom(object: Object3D | null) {
+  for (let node = object; node; node = node.parent) {
+    if (node.userData[NEIGHBOUR_ROOM] && !node.visible) return true;
+  }
+  return false;
+}
+
+/** Pointer events as usual, except that rooms waiting hidden cannot be clicked or hovered. */
+function shownEvents(store: RootStore) {
+  return {
+    ...pointerEvents(store),
+    filter: (hits: Intersection[]) => hits.filter((hit) => !inHiddenRoom(hit.object)),
+  };
 }
 
 export default function WalkthroughScene({ onAvailabilityChange, ...scene }: WalkthroughSceneProps) {
@@ -769,6 +938,7 @@ export default function WalkthroughScene({ onAvailabilityChange, ...scene }: Wal
         shadows={full ? 'percentage' : false}
         gl={{ antialias: full, powerPreference: 'low-power', toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
         onCreated={budgetShadows}
+        events={shownEvents}
         style={{ touchAction: 'none', cursor: 'grab' }}
       >
         <Availability onAvailabilityChange={onAvailabilityChange} />

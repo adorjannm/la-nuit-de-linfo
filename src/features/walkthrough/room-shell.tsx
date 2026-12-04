@@ -170,10 +170,9 @@ function Ceiling({ size }: { size: RoomSize }) {
 
 /*
  * Every room carries the same light rig: one area light across its lamp strips, three under its
- * coves and a light in each doorway passage. The count never changes: three.js recompiles every
- * shader when the number of lights changes, and that stall would freeze a doorway walk. A doorway
- * open onto a joined room dims its light instead of removing it, and SpareLights stand in for the
- * joined room's rig when there is none.
+ * coves and a light in each doorway passage. A doorway open onto a joined room dims its light
+ * instead of removing it. The scene's LightBudget keeps the total number of lights fixed, with or
+ * without a joined room, so no shader recompiles during a doorway walk.
  */
 const DARK = 0;
 
@@ -196,17 +195,6 @@ function RigLights({ lamp, coves, doorways }: Rig) {
       ))}
     </>
   );
-}
-
-const SPARE: Rig = {
-  lamp: { x: 0, y: -10, width: 0.1, length: 0.1, intensity: DARK },
-  coves: [0, 1, 2].map(() => ({ position: [0, -10, 0] as Vec3, width: 0.1, height: 0.1, intensity: DARK })),
-  doorways: [0, 1].map(() => ({ position: [0, -10, 0] as Vec3, color: '#000000', intensity: DARK })),
-};
-
-/** A dark rig, so the scene's light count stays the same with or without a joined room. */
-export function SpareLights() {
-  return <RigLights {...SPARE} />;
 }
 
 function RoomLights({ size, doorways, glows, joined }: {
