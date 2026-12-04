@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { canEnterHall } from '@/domain/completion';
 import { FUTURE_COMBINATIONS, ROUTES } from '@/domain/constants';
-import { getFutureKey, getVisitorFuture } from '@/domain/timeline';
+import { getFutureKey, getVisitorFuture, type GalleryFuture } from '@/domain/timeline';
 import { TIMELINES } from '@/features/decision/timeline-registry';
 import { useIsHydrated } from '@/state/hydration';
 import {
@@ -22,6 +22,7 @@ import {
 } from '@/state/visitor-store';
 import { galleryTitle } from './gallery-registry';
 import { HallLocked } from './hall-locked';
+import styles from './hall-of-tomorrow.module.css';
 
 export const SCENARIO_LABEL = 'Possible 2046 scenario — not a prediction';
 
@@ -31,10 +32,6 @@ export function HallLoading() {
       Opening the archive…
     </p>
   );
-}
-
-function ScenarioLabel() {
-  return <p className="signage text-xs text-ink-soft">{SCENARIO_LABEL}</p>;
 }
 
 /** Reads the decision inputs once for the Hall and the letter. */
@@ -48,8 +45,13 @@ export function useHallState() {
   return { hydrated, galleries, erasures, open, future };
 }
 
-export function HallOfTomorrow() {
-  const { hydrated, galleries, erasures, open, future } = useHallState();
+function HallTimelines({
+  future,
+  timelineNumber,
+}: {
+  future: readonly GalleryFuture[];
+  timelineNumber: number;
+}) {
   const [revealed, setRevealed] = useState(false);
   const originalHeading = useRef<HTMLHeadingElement>(null);
 
@@ -57,102 +59,97 @@ export function HallOfTomorrow() {
     if (revealed) originalHeading.current?.focus();
   }, [revealed]);
 
+  return (
+    <section aria-label="2046 timelines" className={styles.exhibit}>
+      <div className={styles.pair}>
+        <div className={`${styles.timeline} ${styles.visitor}`}>
+          <h2 className="font-serif text-3xl">Your 2046</h2>
+          <p className="mt-3 lining-nums">
+            Timeline no. {timelineNumber.toLocaleString('en')} of{' '}
+            {FUTURE_COMBINATIONS.toLocaleString('en')}
+          </p>
+          <details className="mt-4">
+            <summary className="w-fit cursor-pointer py-2 font-medium underline underline-offset-4">
+              How this timeline is assembled
+            </summary>
+            <p className="mt-2">
+              Each erasure selects one of four written outcomes for its gallery. Those six outcomes
+              form your 2046. The same six choices always give the same timeline.
+            </p>
+          </details>
+        </div>
+        <div className={`${styles.timeline} ${styles.original}`}>
+          <h2
+            ref={originalHeading}
+            tabIndex={revealed ? -1 : undefined}
+            className="font-serif text-3xl"
+          >
+            AURA’s original 2046
+          </h2>
+          {revealed ? (
+            <p className="mt-3">The future AURA remembers, where every achievement stayed in history.</p>
+          ) : (
+            <>
+              <p className="mt-3">AURA has kept her own future sealed in the archive.</p>
+              <Button className="mt-5" onClick={() => setRevealed(true)}>
+                Reveal AURA’s original 2046
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <h2 id="gallery-outcomes" className="sr-only">Gallery outcomes</h2>
+      <ul aria-labelledby="gallery-outcomes" className={styles.galleries}>
+        {future.map((entry) => (
+          <li key={entry.galleryId} className={styles.gallery}>
+            <header className={styles.galleryHeading}>
+              <h3 className="font-serif text-2xl">{galleryTitle(entry.galleryId)}</h3>
+              <p className="text-sm">
+                <span className="font-semibold">Erased: </span>
+                {entry.erased.title} ({entry.erased.yearLabel})
+              </p>
+              <p className="text-xs text-ink-soft">{SCENARIO_LABEL}</p>
+            </header>
+            <dl className={styles.pair}>
+              <div className={`${styles.passage} ${styles.visitor}`}>
+                <dt>Your 2046</dt>
+                <dd>{entry.description}</dd>
+              </div>
+              {revealed ? (
+                <div className={`${styles.passage} ${styles.original}`}>
+                  <dt>AURA’s original 2046</dt>
+                  <dd>{entry.original}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function HallOfTomorrow() {
+  const { hydrated, galleries, erasures, open, future } = useHallState();
+
   if (!hydrated) return <HallLoading />;
   if (!open || !future) return <HallLocked galleries={galleries} />;
 
-  const key = getFutureKey(erasures, TIMELINES);
+  const timelineKey = getFutureKey(erasures, TIMELINES);
+  if (timelineKey === null) return <HallLocked galleries={galleries} />;
 
   return (
     <div className="hall-open">
       <header className="text-center">
         <h1 className="font-serif text-5xl sm:text-7xl">The Hall of Tomorrow</h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-ink-soft">
-          You erased six moments from history. This is the 2046 that grew without them. None of
-          it is a prediction: it is one future among {FUTURE_COMBINATIONS.toLocaleString('en')}.
+          Six choices changed the course of history. See the 2046 that followed and compare it with
+          the future AURA came from.
         </p>
-        {key !== null ? (
-          <p className="signage mt-3 text-sm text-ink-soft lining-nums">
-            Timeline no. {key + 1} of {FUTURE_COMBINATIONS.toLocaleString('en')}
-          </p>
-        ) : null}
       </header>
 
-      <section aria-labelledby="your-2046-heading" className="mt-14">
-        <h2 id="your-2046-heading" className="text-center font-serif text-3xl">
-          Your 2046
-        </h2>
-        <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {future.map((entry) => (
-            <li
-              key={entry.galleryId}
-              className="grid content-start gap-3 rounded-[2px] border border-rule bg-surface-raised p-6"
-            >
-              <h3 className="font-serif text-2xl">{galleryTitle(entry.galleryId)}</h3>
-              <p className="text-sm">
-                <span className="font-medium">Erased: </span>
-                <span className="line-through">{entry.erased.title}</span> ({entry.erased.yearLabel})
-              </p>
-              <ScenarioLabel />
-              <p className="leading-relaxed">{entry.description}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="original-2046-heading" className="mt-16 text-center">
-        {revealed ? (
-          <>
-            <h2
-              id="original-2046-heading"
-              ref={originalHeading}
-              tabIndex={-1}
-              className="font-serif text-3xl"
-            >
-              AURA’s original 2046
-            </h2>
-            <p className="mx-auto mt-3 max-w-2xl text-ink-soft">
-              The timeline AURA comes from, where nothing was erased. Compare it with yours, gallery
-              by gallery.
-            </p>
-            <ul className="mt-8 grid gap-6 text-left lg:grid-cols-2">
-              {future.map((entry) => (
-                <li key={entry.galleryId} className="rounded-[2px] border border-rule bg-surface-raised p-6">
-                  <h3 className="font-serif text-2xl">{galleryTitle(entry.galleryId)}</h3>
-                  <dl className="mt-3 grid gap-3 leading-relaxed">
-                    <div>
-                      <dt className="signage text-xs text-ink-soft">AURA’s original 2046</dt>
-                      <dd>{entry.original}</dd>
-                    </div>
-                    <div>
-                      <dt className="signage text-xs text-ink-soft">Your 2046</dt>
-                      <dd>{entry.description}</dd>
-                    </div>
-                    <div>
-                      <dt className="signage text-xs text-ink-soft">What made the difference</dt>
-                      <dd>
-                        Without {entry.erased.title} ({entry.erased.yearLabel})
-                      </dd>
-                    </div>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-ink-soft">{SCENARIO_LABEL}</p>
-          </>
-        ) : (
-          <>
-            <h2 id="original-2046-heading" className="font-serif text-3xl">
-              AURA’s memory
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-ink-soft">
-              AURA’s own 2046 has stayed hidden until now. Restore it to compare the two futures.
-            </p>
-            <Button className="mt-6" onClick={() => setRevealed(true)}>
-              Reveal AURA’s original 2046
-            </Button>
-          </>
-        )}
-      </section>
+      <HallTimelines key={timelineKey} future={future} timelineNumber={timelineKey + 1} />
 
       <nav
         aria-label="Hall of Tomorrow"

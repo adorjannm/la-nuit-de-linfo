@@ -71,10 +71,13 @@ test.describe('Hall of Tomorrow', () => {
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow');
 
-    const yours = main.getByRole('region', { name: 'Your 2046' });
-    await expect(yours.getByRole('listitem')).toHaveCount(GALLERY_IDS.length);
+    const timelines = main.getByRole('region', { name: '2046 timelines' });
+    await expect(timelines.getByRole('listitem')).toHaveCount(GALLERY_IDS.length);
+    await expect(timelines.getByText('Timeline no. 1,025 of 4,096')).toBeVisible();
+    await timelines.getByText('How this timeline is assembled').click();
+    await expect(timelines.getByText(/Each erasure selects one of four written outcomes/)).toBeVisible();
     const reusable = TIMELINES['exploration'].items[1];
-    const card = yours.getByRole('listitem').filter({ hasText: 'Exploration' });
+    const card = timelines.getByRole('listitem').filter({ hasText: 'Exploration' });
     await expect(card).toContainText(`Erased: ${reusable.title}`);
     await expect(card).toContainText(reusable.withoutIt2046);
     await expect(card).toContainText(SCENARIO);
@@ -82,16 +85,24 @@ test.describe('Hall of Tomorrow', () => {
     // The original stays hidden until the visitor asks for it.
     const original = TIMELINES['exploration'].original2046;
     await expect(main.getByText(original)).toHaveCount(0);
-    await main.getByRole('button', { name: 'Reveal AURA’s original 2046' }).click();
+    await main.getByRole('button', { name: 'Reveal AURA’s original 2046' }).press('Enter');
     const heading = main.getByRole('heading', { name: 'AURA’s original 2046' });
     await expect(heading).toBeFocused();
-    const compared = main
-      .getByRole('region', { name: 'AURA’s original 2046' })
-      .getByRole('listitem')
-      .filter({ hasText: 'Exploration' });
-    await expect(compared).toContainText(original);
-    await expect(compared).toContainText(reusable.withoutIt2046);
-    await expect(compared).toContainText(`Without ${reusable.title} (${reusable.yearLabel})`);
+    const originalText = card.getByText(original, { exact: true });
+    const visitorText = card.getByText(reusable.withoutIt2046, { exact: true });
+    await expect(originalText).toBeVisible();
+    await expect(visitorText).toBeVisible();
+    await expect(timelines.getByText(reusable.withoutIt2046, { exact: true })).toHaveCount(1);
+    await expect(card).toContainText(`Erased: ${reusable.title} (${reusable.yearLabel})`);
+
+    const originalBounds = await originalText.boundingBox();
+    const visitorBounds = await visitorText.boundingBox();
+    if (!originalBounds || !visitorBounds) throw new Error('Both timeline passages must be visible');
+    if (test.info().project.name === 'mobile') {
+      expect(visitorBounds.y + visitorBounds.height).toBeLessThan(originalBounds.y);
+    } else {
+      expect(visitorBounds.x + visitorBounds.width).toBeLessThan(originalBounds.x);
+    }
 
     await expect(main.getByRole('link', { name: 'Read your letter from 2046' })).toHaveAttribute(
       'href',
@@ -113,7 +124,10 @@ test.describe('Hall of Tomorrow', () => {
     await page.getByRole('button', { name: 'Confirm my six erasures' }).click();
     await page.getByRole('link', { name: 'Enter the Hall of Tomorrow' }).click();
     await expect(
-      page.getByRole('region', { name: 'Your 2046' }).getByRole('listitem').filter({ hasText: 'Exploration' }),
+      page
+        .getByRole('region', { name: '2046 timelines' })
+        .getByRole('listitem')
+        .filter({ hasText: 'Exploration' }),
     ).toContainText(`Erased: ${megaconstellations.title}`);
   });
 });
