@@ -23,6 +23,8 @@ export const EYE_HEIGHT = 1.56;
 export const DRAG_THRESHOLD = 6;
 /** Where a doorway stop stands, inside the room, before the page changes. */
 const DOOR_APPROACH = 1.15;
+/** Where a visitor arriving through a doorway stops, inside the room. */
+const DOOR_ARRIVAL = 1.6;
 const DEFAULT_VIEWING_DISTANCE = 2.2;
 
 export type Point = [number, number];
@@ -92,6 +94,84 @@ export function doorStop(frame: DoorFrame): Stop {
     z: frame.z - oz * DOOR_APPROACH,
     look: [frame.x + ox * 3, 1.5, frame.z + oz * 3],
   };
+}
+
+/** Arriving through a doorway: stand 1.6 m inside it, facing into the room. */
+export function arrivalStop(frame: DoorFrame): Stop {
+  const [ox, oz] = frame.out;
+  return {
+    x: frame.x - ox * DOOR_ARRIVAL,
+    z: frame.z - oz * DOOR_ARRIVAL,
+    look: [frame.x - ox * (DOOR_ARRIVAL + 3), EYE_HEIGHT - 0.15, frame.z - oz * (DOOR_ARRIVAL + 3)],
+  };
+}
+
+/** Length of the passage behind each doorway, and the distance between two joined doorways' inner faces. */
+export const PASSAGE_LENGTH = 2.1;
+export const DOORWAY_GAP = 2 * WALL_THICKNESS + PASSAGE_LENGTH;
+
+/** A rigid move on the floor: turn about the vertical axis, then shift. */
+export interface Placement {
+  position: Vec3;
+  rotationY: number;
+}
+
+const heading = ([x, z]: Point) => Math.atan2(x, z);
+
+/** Rotation about y by `angle`, as three.js applies `rotation.y`. */
+function turn([x, z]: Point, angle: number): Point {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return [x * cos + z * sin, -x * sin + z * cos];
+}
+
+export function applyPlacement({ position, rotationY }: Placement, point: Point): Point {
+  const [x, z] = turn(point, rotationY);
+  return [x + position[0], z + position[2]];
+}
+
+export function rotatePoint({ rotationY }: Placement, direction: Point): Point {
+  return turn(direction, rotationY);
+}
+
+export function invertPlacement({ position, rotationY }: Placement): Placement {
+  const [x, z] = turn([-position[0], -position[2]], -rotationY);
+  return { position: [x, 0, z], rotationY: -rotationY };
+}
+
+/**
+ * Where room B goes, in room A's space, so that B's doorway `b` joins A's doorway `a`: the two
+ * doorways face each other one passage apart. Every room lies on its own side of its doorway
+ * wall, so two joined rooms never overlap.
+ */
+export function joinRooms(a: DoorFrame, b: DoorFrame): Placement {
+  const rotationY = heading([-a.out[0], -a.out[1]]) - heading(b.out);
+  const [bx, bz] = turn([b.x, b.z], rotationY);
+  return {
+    position: [a.x + a.out[0] * DOORWAY_GAP - bx, 0, a.z + a.out[1] * DOORWAY_GAP - bz],
+    rotationY,
+  };
+}
+
+/**
+ * The points a doorway walk passes through, in A's space: lined up in front of A's doorway, through
+ * it and the passage, through B's doorway, to B's arrival stop. A curve through them is the walk.
+ */
+export function doorwayPath(from: Point, a: DoorFrame, join: Placement, b: DoorFrame): Point[] {
+  const [ox, oz] = a.out;
+  const approach: Point = [a.x - ox * DOOR_APPROACH, a.z - oz * DOOR_APPROACH];
+  // Skip the approach point when the visitor already stands on it or between it and the doorway.
+  const ahead = (from[0] - approach[0]) * ox + (from[1] - approach[1]) * oz;
+  const near = Math.hypot(from[0] - approach[0], from[1] - approach[1]) < 0.3;
+  const arrival = arrivalStop(b);
+  return [
+    from,
+    ...(near || ahead > 0 ? [] : [approach]),
+    [a.x, a.z],
+    [a.x + ox * DOORWAY_GAP / 2, a.z + oz * DOORWAY_GAP / 2],
+    applyPlacement(join, [b.x, b.z]),
+    applyPlacement(join, [arrival.x, arrival.z]),
+  ];
 }
 
 export interface Entrance {

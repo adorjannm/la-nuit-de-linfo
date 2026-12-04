@@ -57,7 +57,7 @@ function PlanetContents() {
 
 export const planetRoom: RoomDefinition = {
   size: SIZE,
-  // Optional. By default the next room's doorway is on the left wall, the previous room's on the right.
+  // Optional. By default the next room's doorway is on the right wall, the previous room's on the left.
   doors: { next: { wall: 'back', offset: 5 } },
   exhibits: [
     // distance: how far from `look` the visitor stands. Raise it for big pieces.
@@ -103,3 +103,4 @@ Exhibits are optional. Each one has text (`title`, `description`) and a `look` p
 - **Fiction:** label simulated data and 2046 scenarios as fictional in their descriptions.
 - **Walking:** visitors walk in straight lines and pass through objects. Leave clear floor around the doorways and the entrance (the front quarter of the room).
 - **Clicks:** a floor click behind one of your objects is ignored, so solid pieces do not get walked through by accident.
+- **Lights:** walking through a doorway draws the next room next to the current one, lights included. Every change in the number of lights makes three.js recompile its shaders, which shows as a pause while the next room comes into view. The shell's own lights are fixed for that reason. Prefer glowing materials (`glow`) to extra lights, and use at most one or two `Spotlight`s per room.
