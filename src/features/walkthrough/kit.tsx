@@ -61,13 +61,14 @@ export function Exhibit({ id, children, ...group }: { id: string; children: Reac
 /**
  * Runs `callback` every frame to animate contents. The room only draws frames on demand, so this
  * keeps drawing while mounted: use it only for things that really move. It stops under reduced
- * motion, pauses with a hidden tab, and with `shadows` redraws the shadow maps each frame.
+ * motion, pauses with a hidden tab or while the room waits hidden beside the current one, and
+ * with `shadows` redraws the shadow maps each frame.
  */
 export function useRoomFrame(
   callback: (state: RootState, delta: number) => void,
   { shadows = false }: { shadows?: boolean } = {},
 ) {
-  const { reducedMotion } = useRoom();
+  const { reducedMotion, shown } = useRoom();
   const invalidate = useThree((state) => state.invalidate);
   const latest = useRef(callback);
   useLayoutEffect(() => {
@@ -76,8 +77,9 @@ export function useRoomFrame(
   useEffect(() => {
     if (!reducedMotion) invalidate();
   }, [reducedMotion, invalidate]);
+  // A hidden room resumes when shown: the doorway walk that shows it draws every frame.
   useFrame((state, delta) => {
-    if (reducedMotion) return;
+    if (reducedMotion || !shown.current) return;
     // After an idle spell the first delta can be seconds long; cap it so motion does not jump.
     latest.current(state, Math.min(delta, 0.1));
     if (shadows) state.gl.shadowMap.needsUpdate = true;
