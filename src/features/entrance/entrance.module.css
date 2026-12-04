@@ -1,0 +1,82 @@
+/*
+ * The entrance hero: the 3D exterior fills the top of the page, edge to edge; the inscription
+ * and tagline sit over the plaza, where a scrim fades the scene into the night stone below.
+ */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-block-size: clamp(30rem, 88svh, 62rem);
+  overflow: hidden;
+}
+
+.stage {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 700ms ease-out;
+}
+
+.stage[data-status='ready'] .canvas {
+  opacity: 1;
+}
+
+/* Without WebGL the drawn facade stands at the foot of the hero. */
+.facade {
+  position: absolute;
+  inset-block-end: 22%;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.scrim {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  block-size: 36%;
+  background: linear-gradient(to top, var(--museum-night-stone) 0%, rgb(30 29 25 / 0.82) 32%, transparent);
+  pointer-events: none;
+}
+
+.title {
+  position: relative;
+  z-index: 2;
+  align-self: end;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 0 1.25rem clamp(1.5rem, 5vh, 3rem);
+  text-align: center;
+  pointer-events: none;
+}
+
+.heading {
+  color: var(--museum-night-ink);
+  font-size: clamp(2.4rem, 7.4vw, 5.6rem);
+  white-space: nowrap;
+  text-shadow: 0 0 2.4rem rgb(255 225 168 / 0.28), 0 2px 1rem rgb(0 0 0 / 0.6);
+}
+
+.tagline {
+  color: var(--museum-night-soft);
+  font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+  line-height: 1.4;
+}
+
+@media (max-width: 47.99rem) {
+  .hero {
+    min-block-size: clamp(28rem, 78svh, 44rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    transition: none;
+  }
+}

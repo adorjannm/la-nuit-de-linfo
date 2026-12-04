@@ -1,10 +1,8 @@
 import Link from 'next/link';
 import { StorageNotice } from '@/components/ui/storage-notice';
 import { ROUTES } from '@/domain/constants';
-import { FACADE, FRIEZE, Portico } from '@/features/entrance/portico';
+import { EntranceHero } from '@/features/entrance/entrance-hero';
 import { VisitPanel } from '@/features/entrance/visit-panel';
-
-const pct = (value: number, of: number) => `${(value / of) * 100}%`;
 
 const STEPS = [
   {
@@ -24,38 +22,10 @@ const STEPS = [
 export default function EntrancePage() {
   return (
     <main id="main" className="surface-night flex-1">
-      <header className="night-sky relative overflow-hidden pt-[clamp(1.5rem,7vh,4.5rem)]">
-        {/*
-          The facade keeps its drawing's aspect ratio so the inscription lines up with the frieze.
-          Below 36rem it stays 36rem wide and crops its outer columns instead of shrinking.
-        */}
-        <div
-          className="@container relative left-1/2 -translate-x-1/2"
-          style={{
-            width: `max(36rem, min(100%, 78rem, calc(62svh * ${FACADE.width / FACADE.height})))`,
-            aspectRatio: `${FACADE.width} / ${FACADE.height}`,
-          }}
-        >
-          <Portico className="absolute inset-0 h-full w-full" />
-          <div
-            className="absolute flex items-center justify-center"
-            style={{
-              left: pct(FRIEZE.x, FACADE.width),
-              width: pct(FRIEZE.w, FACADE.width),
-              top: pct(FRIEZE.y, FACADE.height),
-              height: pct(FRIEZE.h, FACADE.height),
-            }}
-          >
-            <h1 className="inscription carved floodlight text-[4.3cqi]">MUSEUM 2046</h1>
-          </div>
-        </div>
-      </header>
+      <EntranceHero />
 
       <section aria-label="Your visit" className="px-5 pb-16 pt-4 sm:px-8">
-        <p className="text-center text-xl leading-relaxed text-ink-soft sm:text-2xl">
-          Twenty years back, twenty years ahead.
-        </p>
-        <div className="mx-auto mt-10 flex max-w-md flex-col gap-6">
+        <div className="mx-auto mt-6 flex max-w-md flex-col gap-6">
           <VisitPanel />
           <StorageNotice />
         </div>

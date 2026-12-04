@@ -84,6 +84,32 @@ test('guided start leads to the atrium with a tour suggestion', async ({ page })
   await expect(page.getByText('0 of 6 galleries complete')).toBeVisible();
 });
 
+test('entrance shows the museum from outside, described once for assistive technology', async ({ page }) => {
+  await page.goto(ROUTES.entrance);
+  const stage = page.getByRole('img', { name: /temple front of six columns.*colossal bronze Zeus/ });
+  await expect(stage).toBeVisible();
+  // The scene settles into the 3D canvas or, without WebGL, the drawn facade.
+  await expect(stage).toHaveAttribute('data-status', /ready|unavailable/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('MUSEUM 2046');
+});
+
+test('entrance falls back to the drawn facade without WebGL and still starts a visit', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      if (type === 'webgl' || type === 'webgl2') return null;
+      return (getContext as (...args: unknown[]) => unknown).call(this, type, ...rest);
+    } as typeof getContext;
+  });
+  await page.goto(ROUTES.entrance);
+  const stage = page.getByTestId('entrance-stage');
+  await expect(stage).toHaveAttribute('data-status', 'unavailable');
+  await expect(stage.locator('svg')).toBeVisible();
+  await expect(page.getByTestId('entrance-canvas')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Take the guided tour' }).click();
+  await expect(page).toHaveURL(/\/museum\/$/);
+});
+
 test('free start shows no tour suggestion', async ({ page }) => {
   await page.goto(ROUTES.entrance);
   await page.getByRole('button', { name: 'Explore freely' }).click();
