@@ -2,7 +2,7 @@
 
 import { Html, OrbitControls, useCursor } from '@react-three/drei';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   ACESFilmicToneMapping,
   MathUtils,
@@ -10,55 +10,48 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   Quaternion,
+  Raycaster,
   Vector3,
   type Group,
   type WebGLRenderer,
 } from 'three';
-import type { GalleryId, Station } from '@/domain/types';
 import { probeWebGL } from '@/lib/webgl-probe';
-import { ARCH_Z, DOOR_SIDE, DOOR_X, DOOR_Z, PLINTH_Z, RoomArt, STATION_X, type RoomArtProps } from './room-art';
+import { RoomSceneContext, roomMaterials, type RoomScene } from './room-context';
+import {
+  DRAG_THRESHOLD,
+  EYE_HEIGHT,
+  doorStop,
+  entrance,
+  exhibitStop,
+  floorStop,
+  orbitLimits,
+  roomDoors,
+  type DoorFrame,
+  type OrbitLimits,
+  type Point,
+  type Stop,
+} from './room-geometry';
+import { RoomShell, doorTransform } from './room-shell';
+import type { Doorway, RoomDefinition, Vec3 } from './rooms/types';
 
-/** Where the visitor can walk: a plinth, the Future arch, or a doorway to a neighbouring room. */
-export type Waypoint = Station | Doorway;
-export type Doorway = 'previous' | 'next';
+/** Where the visitor can walk: a point on the floor, an exhibit, or a doorway to a neighbouring room. */
+export type Target =
+  | { kind: 'floor'; id: number; point: Point }
+  | { kind: 'exhibit'; id: string }
+  | { kind: 'door'; id: Doorway };
 
-interface Stop {
-  /** Where the visitor stands on arrival. */
-  x: number;
-  z: number;
-  /** What they look at from there. */
-  look: Vector3;
+export function targetKey(target: Target) {
+  return `${target.kind}:${target.id}`;
 }
 
-// Visitors stop in front of a plinth, at the arch, or on a doorway's threshold.
-const APPROACH_Z = -1.05;
-const EYE_LOOK = 1.56;
-function doorStop(side: -1 | 1): Stop {
-  return { x: side * (DOOR_X - 1.15), z: DOOR_Z, look: new Vector3(side * (DOOR_X + 3), 1.5, DOOR_Z) };
-}
-
-const STOPS: Record<Waypoint, Stop> = {
-  past: { x: STATION_X.past, z: APPROACH_Z, look: new Vector3(STATION_X.past, EYE_LOOK, PLINTH_Z) },
-  present: { x: STATION_X.present, z: APPROACH_Z, look: new Vector3(STATION_X.present, EYE_LOOK, PLINTH_Z) },
-  future: { x: STATION_X.future, z: ARCH_Z + 2.1, look: new Vector3(0, 1.7, ARCH_Z - 1) },
-  previous: doorStop(DOOR_SIDE.previous),
-  next: doorStop(DOOR_SIDE.next),
-};
 // Walking pace in metres per second, and the length of one step.
 const WALK_SPEED = 2.6;
 const STRIDE_LENGTH = 0.62;
-// First-person eye height, and how far a pointer may move before a click counts as a drag.
-const EYE_HEIGHT = 1.56;
-const DRAG_THRESHOLD = 6;
 // The first trip flies the camera from the entrance down to eye level.
 const FIRST_PERSON_SECONDS = 1.4;
 const UP = new Vector3(0, 1, 0);
-const CAM_POSITION: [number, number, number] = [0, 3.45, 8.9];
-const CAM_TARGET: [number, number, number] = [0, 0.95, -2.3];
-// The camera keeps this horizontal field of view, so both plinths and both doorways stay in frame at any aspect.
+// The camera keeps this horizontal field of view, so the room reads the same at any aspect.
 const HORIZONTAL_FOV = 72;
-const CAMERA = { position: CAM_POSITION, fov: 46, near: 0.1, far: 60 };
-const START: [number, number, number] = [0, 0, 1.3];
 // Rendering budget: never draw more than 1.75 device pixels per CSS pixel.
 const MAX_DPR = 1.75;
 // Software renderers rasterise on the CPU: fewer pixels and no MSAA keep them responsive.
@@ -67,21 +60,22 @@ const LITE_DPR = 0.75;
 export type WalkthroughView = 'third-person' | 'transitioning' | 'first-person';
 
 export interface WalkthroughSceneProps {
-  galleryId: GalleryId;
-  /** Theme accents of this room and of the rooms beyond each doorway. */
-  accents: Pick<RoomArtProps, 'accent' | 'previousAccent' | 'nextAccent'>;
-  /** Names of the rooms beyond each doorway, shown above the doors. */
+  room: RoomDefinition;
+  /** This room's accent, and those of the rooms beyond each doorway. */
+  accent: string;
+  doorAccents: Record<Doorway, string>;
+  /** Names of the rooms beyond each doorway, signed above the doors. */
   doorLabels: Record<Doorway, string>;
-  destination: Waypoint | null;
-  arrived: Waypoint | null;
+  destination: Target | null;
+  /** Key of the target the visitor has reached, if any. */
+  arrived: string | null;
   reducedMotion: boolean;
-  onSelectWaypoint: (waypoint: Waypoint) => void;
-  onArrive: (waypoint: Waypoint) => void;
+  onSelect: (target: Target) => void;
+  onArrive: (key: string) => void;
   onViewChange: (view: WalkthroughView) => void;
   onAvailabilityChange: (available: boolean) => void;
 }
 
-export type { SceneQuality } from '@/lib/webgl-probe';
 
 type AvailabilityCallback = WalkthroughSceneProps['onAvailabilityChange'];
 
@@ -107,6 +101,23 @@ class SceneBoundary extends Component<{
   }
 }
 
+/** A room's contents may fail on their own; the room around them stays walkable. */
+class ContentsBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error('The room contents failed to render; showing the empty room instead.', error);
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 function Availability({ onAvailabilityChange }: { onAvailabilityChange: AvailabilityCallback }) {
   const canvas = useThree((state) => state.gl.domElement);
   const ready = useRef(true);
@@ -124,7 +135,7 @@ function Availability({ onAvailabilityChange }: { onAvailabilityChange: Availabi
   return null;
 }
 
-/** Keeps the horizontal field of view constant, so portrait phones still see every plinth. */
+/** Keeps the horizontal field of view constant, so portrait phones still see across the room. */
 function ResponsiveCamera() {
   const aspect = useThree((state) => state.size.width / Math.max(state.size.height, 1));
   const get = useThree((state) => state.get);
@@ -141,7 +152,7 @@ function ResponsiveCamera() {
 
 /**
  * Shadows are part of the rendering budget: the shadow map is drawn once, then again only on
- * frames where the avatar moves. Dragging the view re-renders the scene without a shadow pass.
+ * frames where the visitor moves (or animated contents ask). Dragging the view skips the pass.
  */
 function budgetShadows({ gl }: { gl: WebGLRenderer }) {
   gl.shadowMap.autoUpdate = false;
@@ -159,12 +170,18 @@ const avatarFinish = {
   hair: new MeshStandardMaterial({ color: '#352c23', roughness: 0.9 }),
 };
 
-function Explorer({
-  destination,
-  reducedMotion,
-  onArrive,
-  onViewChange,
-}: Pick<WalkthroughSceneProps, 'destination' | 'reducedMotion' | 'onArrive' | 'onViewChange'>) {
+interface ExplorerProps {
+  destination: Target | null;
+  resolveStop: (target: Target, from: Point) => Stop;
+  start: Point;
+  orbitTarget: Vec3;
+  orbit: OrbitLimits;
+  reducedMotion: boolean;
+  onArrive: (key: string) => void;
+  onViewChange: (view: WalkthroughView) => void;
+}
+
+function Explorer({ destination, resolveStop, start, orbitTarget, orbit, reducedMotion, onArrive, onViewChange }: ExplorerProps) {
   const avatar = useRef<Group>(null);
   const body = useRef<Group>(null);
   const leftLeg = useRef<Group>(null);
@@ -172,8 +189,10 @@ function Explorer({
   const leftArm = useRef<Group>(null);
   const rightArm = useRef<Group>(null);
   const firstPerson = useRef(false);
+  const destinationKey = destination ? targetKey(destination) : null;
   const travel = useRef({
-    station: null as Waypoint | null,
+    key: null as string | null,
+    stop: null as Stop | null,
     startedAt: 0,
     elapsed: 0,
     duration: 1,
@@ -190,11 +209,11 @@ function Explorer({
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
 
-  useEffect(() => invalidate(), [destination, reducedMotion, invalidate]);
+  useEffect(() => invalidate(), [destinationKey, reducedMotion, invalidate]);
 
   // First-person look: once the visitor has left the entrance, dragging turns their head.
   useEffect(() => {
-    if (destination === null) return;
+    if (destinationKey === null) return;
     let drag: { id: number; x: number; y: number; moved: boolean } | null = null;
     let suppressClick = false;
 
@@ -202,7 +221,7 @@ function Explorer({
       if (!event.isPrimary || event.button !== 0) return;
       suppressClick = false;
       const walk = travel.current;
-      if (!firstPerson.current || walk.station !== destination || walk.elapsed < walk.duration) return;
+      if (!firstPerson.current || walk.key !== destinationKey || walk.elapsed < walk.duration) return;
       camera.rotation.reorder('YXZ');
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
     }
@@ -215,7 +234,8 @@ function Explorer({
       drag.moved = true;
       drag.x = event.clientX;
       drag.y = event.clientY;
-      camera.rotation.y = MathUtils.clamp(camera.rotation.y - dx * 0.005, -1.5, 1.5);
+      // Turning is free all the way round; looking up and down stops short of straight up or down.
+      camera.rotation.y -= dx * 0.005;
       camera.rotation.x = MathUtils.clamp(camera.rotation.x - dy * 0.005, -1.05, 1.05);
       invalidate();
     }
@@ -251,39 +271,41 @@ function Explorer({
       window.removeEventListener('pointercancel', cancelLook);
       window.removeEventListener('blur', cancelLook);
     };
-  }, [camera, canvas, destination, invalidate]);
+  }, [camera, canvas, destinationKey, invalidate]);
 
   // The frame state's camera is the same object as the hook's; R3F hands it over for per-frame writes.
   useFrame(({ gl, camera }) => {
     const player = avatar.current;
-    if (!destination || !player || !body.current || !leftLeg.current || !rightLeg.current || !leftArm.current || !rightArm.current) {
+    if (!destination || !destinationKey || !player || !body.current || !leftLeg.current || !rightLeg.current || !leftArm.current || !rightArm.current) {
       return;
     }
 
     const walk = travel.current;
-    const stop = STOPS[destination];
     // Travel runs on wall-clock time from the trip's first frame. Demand rendering may have been
     // idle before it, and a slow device takes bigger steps but still arrives on time.
     const now = performance.now();
-    if (walk.station !== destination) {
-      walk.station = destination;
+    if (walk.key !== destinationKey || !walk.stop) {
+      const stop = resolveStop(destination, [player.position.x, player.position.z]);
+      walk.key = destinationKey;
+      walk.stop = stop;
       walk.start.copy(player.position);
       walk.startedAt = now;
       walk.elapsed = 0;
       const distance = Math.hypot(stop.x - walk.start.x, stop.z - walk.start.z);
-      walk.duration = MathUtils.clamp(distance / WALK_SPEED, 0.6, 2.8);
+      walk.duration = MathUtils.clamp(distance / WALK_SPEED, 0.6, 4.5);
       // The first trip also flies the camera from the entrance down to eye level: give it time.
       if (!firstPerson.current) walk.duration = Math.max(walk.duration, FIRST_PERSON_SECONDS);
       walk.cameraStart.copy(camera.position);
       walk.rotationStart.copy(camera.quaternion);
       walk.cameraEnd.set(stop.x, EYE_HEIGHT, stop.z);
-      walk.lookTarget.copy(stop.look);
+      walk.lookTarget.set(...stop.look);
       walk.lookMatrix.lookAt(walk.cameraEnd, walk.lookTarget, UP);
       walk.rotationEnd.setFromRotationMatrix(walk.lookMatrix);
       if (!firstPerson.current && !reducedMotion) onViewChange('transitioning');
     }
     if (walk.elapsed >= walk.duration) return;
 
+    const stop = walk.stop;
     walk.elapsed = reducedMotion ? walk.duration : Math.min(walk.duration, (now - walk.startedAt) / 1000);
     const progress = walk.elapsed / walk.duration;
     const eased = MathUtils.smoothstep(progress, 0, 1);
@@ -292,8 +314,9 @@ function Explorer({
     player.position.set(nextX, 0, nextZ);
 
     // Walk facing the direction of travel, then turn to face what the stop looks at.
-    const heading = Math.atan2(stop.x - walk.start.x, stop.z - walk.start.z);
-    const facing = Math.atan2(stop.look.x - stop.x, stop.look.z - stop.z);
+    const moved = Math.hypot(stop.x - walk.start.x, stop.z - walk.start.z) > 1e-3;
+    const facing = Math.atan2(stop.look[0] - stop.x, stop.look[2] - stop.z);
+    const heading = moved ? Math.atan2(stop.x - walk.start.x, stop.z - walk.start.z) : facing;
     const turn = Math.atan2(Math.sin(facing - heading), Math.cos(facing - heading));
     player.rotation.y = heading + turn * MathUtils.smoothstep(progress, 0.76, 1);
 
@@ -325,24 +348,21 @@ function Explorer({
       firstPerson.current = true;
       onViewChange('first-person');
     }
-    onArrive(destination);
+    onArrive(destinationKey);
   });
 
   return (
     <>
       {destination === null && (
         <OrbitControls
-          target={CAM_TARGET}
+          target={orbitTarget}
           enableDamping={!reducedMotion}
           enablePan={false}
           enableZoom={false}
-          minAzimuthAngle={-0.42}
-          maxAzimuthAngle={0.42}
-          minPolarAngle={1.02}
-          maxPolarAngle={1.42}
+          {...orbit}
         />
       )}
-      <group ref={avatar} position={START} rotation-y={Math.PI}>
+      <group ref={avatar} position={[start[0], 0, start[1]]} rotation-y={Math.PI}>
         <group ref={body}>
           <group ref={leftLeg} position={[-0.13, 0.63, 0]}>
             <Leg />
@@ -391,17 +411,6 @@ function Leg() {
   );
 }
 
-/** Invisible hit volumes, raycast only and never drawn: around each plinth, the arch and each doorway. */
-const HIT_BOXES: Record<Waypoint, { position: Vec3; size: Vec3 }> = {
-  past: { position: [STATION_X.past, 1.22, PLINTH_Z], size: [2.85, 2.5, 2.05] },
-  present: { position: [STATION_X.present, 1.22, PLINTH_Z], size: [2.85, 2.5, 2.05] },
-  future: { position: [0, 1.6, ARCH_Z - 0.3], size: [1.9, 3.2, 0.8] },
-  previous: { position: [DOOR_SIDE.previous * (DOOR_X + 0.3), 1.5, DOOR_Z], size: [0.8, 3, 1.9] },
-  next: { position: [DOOR_SIDE.next * (DOOR_X + 0.3), 1.5, DOOR_Z], size: [0.8, 3, 1.9] },
-};
-
-type Vec3 = [number, number, number];
-
 const labelStyle = {
   pointerEvents: 'none',
   borderRadius: '999px',
@@ -411,103 +420,158 @@ const labelStyle = {
   fontWeight: 650,
 } as const;
 
-function WaypointTarget({
-  waypoint,
-  active,
-  label,
-  onSelectWaypoint,
-}: { waypoint: Waypoint; active: boolean; label?: string; onSelectWaypoint: (waypoint: Waypoint) => void }) {
+/** An invisible hit volume in the doorway, raycast only, with the next room's name above it. */
+function DoorTarget({ doorway, frame, label, onSelect }: {
+  doorway: Doorway;
+  frame: DoorFrame;
+  label: string;
+  onSelect: (target: Target) => void;
+}) {
   const canvas = useThree((state) => state.gl.domElement);
-  // Portrait screens put the doorways at the very edges, where a sign would be cut off.
+  // Portrait screens put side doorways at the very edges, where a sign would be cut off.
   const landscape = useThree((state) => state.size.width >= state.size.height);
   const [hovered, setHovered] = useState(false);
   useCursor(hovered, 'pointer', 'grab', canvas);
-  const stop = STOPS[waypoint];
-  const box = HIT_BOXES[waypoint];
-  const exhibit = waypoint === 'past' || waypoint === 'present' || waypoint === 'future';
+  const { position, rotationY } = doorTransform(frame);
 
   function choose(event: ThreeEvent<MouseEvent>) {
     if (event.delta > DRAG_THRESHOLD) return;
     event.stopPropagation();
-    onSelectWaypoint(waypoint);
+    onSelect({ kind: 'door', id: doorway });
   }
 
   return (
-    <>
+    <group position={position} rotation-y={rotationY}>
       <mesh
-        position={box.position}
+        position={[0.3, frame.height / 2, 0]}
         visible={false}
         onClick={choose}
         onPointerOver={() => setHovered(true)}
         onPointerOut={() => setHovered(false)}
       >
-        <boxGeometry args={box.size} />
+        <boxGeometry args={[0.8, frame.height, frame.width + 0.3]} />
       </mesh>
-      {/* Doorways carry the name of the room beyond; the HUD repeats it for assistive technology. */}
-      {label && (
-        // Hung inside the doorway, below the gallery title that overlays the top of the stage.
-        <Html center position={[box.position[0] * 0.97, 2.05, DOOR_Z]} zIndexRange={[7, 1]} style={{
-          ...labelStyle,
-          display: landscape ? 'block' : 'none',
-          color: '#f3ead6',
-          background: hovered ? 'rgb(32 48 39 / 0.95)' : 'rgb(17 26 21 / 0.82)',
-          border: '1px solid rgb(205 176 131 / 0.5)',
-        }}>
-          <span aria-hidden="true">{label}</span>
-        </Html>
-      )}
-      {exhibit && (
-        <>
-          <mesh position={[stop.x, 0.021, stop.z]} rotation-x={-Math.PI / 2} visible={active}>
-            <ringGeometry args={[0.46, 0.5, 48]} />
-            <meshBasicMaterial color="#ffe1a8" toneMapped={false} transparent opacity={0.9} />
-          </mesh>
-          {/* Always mounted and only hidden: unmounting drei's Html root during a render warns in React 19. */}
-          <Html
-            center
-            position={waypoint === 'future' ? [0, 3.55, ARCH_Z + 0.1] : [stop.x, 2.55, PLINTH_Z + 0.06]}
-            zIndexRange={[8, 1]}
-            style={{
-              ...labelStyle,
-              display: active ? 'block' : 'none',
-              color: '#1e1d19',
-              background: '#ffe1a8',
-              boxShadow: '0 0 1.6rem #ffe1a873',
-            }}
-          >
-            <span aria-hidden="true">{waypoint === 'future' ? 'A glimpse of 2046' : 'Exhibit ready'}</span>
-          </Html>
-        </>
-      )}
-    </>
+      {/* The HUD repeats the name for assistive technology. */}
+      <Html center position={[0.1, frame.height - 0.85, 0]} zIndexRange={[7, 1]} style={{
+        ...labelStyle,
+        display: landscape ? 'block' : 'none',
+        color: '#f3ead6',
+        background: hovered ? 'rgb(32 48 39 / 0.95)' : 'rgb(17 26 21 / 0.82)',
+        border: '1px solid rgb(205 176 131 / 0.5)',
+      }}>
+        <span aria-hidden="true">{label}</span>
+      </Html>
+    </group>
   );
 }
 
-const WAYPOINTS: Waypoint[] = ['past', 'present', 'future', 'previous', 'next'];
+/**
+ * The floor: a click walks there, unless something in the room's contents stands in front of
+ * the floor under the pointer. Contents without handlers are not in R3F's hit list, so check them.
+ */
+// One raycaster for floor clicks; it is only used synchronously inside a click handler.
+const floorRay = new Raycaster();
+
+function WalkableFloor({ room, contents, onSelect }: {
+  room: RoomDefinition;
+  contents: RefObject<Group | null>;
+  onSelect: (target: Target) => void;
+}) {
+  const camera = useThree((state) => state.camera);
+  const clicks = useRef(0);
+
+  function walk(event: ThreeEvent<MouseEvent>) {
+    if (event.delta > DRAG_THRESHOLD) return;
+    if (event.intersections[0]?.eventObject !== event.eventObject) return;
+    if (contents.current) {
+      floorRay.set(event.ray.origin, event.ray.direction);
+      floorRay.camera = camera;
+      const blocker = floorRay.intersectObject(contents.current, true).find((hit) => hit.object.visible);
+      if (blocker && blocker.distance < event.distance) return;
+    }
+    event.stopPropagation();
+    clicks.current += 1;
+    onSelect({ kind: 'floor', id: clicks.current, point: [event.point.x, event.point.z] });
+  }
+
+  return (
+    <mesh position={[0, 0.002, 0]} rotation-x={-Math.PI / 2} visible={false} onClick={walk}>
+      <planeGeometry args={[room.size.width, room.size.depth]} />
+    </mesh>
+  );
+}
+
+function ArrivalRing({ stop }: { stop: Stop }) {
+  return (
+    <mesh position={[stop.x, 0.021, stop.z]} rotation-x={-Math.PI / 2}>
+      <ringGeometry args={[0.46, 0.5, 48]} />
+      <meshBasicMaterial color="#ffe1a8" toneMapped={false} transparent opacity={0.9} />
+    </mesh>
+  );
+}
+
+const DOORWAYS: Doorway[] = ['previous', 'next'];
 
 export default function WalkthroughScene({
-  galleryId,
-  accents,
+  room,
+  accent,
+  doorAccents,
   doorLabels,
   destination,
   arrived,
   reducedMotion,
-  onSelectWaypoint,
+  onSelect,
   onArrive,
   onViewChange,
   onAvailabilityChange,
 }: WalkthroughSceneProps) {
   const [probe] = useState(probeWebGL);
+  const quality = probe.quality;
+  const full = quality === 'full';
+  const contents = useRef<Group>(null);
+  const surfaces = useMemo(() => roomMaterials(!full, accent), [full, accent]);
+  const doors = useMemo(() => roomDoors(room), [room]);
+  const start = useMemo(() => entrance(room.size), [room.size]);
+  const orbit = useMemo(() => orbitLimits(room.size, start), [room.size, start]);
+  const exhibits = useMemo(() => new Map((room.exhibits ?? []).map((exhibit) => [exhibit.id, exhibit])), [room.exhibits]);
+  const accents = useMemo(() => ({ previous: doorAccents.previous, next: doorAccents.next }), [doorAccents.previous, doorAccents.next]);
+
+  const resolveStop = useCallback((target: Target, from: Point): Stop => {
+    if (target.kind === 'door') return doorStop(doors[target.id]);
+    if (target.kind === 'floor') return floorStop(room.size, from, target.point);
+    const exhibit = exhibits.get(target.id);
+    return exhibit ? exhibitStop(room.size, exhibit) : floorStop(room.size, from, from);
+  }, [doors, exhibits, room.size]);
+
+  const scene = useMemo<RoomScene>(() => ({
+    size: room.size,
+    quality,
+    reducedMotion,
+    surfaces,
+    exhibitIds: new Set(exhibits.keys()),
+    selectExhibit: (id) => onSelect({ kind: 'exhibit', id }),
+  }), [room.size, quality, reducedMotion, surfaces, exhibits, onSelect]);
+
+  const arrivedExhibit = destination?.kind === 'exhibit' && arrived === targetKey(destination)
+    ? exhibits.get(destination.id)
+    : undefined;
+  const Contents = room.Contents;
+  const camera = useMemo(() => ({
+    position: start.camera,
+    fov: 46,
+    near: 0.1,
+    far: Math.max(60, Math.max(room.size.width, room.size.depth) * 4),
+  }), [start.camera, room.size]);
+
   if (!probe.available) return <Unavailable onAvailabilityChange={onAvailabilityChange} />;
-  const full = probe.quality === 'full';
 
   return (
     <SceneBoundary onAvailabilityChange={onAvailabilityChange}>
       <Canvas
         aria-hidden="true"
         data-testid="walkthrough-canvas"
-        data-quality={probe.quality}
-        camera={CAMERA}
+        data-quality={quality}
+        camera={camera}
         dpr={full ? [1, MAX_DPR] : LITE_DPR}
         frameloop="demand"
         shadows={full ? 'percentage' : false}
@@ -517,28 +581,31 @@ export default function WalkthroughScene({
       >
         <Availability onAvailabilityChange={onAvailabilityChange} />
         <ResponsiveCamera />
-        <RoomArt
-          quality={probe.quality}
-          galleryId={galleryId}
-          accent={accents.accent}
-          previousAccent={accents.previousAccent}
-          nextAccent={accents.nextAccent}
-        />
+        <RoomShell quality={quality} size={room.size} surfaces={surfaces} doors={doors} doorAccents={accents} />
+        <RoomSceneContext.Provider value={scene}>
+          <group ref={contents}>
+            {Contents && (
+              <ContentsBoundary>
+                <Contents />
+              </ContentsBoundary>
+            )}
+          </group>
+        </RoomSceneContext.Provider>
+        <WalkableFloor room={room} contents={contents} onSelect={onSelect} />
+        {DOORWAYS.map((doorway) => (
+          <DoorTarget key={doorway} doorway={doorway} frame={doors[doorway]} label={doorLabels[doorway]} onSelect={onSelect} />
+        ))}
+        {arrivedExhibit && <ArrivalRing stop={exhibitStop(room.size, arrivedExhibit)} />}
         <Explorer
           destination={destination}
+          resolveStop={resolveStop}
+          start={start.visitor}
+          orbitTarget={start.target}
+          orbit={orbit}
           reducedMotion={reducedMotion}
           onArrive={onArrive}
           onViewChange={onViewChange}
         />
-        {WAYPOINTS.map((waypoint) => (
-          <WaypointTarget
-            key={waypoint}
-            waypoint={waypoint}
-            active={arrived === waypoint}
-            label={waypoint === 'previous' || waypoint === 'next' ? doorLabels[waypoint] : undefined}
-            onSelectWaypoint={onSelectWaypoint}
-          />
-        ))}
       </Canvas>
     </SceneBoundary>
   );
