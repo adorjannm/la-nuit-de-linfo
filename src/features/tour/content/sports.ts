@@ -89,7 +89,8 @@ export const sports: TopicContent = {
       },
       // The one deliberate exception to the ripple ranges (asked for by the team): erasing this
       // exhibit hurts every room, badly. The engine names the timeline it leaves.
-      ripple: { planet: -50, society: -50, health: -50, technology: -50, culture: -50, exploration: -50, sports: -50 },
+      // Sports itself falls to zero: the weight is far beyond what the index can lose.
+      ripple: { planet: -50, society: -50, health: -50, technology: -50, culture: -50, exploration: -50, sports: -200 },
       rippleNotes: {
         planet: 'Without that night, a billion people have one reason fewer to feel they share a planet.',
         society: 'Without that final, strangers on five continents never hold their breath together.',
