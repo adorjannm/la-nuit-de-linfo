@@ -96,8 +96,8 @@ export function HallOfTomorrow() {
         <Link href={ROUTES.council} className={buttonClasses('secondary')}>
           Revise your choices in the Council
         </Link>
-        <Link href={ROUTES.museum} className="text-link">
-          Back to the atrium
+        <Link href={ROUTES.entrance} className="text-link">
+          Back to the entrance
         </Link>
       </nav>
     </div>

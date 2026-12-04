@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
-import { GALLERY_DIRECTORY } from '../../features/atrium/gallery-directory';
+import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY } from '../../domain/constants';
+import { ROOM_IDS, roomRoute } from '../../features/walkthrough/rooms/chain';
 
 // Smoke tests against the static export (`out/`). Feature owners add journey specs beside this.
 
-const routes = [...Object.values(ROUTES), ...GALLERY_IDS.map(galleryRoute)];
+const routes = [...Object.values(ROUTES), ...ROOM_IDS.map(roomRoute)];
 
 test.describe('static export', () => {
   for (const route of routes) {
@@ -21,21 +21,10 @@ test.describe('static export', () => {
     });
   }
 
-  test('unknown gallery is a 404', async ({ page }) => {
-    const response = await page.goto('/museum/mars/');
+  test('unknown room is a 404', async ({ page }) => {
+    const response = await page.goto('/rooms/mars/');
     expect(response?.status()).toBe(404);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('does not exist');
-  });
-
-  test('atrium links reach every gallery', async ({ page }) => {
-    await page.goto(ROUTES.museum);
-    const list = page.getByRole('navigation', { name: 'All galleries' });
-    for (const { id, name } of GALLERY_DIRECTORY) {
-      await expect(list.getByRole('link', { name, exact: true })).toHaveAttribute(
-        'href',
-        galleryRoute(id),
-      );
-    }
   });
 
   test('pages work with storage disabled', async ({ browser }) => {
@@ -50,8 +39,10 @@ test.describe('static export', () => {
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
-    await page.goto(ROUTES.museum);
-    await expect(page.locator('h1')).toHaveText('Atrium');
+    await page.goto(ROUTES.entrance);
+    await expect(page.locator('h1')).toHaveText('MUSEUM 2046');
+    await page.goto(roomRoute('planet'));
+    await expect(page.locator('h1')).toHaveText('Planet');
     expect(errors).toEqual([]);
     await context.close();
   });

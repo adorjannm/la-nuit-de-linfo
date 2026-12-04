@@ -105,7 +105,7 @@ export default function Page() {
             <Link href={ROUTES.sources}>Scientific sources</Link>
           </li>
           <li>
-            <Link href={ROUTES.museum}>Back to the museum</Link>
+            <Link href={ROUTES.entrance}>Back to the entrance</Link>
           </li>
         </ul>
       </nav>

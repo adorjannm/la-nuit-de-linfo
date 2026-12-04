@@ -1,6 +1,6 @@
 # Data Detective — Scientific Evidence Inspector
 
-**Where the figure is displayed:** The Planet gallery, `/museum/planet/`, in the **Archive intake** record below the decision chamber (direct link: `/museum/planet/#archive-intake`).
+**Where the figure is displayed:** it was shown in the **Archive intake** record of the 2D Planet gallery, which was removed when the museum became a walk through the rooms (#74). The record component and its data are kept and will move into the Planet room (`TODO(integration)`; `ARCHIVE_INTAKE_HREF` already points at `/rooms/planet/#archive-intake`). Until then, the inspector itself works at `/challenges/data-detective/`.
 **Where it is checked:** `/challenges/data-detective/` (static page, no account, works offline once loaded). Open it from the record with **Inspect this figure**, or from the Data Detective card on the jury hub, `/challenges/`.
 **Code:** `src/features/challenges/evidence/`:
 - `calculation.ts`: pure logic (formula, duplicate detection, decisions, figure in use);
@@ -71,7 +71,7 @@ Guards: non-finite or negative amounts, a zero total, or a renewable amount abov
 
 ## Demo steps for the jury
 
-1. Open `/museum/planet/` (or enter The Planet from the atrium) and scroll to **Archive intake**, below the decision chamber. The record shows **71.4 %**, *Unreviewed*, and *Latest decision: None yet*.
+1. Open `/challenges/data-detective/` directly. (Once the intake record is placed in the Planet room, start there instead: it shows **71.4 %**, *Unreviewed*, and *Latest decision: None yet*, and steps 8–10 return to it. Until then, those steps land in the Planet room without the record.)
 2. Select **Inspect this figure**. The inspector opens and says the figure on display in The Planet is the one it checks.
 3. In **1. The data**, row 4 is flagged "Duplicate of row 1".
 4. In **2. How the figure is calculated**, compare the reported 71.4 % with the corrected preview of 60.0 %.

@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { memo, useCallback, useState } from 'react';
 import { buttonClasses } from '@/components/ui/button';
 import { canEnterFuture, getCompletedCount, isGalleryComplete } from '@/domain/completion';
-import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
+import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, ROUTES } from '@/domain/constants';
 import { getInvestmentTier, getRemaining, getSpent } from '@/domain/decisions';
 import type { GalleryId, GalleryProgress } from '@/domain/types';
 import { emitCuratorEvent } from '@/features/aura/events';
@@ -103,9 +103,9 @@ const GalleryRow = memo(function GalleryRow({
             Complete
           </span>
         ) : (
-          <Link href={galleryRoute(id)} className="text-link text-sm font-medium">
-            Visit<span className="sr-only"> {title}</span> to complete
-          </Link>
+          <span className="text-sm text-ink-soft">
+            Not complete<span className="sr-only"> {title}</span>
+          </span>
         )}
       </div>
 
@@ -251,8 +251,8 @@ export function CouncilBoard() {
             Tomorrow.
           </p>
         )}
-        <Link href={ROUTES.museum} className="text-link">
-          Back to the atrium
+        <Link href={ROUTES.entrance} className="text-link">
+          Back to the entrance
         </Link>
       </nav>
     </div>

@@ -21,7 +21,7 @@ const PREPARING = 'This room is being prepared. Walk around, then continue throu
 
 export const ROOM_INFO: Record<RoomId, RoomInfo> = {
   planet: { title: 'Planet', description: PREPARING, accent: '#6fa883' },
-  society: { title: 'Society', description: PREPARING, accent: '#c48b5c' },
+  society: { title: 'Society', description: 'The Human Forum: how humanity connects, works, travels and learns, and what each advance costs.', accent: '#c48b5c' },
   health: { title: 'Health', description: healthRoomIntro, accent: '#7fb6c4' },
   technology: { title: 'Technology', description: PREPARING, accent: '#8f9bd6' },
   culture: { title: 'Culture', description: PREPARING, accent: '#c97a9a' },
@@ -43,7 +43,10 @@ export interface Neighbour {
   accent: string;
 }
 
-const ATRIUM: Neighbour = { href: ROUTES.museum, name: 'The Atrium', accent: '#8a7a5a' };
+/** Where the visit begins: the entrance's doorway opens into the first room. */
+export const FIRST_ROOM_HREF = roomRoute(ROOM_IDS[0]);
+
+const ENTRANCE: Neighbour = { href: ROUTES.entrance, name: 'The Entrance', accent: '#8a7a5a' };
 const HALL: Neighbour = { href: ROUTES.future, name: 'Hall of Tomorrow', accent: '#5fcfa8' };
 
 function neighbour(id: RoomId): Neighbour {
@@ -51,11 +54,24 @@ function neighbour(id: RoomId): Neighbour {
   return { href: roomRoute(id), name: title, accent };
 }
 
-/** The rooms beyond each doorway: the first room opens back onto the Atrium, the last onto the Hall. */
+/** The walkable room beyond a doorway, or null where the chain ends (the entrance, the Hall). */
+export function neighbourRoom(id: RoomId, doorway: Doorway): RoomId | null {
+  const index = ROOM_IDS.indexOf(id) + (doorway === 'next' ? 1 : -1);
+  return ROOM_IDS[index] ?? null;
+}
+
+/** In room `to`, the doorway that leads back to room `from`, if the two are neighbours. */
+export function doorwayBack(from: RoomId, to: RoomId): Doorway | null {
+  if (neighbourRoom(to, 'previous') === from) return 'previous';
+  if (neighbourRoom(to, 'next') === from) return 'next';
+  return null;
+}
+
+/** The rooms beyond each doorway: the first room opens back onto the entrance, the last onto the Hall. */
 export function neighbours(id: RoomId): Record<Doorway, Neighbour> {
   const index = ROOM_IDS.indexOf(id);
   return {
-    previous: index > 0 ? neighbour(ROOM_IDS[index - 1]) : ATRIUM,
+    previous: index > 0 ? neighbour(ROOM_IDS[index - 1]) : ENTRANCE,
     next: index < ROOM_IDS.length - 1 ? neighbour(ROOM_IDS[index + 1]) : HALL,
   };
 }
