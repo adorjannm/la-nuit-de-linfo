@@ -17,7 +17,7 @@ test('default welcome is non-modal, announces once and can be reopened and dismi
 
   await launcher.focus();
   await page.keyboard.press('Tab');
-  await expect(curator.getByRole('button', { name: 'Dismiss AURA' })).toBeFocused();
+  await expect(curator.getByRole('button', { name: 'Minimise AURA' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(launcher).toBeFocused();
   await expect(launcher).toHaveAttribute('aria-expanded', 'false');
@@ -33,10 +33,10 @@ test('Guided respects the cross-route cooldown and Silent persists without hidin
   await page.goto(ROUTES.entrance);
   const curator = page.getByRole('complementary', { name: 'Museum curator' });
   const launcher = curator.getByRole('button', { name: 'AURA', exact: true });
-  const frequency = curator.getByLabel('AURA frequency');
+  const frequency = curator.getByRole('slider', { name: /How often AURA speaks/ });
   const planet = page.getByRole('navigation', { name: 'Floor plan' }).getByRole('link', { name: /^The Planet/ });
-  await expect(frequency).toHaveValue('discreet');
-  await frequency.selectOption('guided');
+  await expect(frequency).toHaveValue('1');
+  await frequency.fill('2');
   await curator.getByRole('link', { name: 'Go to the atrium' }).click();
   await expect(page).toHaveURL(ROUTES.museum);
   await planet.click();
@@ -51,16 +51,16 @@ test('Guided respects the cross-route cooldown and Silent persists without hidin
   expect(await curator.locator(':focus').count()).toBe(0);
 
   await page.reload();
-  await expect(frequency).toHaveValue('guided');
-  await frequency.selectOption('silent');
+  await expect(frequency).toHaveValue('2');
+  await frequency.fill('0');
   await page.reload();
   await expect(launcher).toBeEnabled();
   await expect(launcher).toHaveAttribute('aria-expanded', 'false');
   await expect(curator.getByRole('status')).toBeEmpty();
   await launcher.click();
-  await expect(frequency).toHaveValue('silent');
+  await expect(frequency).toHaveValue('0');
   await expect(curator.getByRole('heading', { name: 'Welcome to The Planet' })).toBeVisible();
-  await curator.getByRole('button', { name: 'Dismiss AURA' }).click();
+  await curator.getByRole('button', { name: 'Minimise AURA' }).click();
   await expect(launcher).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -134,9 +134,9 @@ test('reduced motion keeps the portrait static and blocked storage keeps assista
     [...svg.querySelectorAll('*')].every((element) => getComputedStyle(element).animationName === 'none'),
   )).toBe(true);
 
-  const frequency = curator.getByLabel('AURA frequency');
-  await frequency.selectOption('guided');
-  await expect(frequency).toHaveValue('guided');
+  const frequency = curator.getByRole('slider', { name: /How often AURA speaks/ });
+  await frequency.fill('2');
+  await expect(frequency).toHaveValue('2');
   const bounds = await panel.boundingBox();
   expect(bounds).not.toBeNull();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);

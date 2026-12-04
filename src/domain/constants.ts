@@ -20,7 +20,7 @@ export const STRATEGY_IDS = ['a', 'b', 'c'] as const;
 
 export const INVESTMENT_TIERS = ['none', 'limited', 'moderate', 'high'] as const;
 
-export const ASSISTANCE_MODES = ['silent', 'discreet', 'guided'] as const;
+export const ASSISTANCE_MODES = ['silent', 'discreet', 'guided', 'chatty', 'clippy'] as const;
 
 export const NAVIGATION_MODES = ['immersive', 'accessible'] as const;
 
