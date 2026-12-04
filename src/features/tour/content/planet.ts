@@ -45,7 +45,7 @@ export const planet: TopicContent = {
       title: 'The Paris Agreement',
       tagline: 'Nearly every country agrees on a shared limit for warming.',
       story:
-        'On 12 December 2015, at the COP21 summit outside Paris, 195 parties adopted the Paris Agreement. For the first time, almost every country committed to hold warming well below 2 °C and to pursue 1.5 °C. Each one sets its own national targets and reports on them, and the targets are meant to tighten over time. The agreement entered into force on 4 November 2016. It gives every climate policy since then a common yardstick, and gives investors a clear signal.',
+        'On 12 December 2015, at the COP21 summit outside Paris, 196 parties adopted the Paris Agreement. For the first time, almost every country committed to hold warming well below 2 °C and to pursue 1.5 °C. Each one sets its own national targets and reports on them, and the targets are meant to tighten over time. The agreement entered into force on 4 November 2016. It gives every climate policy since then a common yardstick, and gives investors a clear signal.',
       facts: [
         { label: 'Temperature goal', value: 'Well below 2 °C, pursuing 1.5 °C' },
         { label: 'Adopted', value: '12 December 2015' },
@@ -73,7 +73,7 @@ export const planet: TopicContent = {
       title: 'Solar becomes the cheapest power',
       tagline: 'Sunlight beats coal and gas on price in the best places.',
       story:
-        'In October 2020, the International Energy Agency reported that new solar power in the best locations had become the cheapest electricity in history. Over the preceding decade, panel prices fell steeply as factories scaled up and designs improved. Utilities, cities and households began choosing solar because it saved money, not only because it cut emissions. That shift moved clean energy from a policy goal to a market default, and it put affordable power within reach of places that never had a reliable grid.',
+        'In October 2020, the International Energy Agency reported that new solar power in the best locations offered some of the cheapest electricity ever seen. Over the preceding decade, panel prices fell steeply as factories scaled up and designs improved. Utilities, cities and households began choosing solar because it saved money, not only because it cut emissions. That shift moved clean energy from a policy goal to a market default, and it put affordable power within reach of places that never had a reliable grid.',
       facts: [
         { label: 'Reported by', value: 'IEA, October 2020' },
         { label: 'Fall in utility-scale solar cost, 2010–2023', value: 'About 90 %' },
@@ -97,7 +97,7 @@ export const planet: TopicContent = {
       year: 2022,
       yearLabel: '2022',
       title: 'Thirty by thirty for nature',
-      tagline: 'Governments pledge to protect a third of land and sea.',
+      tagline: 'Governments pledge to protect 30 % of land and sea by 2030.',
       story:
         'On 19 December 2022, at the COP15 biodiversity summit in Montreal, governments adopted the Kunming-Montreal Global Biodiversity Framework. Its 23 targets for 2030 include Target 3, a pledge to protect at least 30 % of the world’s land, inland waters, coasts and oceans. It also names the rights of Indigenous peoples and local communities as central to that effort. The pact does for nature what the Paris Agreement does for the climate: it turns a worry into a shared, measurable goal.',
       facts: [

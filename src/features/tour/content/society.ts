@@ -97,11 +97,11 @@ export const society: TopicContent = {
       title: 'The great remote-work shift',
       tagline: 'Offices empty and kitchen tables become desks within weeks.',
       story:
-        'After the WHO declared COVID-19 a pandemic on 11 March 2020, offices closed and millions of people began working from home within weeks. Surveys of the United States found the share of paid workdays done at home rising from about 5 % before the pandemic to over 60 % in the spring. Commutes shrank, and parents, carers and people far from big cities gained choices. The shift also brought isolation, blurred working hours and less contact between colleagues. Remote work remained part of working life afterwards.',
+        'After the WHO declared COVID-19 a pandemic on 11 March 2020, offices closed and millions of people began working from home within weeks. Surveys of the United States found the share of paid workdays done at home rising from about 5 % before the pandemic to about 60 % in the spring. Commutes shrank, and parents, carers and people far from big cities gained choices. The shift also brought isolation, blurred working hours and less contact between colleagues. Remote work remained part of working life afterwards.',
       facts: [
         { label: 'Pandemic declared', value: '11 March 2020' },
         { label: 'US workdays from home, before 2020', value: 'About 5 %' },
-        { label: 'US workdays from home, spring 2020', value: 'Over 60 %' },
+        { label: 'US workdays from home, spring 2020', value: 'About 60 %' },
       ],
       sourceNote: 'WHO; Barrero, Bloom and Davis, Survey of Working Arrangements and Attitudes',
       ifErased:
@@ -185,14 +185,6 @@ export const society: TopicContent = {
             yours: 'Without pocket computers, working from anywhere means a heavy bag and a hunt for a desk.',
           },
         ],
-      },
-    ],
-    silverLinings: [
-      {
-        itemId: 'society-billion-network',
-        title: 'Calmer, slower feeds',
-        yours:
-          'With no single giant feed competing for attention, people spend more time in smaller groups, and anxiety and endless scrolling are less of a problem.',
       },
     ],
     verdicts: {
