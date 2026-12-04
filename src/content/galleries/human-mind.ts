@@ -33,7 +33,7 @@ export const humanMindGallery: Gallery = {
     summary:
       'In 2012, Alex Krizhevsky, Ilya Sutskever and Geoffrey Hinton trained a deep convolutional neural network on more than a million labelled images sorted into 1,000 categories. In the ImageNet competition, their approach almost halved the error rate for object recognition, according to the ACM. Deep learning, in which networks learn from examples rather than hand-written rules, went on to transform computer vision, speech recognition and language processing. Research on neural networks and their use in science was later honoured with the Turing Award and with Nobel Prizes in Physics and Chemistry.',
     detail:
-      'The 2012 network had 60 million parameters and 500,000 neurons, and was trained on graphics processors (GPUs). The ACM A.M. Turing Award for 2018, announced in March 2019, went to Yoshua Bengio, Geoffrey Hinton and Yann LeCun for conceptual and engineering breakthroughs that made deep neural networks a critical part of computing. In October 2024, the Nobel Prize in Physics went to John Hopfield and Geoffrey Hinton for foundational discoveries and inventions that made machine learning with artificial neural networks possible. Half of the Nobel Prize in Chemistry went to Demis Hassabis and John Jumper for protein structure prediction with their AI model AlphaFold2, and the other half to David Baker for computational protein design. The ideas behind neural networks are decades older; this exhibit focuses on the years when they began to work at scale.',
+      'The 2012 network had 60 million parameters and 650,000 neurons, and was trained on graphics processors (GPUs). The ACM A.M. Turing Award for 2018, announced in March 2019, went to Yoshua Bengio, Geoffrey Hinton and Yann LeCun for conceptual and engineering breakthroughs that made deep neural networks a critical part of computing. In October 2024, the Nobel Prize in Physics went to John Hopfield and Geoffrey Hinton for foundational discoveries and inventions that made machine learning with artificial neural networks possible. Half of the Nobel Prize in Chemistry went to Demis Hassabis and John Jumper for protein structure prediction with their AI model AlphaFold2, and the other half to David Baker for computational protein design. The ideas behind neural networks are decades older; this exhibit focuses on the years when they began to work at scale.',
     whyItMatters:
       'Deep learning moved from research laboratories into everyday tools that recognise speech, translate text and sort photos, and into science itself, where it helps predict the shapes of proteins.',
     connections:
@@ -54,14 +54,19 @@ export const humanMindGallery: Gallery = {
     yearLabel: '2026',
     title: 'Generative AI Goes Mainstream',
     summary:
-      'According to the 2026 AI Index from Stanford HAI, generative AI — systems that produce text, images and code on request — reached 53% population adoption within three years, faster than the personal computer or the internet. Organisational adoption of AI reached 88%. Risks are growing too: documented AI incidents rose to 362 in 2025, up from 233 in 2024. In the European Union, the AI Act became applicable on 2 August 2026, with some exceptions.',
+      'According to the 2026 AI Index from Stanford HAI, generative AI — systems that produce text, images and code on request — has spread faster than the personal computer or the internet did: in US survey data cited by the report, about 53% of people aged 18 to 64 were using it within three years of ChatGPT’s release in 2022. In 2025, 88% of organisations surveyed used AI in at least one business function. Risks are growing too: documented AI incidents rose to 362 in 2025, up from 233 in 2024. In the European Union, the AI Act became applicable on 2 August 2026, with some exceptions.',
     detail:
-      'The AI Index also reports that private investment in AI reached $344.7 billion in 2025, and that adoption varies by country and correlates strongly with GDP per person. The AI Act, which the European Commission describes as the first comprehensive legal framework on AI worldwide, entered into force on 1 August 2024. Bans on certain practices, such as social scoring, have applied since 2 February 2025, and obligations for general-purpose AI models since 2 August 2025. After an amending regulation known as the AI Omnibus entered into force on 27 July 2026, rules for high-risk uses in certain sensitive areas apply from 2 December 2027, and from 2 August 2028 for AI built into regulated products. Figures are the latest published estimates available at the time of writing.',
+      'The AI Index also reports that global private investment in AI reached $344.7 billion in 2025, and that adoption varies by country and correlates strongly with GDP per person. The AI Act, which the European Commission describes as the first comprehensive legal framework on AI worldwide, entered into force on 1 August 2024. Bans on certain practices, such as social scoring, have applied since 2 February 2025, and obligations for general-purpose AI models since 2 August 2025. After an amending regulation known as the AI Omnibus entered into force on 27 July 2026, rules for high-risk uses in certain sensitive areas apply from 2 December 2027, and from 2 August 2028 for AI built into regulated products. Figures are the latest published estimates available at the time of writing.',
     whyItMatters:
       'Generative AI is already changing how people study, work and look for information. Whether it is used fairly and safely depends on choices being made now by governments, companies and users.',
     connections:
       'Built on the deep learning breakthroughs of the past exhibit. Three possible futures branch from here: AI-assisted innovation, safe and trustworthy AI, or accessible intelligence.',
-    sourceIds: ['stanford-ai-index-2026', 'stanford-hai-ai-index-2026-takeaways', 'ec-eu-ai-act'],
+    sourceIds: [
+      'stanford-ai-index-2026',
+      'stanford-ai-index-2026-economy',
+      'stanford-hai-ai-index-2026-takeaways',
+      'ec-eu-ai-act',
+    ],
     assetIds: [],
   },
 
@@ -113,7 +118,7 @@ export const humanMindGallery: Gallery = {
         title: 'The Trusted Machine',
         summary: `${FUTURE_LABEL}. Powerful AI systems are tested independently before release and monitored afterwards, much as medicines and aircraft are. People are told when AI is involved in decisions about them and can ask for an explanation, and failures are reported and investigated openly.`,
         detail:
-          'This exhibit builds on real foundations. The EU AI Act sorts AI uses by level of risk, bans nine practices including social scoring, and sets strict obligations for high-risk systems. The International AI Safety Report 2026, chaired by Yoshua Bengio and drawing on over 100 independent experts, found that today’s techniques make AI failures less frequent, but not yet rare enough for many high-stakes uses. The 2026 AI Index reports that average scores on the Foundation Model Transparency Index fell from 58 to 40 in a year. This exhibit imagines those gaps being closed.',
+          'This exhibit builds on real foundations. The EU AI Act sorts AI uses by level of risk, bans nine practices including social scoring, and sets strict obligations for high-risk systems. The International AI Safety Report 2026, chaired by Yoshua Bengio and drawing on over 100 independent experts, found that current techniques can reduce AI failure rates, but not to the level that many high-stakes uses require. The 2026 AI Index reports that average scores on the Foundation Model Transparency Index fell from 58 to 40 in a year. This exhibit imagines those gaps being closed.',
         whyItMatters:
           'People could rely on the AI systems that help decide on their loans, jobs or medical care, and challenge them when they get things wrong.',
         connections:
@@ -150,20 +155,20 @@ export const humanMindGallery: Gallery = {
         title: 'Intelligence for Everyone',
         summary: `${FUTURE_LABEL}. AI tutors, translators and assistants work in local languages, run on affordable phones and community networks, and are free to use in schools, clinics and libraries. Teachers decide how they are used in class, and communities help shape the tools they rely on.`,
         detail:
-          'According to the ITU, an estimated 6 billion people used the internet in 2025, but 2.2 billion remained offline, 96% of them in low- and middle-income countries. Internet use reached 94% in high-income countries but only 23% in low-income ones. The 2026 AI Index finds that generative AI adoption correlates strongly with GDP per person, and UNESCO’s guidance on generative AI in education calls for a human-centred approach, protection of data privacy and an age limit for independent conversations with generative AI platforms. This exhibit imagines those gaps closing.',
+          'According to the ITU, 2 billion people remain offline in 2026, and internet use stands at 93% in high-income countries but only 32% in low-income ones. The 2026 AI Index finds that generative AI adoption correlates strongly with GDP per person, and UNESCO’s guidance on generative AI in education calls for a human-centred approach, protection of data privacy and an age limit for independent conversations with generative AI platforms. This exhibit imagines those gaps closing.',
         whyItMatters:
           'Wider access could give more students a patient tutor, and more small clinics and businesses an expert assistant, wherever they live.',
         connections:
           'Extends the rapid adoption measured in the present exhibit to the people it has not yet reached.',
         sourceIds: [
-          'itu-facts-figures-2025-press-release',
+          'itu-ff2026-press-release',
           'stanford-ai-index-2026',
           'unesco-genai-education-guidance-2023',
         ],
         assetIds: [],
       },
       foundations:
-        'ITU’s 2025 estimate that 2.2 billion people remain offline, AI Index evidence that generative AI adoption correlates strongly with GDP per person, and UNESCO’s guidance on human-centred use of generative AI in education.',
+        'ITU’s 2026 estimate that 2 billion people remain offline, AI Index evidence that generative AI adoption correlates strongly with GDP per person, and UNESCO’s guidance on human-centred use of generative AI in education.',
       enablingConditions:
         'Affordable connectivity and devices, AI tools that work in local languages, teacher training, strong protection of personal data, and open or public models that schools and communities can use.',
       remainingChallenge:
