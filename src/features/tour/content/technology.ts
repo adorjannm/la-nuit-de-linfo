@@ -24,7 +24,7 @@ export const technology: TopicContent = {
         { label: 'App Store opens', value: 'July 2008' },
         { label: 'First Android phone on sale', value: 'October 2008' },
       ],
-      sourceNote: 'Apple press releases, January 2007 and July 2008; Google and HTC announcement, September 2008',
+      sourceNote: 'Apple press releases, January 2007 and July 2008; T-Mobile, HTC and Google announcement, September 2008',
       ifErased:
         'Without it, the pocket computer arrives later and thinner, and a calmer life costs us the tools many now rely on.',
       art: {
@@ -52,9 +52,9 @@ export const technology: TopicContent = {
       title: 'The deep-learning breakthrough',
       tagline: 'A neural network that learned to see, and began a decade of AI.',
       story:
-        'In September 2012 a neural network called AlexNet, built by Alex Krizhevsky, Ilya Sutskever and Geoffrey Hinton, won the ImageNet image-recognition challenge by a wide margin. It was trained on two graphics cards, and its top-five error rate of 15.3 per cent compared with 26.2 per cent for the runner-up. The result convinced researchers and companies that large networks trained on large data could outperform hand-written methods, and the field moved quickly.',
+        'In autumn 2012 a neural network called AlexNet, built by Alex Krizhevsky, Ilya Sutskever and Geoffrey Hinton, won the ImageNet image-recognition challenge by a wide margin. It was trained on two graphics cards, and its top-five error rate of 15.3 per cent compared with 26.2 per cent for the runner-up. The result convinced researchers and companies that large networks trained on large data could outperform hand-written methods, and the field moved quickly.',
       facts: [
-        { label: 'ImageNet challenge result announced', value: 'September 2012' },
+        { label: 'ImageNet challenge result announced', value: 'Autumn 2012' },
         { label: 'AlexNet top-five error', value: '15.3 %' },
         { label: 'Runner-up top-five error', value: '26.2 %' },
       ],
@@ -83,9 +83,9 @@ export const technology: TopicContent = {
       title: 'AlphaFold',
       tagline: 'A program that predicts the shape of a protein from its sequence.',
       story:
-        "In late 2020 DeepMind's AlphaFold system entered the CASP14 competition and predicted the three-dimensional shapes of proteins with accuracy close to laboratory experiments. Finding a protein's structure had taken months or years of work in a laboratory. In July 2021 DeepMind and EMBL-EBI released the predictions openly, and the database later grew to more than 200 million structures. Demis Hassabis and John Jumper shared the 2024 Nobel Prize in Chemistry for this work.",
+        "In late 2020 DeepMind's AlphaFold system entered the CASP14 competition and predicted the three-dimensional shapes of proteins with accuracy close to laboratory experiments. Finding a protein's structure had taken months or years of work in a laboratory. In July 2021 DeepMind and EMBL-EBI released the predictions openly, and the database later grew to more than 200 million structures. Demis Hassabis and John Jumper received half of the 2024 Nobel Prize in Chemistry for this work.",
       facts: [
-        { label: 'CASP14 results announced', value: 'December 2020' },
+        { label: 'CASP14 results announced', value: 'November 2020' },
         { label: 'Open database launched', value: 'July 2021' },
         { label: 'Nobel Prize in Chemistry', value: '2024' },
       ],

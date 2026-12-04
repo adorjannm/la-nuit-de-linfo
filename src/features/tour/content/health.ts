@@ -15,10 +15,10 @@ export const health: TopicContent = {
       era: 'past',
       year: 2006,
       yearLabel: '2006',
-      title: 'The first cancer vaccine',
+      title: 'A vaccine against cervical cancer',
       tagline: 'A shot against the virus behind most cervical cancers.',
       story:
-        'On 8 June 2006 the US Food and Drug Administration licensed Gardasil, a vaccine against the human papillomavirus types that cause most cervical cancers. It rests on virus-like particles, a technique developed by Ian Frazer and Jian Zhou at the University of Queensland. For the first time, a vaccine could prevent a common cancer before it began. Today school programmes in many countries offer it to young teenagers, and the World Health Organization has set a global goal to make cervical cancer a rarity.',
+        'On 8 June 2006 the US Food and Drug Administration licensed Gardasil, a vaccine against the human papillomavirus types that cause most cervical cancers. It rests on virus-like particles, a technique developed by Ian Frazer and Jian Zhou at the University of Queensland. Alongside the older hepatitis B vaccine, which protects against liver cancer, it showed that a vaccine could stop a common cancer before it began. Today school programmes in many countries offer it to young teenagers, and the World Health Organization has set a global goal to make cervical cancer a rarity.',
       facts: [
         { label: 'Licensed by the US FDA', value: '8 June 2006' },
         { label: 'Nobel Prize for the HPV and cervical cancer link', value: '2008' },
