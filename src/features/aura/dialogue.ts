@@ -147,8 +147,8 @@ export function getManualHelp(path: string, state: VisitorState): CuratorMessage
   };
 }
 
-const movementHelp =
-  'Drag to look around and click the floor to walk. Without a mouse, use the exhibit buttons and the room links in the room’s controls.';
+// The room's own hint already explains dragging and floor clicks; AURA adds the keyboard way.
+const movementHelp = 'No mouse? Use the exhibit buttons and the room links.';
 
 /** Help in a walkable room: where the visitor is in the chain and what lies beyond the next doorway. */
 function getRoomHelp(path: string, state: VisitorState): CuratorMessage | undefined {
@@ -161,20 +161,20 @@ function getRoomHelp(path: string, state: VisitorState): CuratorMessage | undefi
     const name = ROOM_INFO[next].title;
     return {
       title,
-      text: `${position} ${movementHelp} Beyond the next doorway is the ${name} room.`,
+      text: `${position} The next doorway leads to the ${name} room. ${movementHelp}`,
       action: { label: `Continue to ${name}`, href: roomRoute(next) },
     };
   }
   if (canEnterFuture(state)) {
     return {
       title,
-      text: `${position} ${movementHelp} Beyond the next doorway is the Hall of Tomorrow, and it is open.`,
+      text: `${position} The next doorway leads to the Hall of Tomorrow, and it is open. ${movementHelp}`,
       action: futureAction,
     };
   }
   return {
     title,
-    text: `${position} ${movementHelp} Beyond the next doorway is the Hall of Tomorrow. It opens once all ${GALLERY_IDS.length} galleries are complete: you’ve completed ${getCompletedCount(state)}.`,
+    text: `${position} The next doorway leads to the Hall of Tomorrow, which opens once all ${GALLERY_IDS.length} galleries are complete. You’ve completed ${getCompletedCount(state)}. ${movementHelp}`,
   };
 }
 

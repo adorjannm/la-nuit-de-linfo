@@ -68,8 +68,7 @@ describe('AURA prompting', () => {
       const help = getManualHelp(roomRoute(id), state);
       expect(help.title).toBe(`You’re in the ${ROOM_INFO[id].title} room`);
       expect(help.text).toContain(`Room ${index + 1} of ${ROOM_IDS.length}.`);
-      expect(help.text).toMatch(/drag to look around/i);
-      expect(help.text).toMatch(/without a mouse/i);
+      expect(help.text).toMatch(/no mouse\? use the exhibit buttons and the room links/i);
       expect(help.text).toContain(`the ${ROOM_INFO[next].title} room`);
       expect(help.action).toEqual({ label: `Continue to ${ROOM_INFO[next].title}`, href: roomRoute(next) });
     });
@@ -81,7 +80,7 @@ describe('AURA prompting', () => {
     const last = roomRoute(ROOM_IDS[ROOM_IDS.length - 1]);
     const locked = getManualHelp(last, createInitialVisitorState());
     expect(locked.text).toContain('Hall of Tomorrow');
-    expect(locked.text).toContain('you’ve completed 0');
+    expect(locked.text).toContain('You’ve completed 0.');
     expect(locked.action).toBeUndefined();
 
     const all = createInitialVisitorState();

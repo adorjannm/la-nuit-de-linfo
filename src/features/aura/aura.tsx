@@ -22,10 +22,11 @@ import { emitCuratorEvent, subscribeToCuratorEvents } from './events';
 import { AuraPortrait } from './portrait';
 import styles from './aura.module.css';
 
+// Each option says what it does, so the panel needs no separate hint line.
 const assistanceLabels: Record<AssistanceMode, string> = {
-  silent: 'Silent',
-  discreet: 'Discreet',
-  guided: 'Guided',
+  silent: 'Silent: only when asked',
+  discreet: 'Discreet: milestones',
+  guided: 'Guided: more tips',
 };
 
 export function Aura() {
@@ -48,7 +49,6 @@ export function Aura() {
   const panelId = useId();
   const headingId = useId();
   const frequencyId = useId();
-  const hintId = useId();
   // The root layout stays mounted during navigation. Close tips from the previous page.
   if (promptPath !== path) {
     setPromptPath(path);
@@ -182,7 +182,6 @@ export function Aura() {
             <label htmlFor={frequencyId}>AURA frequency</label>
             <select
               id={frequencyId}
-              aria-describedby={hintId}
               value={assistance}
               onChange={(event) => {
                 const mode = event.currentTarget.value;
@@ -193,7 +192,6 @@ export function Aura() {
                 <option key={mode} value={mode}>{assistanceLabels[mode]}</option>
               ))}
             </select>
-            <p id={hintId}>Silent on request only · Discreet for milestones · Guided for more tips</p>
             {visible && !storageAvailable && <p>AURA can keep your frequency setting for this visit only.</p>}
           </div>
         </section>
