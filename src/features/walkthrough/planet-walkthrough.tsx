@@ -39,7 +39,8 @@ function WalkthroughRoom({ exhibits, progress, ready, onOpenStation, onOpenDilem
   }, []);
 
   return (
-    <section className={styles.walkthrough} aria-label="Planet walkthrough">
+    // On wide screens the stage and the HUD share one grid cell; on narrow ones the HUD follows the stage.
+    <section id="walkthrough" className={styles.walkthrough} aria-label="Planet walkthrough">
       <div className={styles.stage}>
         <div className={styles.canvas} aria-hidden="true">
           <WalkthroughScene
@@ -51,6 +52,7 @@ function WalkthroughRoom({ exhibits, progress, ready, onOpenStation, onOpenDilem
             reducedMotion={reducedMotion}
           />
         </div>
+        <div className={styles.scrim} aria-hidden="true" />
         {sceneStatus !== 'ready' && (
           <div className={styles.sceneNotice} role="status">
             {sceneStatus === 'loading' ? 'Loading the room…' : '3D is unavailable on this device.'}
@@ -58,12 +60,26 @@ function WalkthroughRoom({ exhibits, progress, ready, onOpenStation, onOpenDilem
           </div>
         )}
         {sceneStatus === 'ready' && (
-          <p className={styles.instructions}>Drag to look around. Select a plinth to walk over.</p>
+          <div className={styles.hints}>
+            <p className={styles.instructions}>Drag to look around, or select a plinth to walk over.</p>
+            {reducedMotion && (
+              <p className={styles.motionNotice} data-testid="reduced-motion-notice">
+                <strong>Reduced motion is on.</strong> Your visitor moves straight to each station.
+                Turn off reduced motion in your system settings to watch the walk. Remote Desktop
+                sessions often switch it on.
+              </p>
+            )}
+          </div>
         )}
+      </div>
+
+      <div className={styles.hud}>
         {currentStation && currentExhibit && (
-          <div className={styles.exhibitPrompt}>
+          <div className={styles.exhibitPrompt} key={currentStation}>
             <div>
-              <p>{currentExhibit.yearLabel}</p>
+              <p className={styles.exhibitPeriod}>
+                {stationNames[currentStation]}, {currentExhibit.yearLabel}
+              </p>
               <h2>{currentExhibit.title}</h2>
             </div>
             <button
@@ -76,38 +92,46 @@ function WalkthroughRoom({ exhibits, progress, ready, onOpenStation, onOpenDilem
             </button>
           </div>
         )}
-      </div>
-      <div className={styles.stationNav} aria-label="Station controls" role="group">
-        <p className={styles.location} role="status">{location}</p>
-        <ul className={styles.stations}>
-          {STATIONS.map((station) => (
-            <li key={station}>
-              <button
-                type="button"
-                aria-label={`Walk to ${stationNames[station]}`}
-                aria-describedby={`walkthrough-${station}-detail`}
-                aria-pressed={destination === station}
-                disabled={!ready}
-                onClick={() => chooseStation(station)}
-              >
-                {stationNames[station]}
-                <span id={`walkthrough-${station}-detail`}>
-                  {exhibits[station].yearLabel}
-                  {progress.visited.includes(station) && <span className="sr-only">, visited</span>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          className={styles.strategy}
-          aria-haspopup="dialog"
-          disabled={!ready}
-          onClick={(event) => onOpenDilemma(event.currentTarget)}
-        >
-          {progress.strategy === null ? 'Choose a strategy' : 'Review your strategy'}
-        </button>
+        <div className={styles.dock} aria-label="Station controls" role="group">
+          <p className={styles.location} role="status">{location}</p>
+          <div className={styles.dockRow}>
+            <ul className={styles.stations}>
+              {STATIONS.map((station) => {
+                const visited = progress.visited.includes(station);
+                return (
+                  <li key={station}>
+                    <button
+                      type="button"
+                      aria-label={`Walk to ${stationNames[station]}`}
+                      aria-describedby={`walkthrough-${station}-detail`}
+                      aria-pressed={destination === station}
+                      disabled={!ready}
+                      onClick={() => chooseStation(station)}
+                    >
+                      <span className={styles.stationName}>
+                        {stationNames[station]}
+                        {visited && <span className={styles.visitedMark} aria-hidden="true" />}
+                      </span>
+                      <span id={`walkthrough-${station}-detail`} className={styles.stationYear}>
+                        {exhibits[station].yearLabel}
+                        {visited && <span className="sr-only">, visited</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <button
+              type="button"
+              className={styles.strategy}
+              aria-haspopup="dialog"
+              disabled={!ready}
+              onClick={(event) => onOpenDilemma(event.currentTarget)}
+            >
+              {progress.strategy === null ? 'Choose a strategy' : 'Review your strategy'}
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );

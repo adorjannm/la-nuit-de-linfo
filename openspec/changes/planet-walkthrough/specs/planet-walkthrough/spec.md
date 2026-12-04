@@ -28,6 +28,41 @@ The walkthrough SHALL let visitors move a visible character between stations and
 - **WHEN** a visitor with reduced motion enabled selects a station
 - **THEN** the station prompt appears without animated travel
 
+### Requirement: Reduced-motion notice
+
+The walkthrough SHALL explain why travel is instant when the visitor's system requests reduced motion, without overriding that preference.
+
+#### Scenario: Visitor's system requests reduced motion
+
+- **WHEN** the 3D scene is ready and `prefers-reduced-motion: reduce` matches
+- **THEN** the walkthrough shows a notice saying the visitor moves instantly because reduced motion is on, and that turning it off in the system settings shows the walk
+- **AND** the avatar still moves without animated travel
+
+### Requirement: Immersive stage
+
+The walkthrough SHALL present the 3D room as the main content of the page.
+
+#### Scenario: Desktop layout
+
+- **WHEN** the walkthrough loads in a viewport at least 48rem wide
+- **THEN** the 3D stage spans the full page width and fills the viewport height below the site header
+- **AND** the gallery title, progress and station controls are laid over the stage without blocking the plinths
+
+#### Scenario: Narrow layout
+
+- **WHEN** the walkthrough loads in a viewport narrower than 48rem
+- **THEN** the title and progress sit above the stage and the station controls sit below it, so the scene stays unobstructed
+
+### Requirement: Rendering budget
+
+The walkthrough SHALL keep its visual upgrades within a fixed rendering budget.
+
+#### Scenario: Idle scene
+
+- **WHEN** the avatar is not travelling and the visitor is not dragging the view
+- **THEN** the scene renders no new frames
+- **AND** the device pixel ratio is capped at 1.75 and the shadow map is redrawn only while the avatar moves
+
 ### Requirement: Accessible selection and shared progress
 
 The walkthrough SHALL offer keyboard and touch station controls and share exhibit progress with the Planet gallery.

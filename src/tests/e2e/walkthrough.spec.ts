@@ -56,6 +56,8 @@ test('the scene lets desktop and touch visitors travel between stations', async 
     element instanceof HTMLCanvasElement && element.getContext('webgl2') !== null,
   )).toBe(true);
 
+  await expect(page.getByTestId('reduced-motion-notice')).toHaveCount(0);
+
   const touch = testInfo.project.use.hasTouch;
   for (const station of ['Present', 'Future']) {
     const walk = page.getByRole('button', { name: `Walk to ${station}` });
@@ -74,4 +76,44 @@ test('the scene lets desktop and touch visitors travel between stations', async 
     await open.click();
   }
   await expect(page.getByRole('dialog')).toContainText('Possible 2046 scenario');
+});
+
+test('reduced motion explains why the visitor moves instantly', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(walkthrough);
+  await expect(page.getByRole('main').locator('canvas')).toBeVisible();
+  await expect(page.getByTestId('reduced-motion-notice')).toContainText('Reduced motion is on');
+
+  const walk = page.getByRole('button', { name: 'Walk to Past' });
+  if (testInfo.project.use.hasTouch) {
+    await walk.tap();
+  } else {
+    await walk.click();
+  }
+  await expect(page.getByText('Arrived at the Past station')).toBeVisible();
+});
+
+test('the stage is the page on wide screens and stacks on narrow ones', async ({ page }, testInfo) => {
+  await page.goto(walkthrough);
+  const stage = page.getByTestId('walkthrough-canvas');
+  await expect(stage).toBeVisible();
+  const viewport = page.viewportSize();
+  const box = await stage.boundingBox();
+  const title = await page.getByRole('heading', { level: 1, name: 'The Planet' }).boundingBox();
+  const rail = await page.getByRole('group', { name: 'Station controls' }).boundingBox();
+  if (!viewport || !box || !title || !rail) throw new Error('Walkthrough layout did not render');
+
+  // Full bleed at every size.
+  expect(Math.round(box.width)).toBe(viewport.width);
+
+  if (testInfo.project.use.isMobile) {
+    // Narrow: title above the stage, station rail below it, nothing over the scene.
+    expect(title.y + title.height).toBeLessThanOrEqual(box.y);
+    expect(rail.y).toBeGreaterThanOrEqual(box.y + box.height);
+  } else {
+    // Wide: the stage fills the viewport below the header, with the title and rail over it.
+    expect(box.y + box.height).toBeGreaterThanOrEqual(viewport.height - 2);
+    expect(title.y).toBeGreaterThan(box.y);
+    expect(rail.y + rail.height).toBeLessThanOrEqual(box.y + box.height);
+  }
 });
