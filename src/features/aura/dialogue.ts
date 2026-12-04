@@ -1,9 +1,9 @@
 import { canEnterFuture, getCompletedCount, isGalleryComplete } from '@/domain/completion';
-import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, ROUTES, galleryRoute } from '@/domain/constants';
+import { BUDGET_STEP, BUDGET_TOTAL, GALLERY_IDS, ROUTES } from '@/domain/constants';
 import { getRemaining } from '@/domain/decisions';
-import { isGalleryId } from '@/domain/guards';
 import type { AssistanceMode, CuratorEvent, GalleryId, Station, VisitorState } from '@/domain/types';
 import { getAnomaly } from '@/features/challenges/archive/anomalies';
+import { FIRST_ROOM_HREF } from '@/features/walkthrough/rooms/chain';
 
 export interface CuratorMessage {
   title: string;
@@ -35,7 +35,7 @@ const stationGuidance: Record<Station, CuratorMessage> = {
   },
 };
 
-const museumAction = { label: 'Go to the atrium', href: ROUTES.museum };
+const museumAction = { label: 'Go to the first room', href: FIRST_ROOM_HREF };
 const councilAction = { label: 'Review credits', href: ROUTES.council };
 const futureAction = { label: 'Enter the Hall of Tomorrow', href: ROUTES.future };
 const fieldNotesAction = { label: 'Open your field notes', href: ROUTES.archive };
@@ -45,7 +45,7 @@ export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
     case 'welcome':
       return {
         title: 'Welcome, time traveler',
-        text: 'I’m AURA, your curator from 2046. Begin in the atrium and choose any of the six galleries to help reconstruct our archive.',
+        text: 'I’m AURA, your curator from 2046. Step through the doorway and walk from room to room to help reconstruct our archive.',
         action: museumAction,
       };
     case 'gallery-enter':
@@ -64,7 +64,7 @@ export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
     case 'gallery-complete':
       return {
         title: `${galleryNames[event.galleryId]} complete`,
-        text: 'This gallery is recorded in your archive. Choose another in the atrium, or return here later to revise your strategy.',
+        text: 'This gallery is recorded in your archive. Walk on through the next doorway, or return here later to revise your strategy.',
         action: museumAction,
       };
     case 'all-complete':
@@ -95,20 +95,15 @@ export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
         title: 'Find your next step',
         text: event.galleryId
           ? `In ${galleryNames[event.galleryId]}, use the station controls to open an exhibit or visit the decision chamber.`
-          : 'The atrium shows the six galleries. You can choose any of them to continue.',
+          : 'Walk to a doorway to continue to the next room.',
         action: event.galleryId ? undefined : museumAction,
       };
   }
 }
 
 export function getRouteEvent(path: string): CuratorEvent | undefined {
-  if (path === ROUTES.entrance || path === ROUTES.museum) return { type: 'welcome' };
+  if (path === ROUTES.entrance) return { type: 'welcome' };
   if (path === ROUTES.future) return { type: 'future-enter' };
-
-  const galleryId = path.split('/')[2];
-  if (isGalleryId(galleryId) && path === galleryRoute(galleryId)) {
-    return { type: 'gallery-enter', galleryId };
-  }
 }
 
 export function getManualHelp(path: string, state: VisitorState): CuratorMessage {
@@ -132,18 +127,11 @@ export function getManualHelp(path: string, state: VisitorState): CuratorMessage
       text: 'Use the letter’s print option to keep a copy of the future you explored.',
     };
   }
-  if (path === ROUTES.museum) {
-    return {
-      title: 'Choose a gallery',
-      text: `You’ve completed ${getCompletedCount(state)} of ${GALLERY_IDS.length} galleries. Choose any gallery on the map or review your shared budget in the Council.`,
-      action: councilAction,
-    };
-  }
   const routeEvent = getRouteEvent(path);
   if (routeEvent) return getCuratorMessage(routeEvent);
   return {
     title: 'Explore the museum',
-    text: 'Open the atrium to find the museum’s six galleries and pick up your visit.',
+    text: 'Step through the entrance and walk from room to room to pick up your visit.',
     action: museumAction,
   };
 }

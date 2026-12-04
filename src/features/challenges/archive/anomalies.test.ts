@@ -65,7 +65,7 @@ describe('archive anomalies', () => {
   });
 
   it('points every card to a page that exists without completing the visit', () => {
-    const reachable = new Set<string>([ROUTES.museum, ROUTES.council, '/museum/planet/']);
+    const reachable = new Set<string>([ROUTES.entrance, ROUTES.council, '/rooms/planet/']);
     for (const anomaly of ARCHIVE_ANOMALIES) expect(reachable.has(anomaly.href)).toBe(true);
   });
 

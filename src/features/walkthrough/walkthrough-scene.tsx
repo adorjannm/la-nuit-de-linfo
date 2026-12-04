@@ -21,7 +21,6 @@ import {
   CatmullRomCurve3,
   MathUtils,
   Matrix4,
-  MeshStandardMaterial,
   PerspectiveCamera,
   Quaternion,
   Raycaster,
@@ -29,7 +28,8 @@ import {
   type Group,
   type WebGLRenderer,
 } from 'three';
-import { RoomSceneContext, roomMaterials, type RoomScene, type SceneQuality } from './room-context';
+import { probeWebGL, type SceneQuality } from '@/lib/webgl-probe';
+import { RoomSceneContext, roomMaterials, type RoomScene } from './room-context';
 import {
   DRAG_THRESHOLD,
   EYE_HEIGHT,
@@ -55,6 +55,7 @@ import { ROOMS } from './rooms';
 import { ROOM_INFO, neighbourRoom, neighbours, type RoomId } from './rooms/chain';
 import type { Doorway, Vec3 } from './rooms/types';
 import { SceneLighting, roomBounds, type SceneBounds } from './scene-lighting';
+import { VisitorFigure, emptyLimbs, poseStride, type VisitorLimbs } from './visitor-figure';
 
 /**
  * Where the visitor can go: a point on the floor, an exhibit, a doorway, or (after coming through
@@ -99,34 +100,6 @@ export interface WalkthroughSceneProps {
   onAvailabilityChange: (available: boolean) => void;
 }
 
-/**
- * Software renderers (SwiftShader, llvmpipe, Windows' WARP under Remote Desktop) draw every
- * pixel on the CPU. They get the lite tier: no shadow maps, no area lights, no MSAA, 0.75 DPR.
- */
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render|warp/i;
-
-interface WebGLProbe {
-  available: boolean;
-  quality: SceneQuality;
-}
-
-function probeWebGL(): WebGLProbe {
-  if (typeof document === 'undefined') return { available: false, quality: 'lite' };
-  try {
-    const context = document.createElement('canvas').getContext('webgl2');
-    if (!context) return { available: false, quality: 'lite' };
-    // Firefox reports a sanitised renderer directly; Chromium masks it unless asked for the debug name.
-    let renderer = String(context.getParameter(context.RENDERER) ?? '');
-    if (/webkit webgl/i.test(renderer)) {
-      const debug = context.getExtension('WEBGL_debug_renderer_info');
-      if (debug) renderer = String(context.getParameter(debug.UNMASKED_RENDERER_WEBGL) ?? '');
-    }
-    context.getExtension('WEBGL_lose_context')?.loseContext();
-    return { available: true, quality: SOFTWARE_RENDERER.test(renderer) ? 'lite' : 'full' };
-  } catch {
-    return { available: false, quality: 'lite' };
-  }
-}
 
 type AvailabilityCallback = WalkthroughSceneProps['onAvailabilityChange'];
 
@@ -210,17 +183,6 @@ function budgetShadows({ gl }: { gl: WebGLRenderer }) {
   gl.shadowMap.needsUpdate = true;
 }
 
-const avatarFinish = {
-  coat: new MeshStandardMaterial({ color: '#b9c9b0', roughness: 0.72 }),
-  sleeve: new MeshStandardMaterial({ color: '#a6bda8', roughness: 0.75 }),
-  trousers: new MeshStandardMaterial({ color: '#4d6257', roughness: 0.85 }),
-  shoes: new MeshStandardMaterial({ color: '#263630', roughness: 0.55, metalness: 0.1 }),
-  pack: new MeshStandardMaterial({ color: '#263b35', roughness: 0.7 }),
-  strap: new MeshStandardMaterial({ color: '#d1c28d', roughness: 0.35, metalness: 0.7 }),
-  skin: new MeshStandardMaterial({ color: '#b78a69', roughness: 0.82 }),
-  hair: new MeshStandardMaterial({ color: '#352c23', roughness: 0.9 }),
-};
-
 /** A walk: the points it passes through, where it ends, and how the camera behaves on the way. */
 interface Trip {
   points: Point[];
@@ -250,11 +212,7 @@ interface ExplorerProps {
 
 function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedMotion, onArrive, onViewChange, handle }: ExplorerProps) {
   const avatar = useRef<Group>(null);
-  const body = useRef<Group>(null);
-  const leftLeg = useRef<Group>(null);
-  const rightLeg = useRef<Group>(null);
-  const leftArm = useRef<Group>(null);
-  const rightArm = useRef<Group>(null);
+  const limbs = useRef<VisitorLimbs>(emptyLimbs());
   const firstPerson = useRef(false);
   const destinationKey = destination ? targetKey(destination) : null;
   const travel = useRef({
@@ -387,7 +345,7 @@ function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedM
   // The frame state's camera is the same object as the hook's; R3F hands it over for per-frame writes.
   useFrame(({ gl, camera }) => {
     const player = avatar.current;
-    if (!destination || !destinationKey || !player || !body.current || !leftLeg.current || !rightLeg.current || !leftArm.current || !rightArm.current) {
+    if (!destination || !destinationKey || !player) {
       return;
     }
 
@@ -446,11 +404,7 @@ function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedM
     const envelope = reducedMotion || progress === 1 ? 0 : Math.sin(progress * Math.PI) ** 0.5;
     const stride = Math.sin(phase) * 0.55 * envelope;
     const bob = Math.abs(Math.sin(phase)) * envelope;
-    leftLeg.current.rotation.x = stride;
-    rightLeg.current.rotation.x = -stride;
-    leftArm.current.rotation.x = -stride * 0.75;
-    rightArm.current.rotation.x = stride * 0.75;
-    body.current.position.y = bob * 0.045;
+    poseStride(limbs.current, stride, bob);
 
     // The camera rides at eye height. Its starting offset (the entrance view on the first trip)
     // fades out early in the walk, so the descent and the walk are one movement.
@@ -498,50 +452,8 @@ function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedM
         />
       )}
       <group ref={avatar} position={[start[0], 0, start[1]]} rotation-y={Math.PI}>
-        <group ref={body}>
-          <group ref={leftLeg} position={[-0.13, 0.63, 0]}>
-            <Leg />
-          </group>
-          <group ref={rightLeg} position={[0.13, 0.63, 0]}>
-            <Leg />
-          </group>
-          <mesh position={[0, 0.94, 0]} material={avatarFinish.coat} castShadow>
-            <capsuleGeometry args={[0.26, 0.32, 6, 16]} />
-          </mesh>
-          {[-1, 1].map((side) => (
-            <group key={side} ref={side < 0 ? leftArm : rightArm} position={[side * 0.31, 1.14, 0.02]}>
-              <mesh position={[0, -0.22, 0]} rotation-z={side * -0.2} material={avatarFinish.sleeve} castShadow>
-                <capsuleGeometry args={[0.073, 0.31, 4, 10]} />
-              </mesh>
-            </group>
-          ))}
-          <mesh position={[0, 0.98, -0.23]} scale={[0.35, 0.4, 0.18]} material={avatarFinish.pack} castShadow>
-            <boxGeometry />
-          </mesh>
-          <mesh position={[0, 1.045, -0.324]} scale={[0.21, 0.024, 0.01]} material={avatarFinish.strap}>
-            <boxGeometry />
-          </mesh>
-          <mesh position={[0, 1.39, 0]} material={avatarFinish.skin} castShadow>
-            <sphereGeometry args={[0.17, 24, 16]} />
-          </mesh>
-          <mesh position={[0, 1.43, -0.022]} scale={[1.045, 0.8, 1.025]} material={avatarFinish.hair}>
-            <sphereGeometry args={[0.17, 24, 16]} />
-          </mesh>
-        </group>
+        <VisitorFigure limbsRef={limbs} />
       </group>
-    </>
-  );
-}
-
-function Leg() {
-  return (
-    <>
-      <mesh position={[0, -0.23, 0]} material={avatarFinish.trousers} castShadow>
-        <capsuleGeometry args={[0.088, 0.33, 4, 10]} />
-      </mesh>
-      <mesh position={[0, -0.55, 0.025]} scale={[0.185, 0.126, 0.265]} material={avatarFinish.shoes} castShadow>
-        <boxGeometry />
-      </mesh>
     </>
   );
 }

@@ -6,14 +6,13 @@ AURA is the Adaptive Universal Research Archivist, Museum 2046’s fictional cur
 
 | What to do | What AURA does |
 |---|---|
-| Open the museum entrance in a fresh browser session. | Welcomes you and offers a shortcut to the atrium. |
-| Set **AURA frequency** to **Guided**, wait eight seconds after the welcome, then go to the atrium and open The Planet. | Introduces the gallery and explains which actions complete it. |
+| Open the museum entrance in a fresh browser session. | Welcomes you and offers a shortcut to the first room, *Go to the first room*. |
 | In a completed visit, open the Hall of Tomorrow. | Explains what the six personalized artifacts represent and links to the letter. |
-| With the Hall still locked, open its URL and select **AURA**. | Shows how many galleries you’ve completed and links back to the atrium. |
+| With the Hall still locked, open its URL and select **AURA**. | Shows how many galleries you’ve completed and links to the first room. |
 | On the Council page, select **AURA**. | Shows your remaining credits and explains the five-credit increment. |
 | In the Council, assign all 100 credits to one gallery and try adding five to another. | Explains how to free credits for the gallery whose allocation was rejected. |
 
-Completing a gallery offers a shortcut to the next gallery selection. Completing the sixth announces the Hall unlock. Once D3 adds the exhibit-open hook, **Guided** can also give a different suggestion for each past, present and future exhibit.
+Completing a gallery suggests walking on through the next doorway. Galleries cannot be completed while their exhibits move into the rooms (#74), so this and the gallery introduction are covered by unit tests for now (`TODO(integration)`). Completing the sixth announces the Hall unlock. Once D3 adds the exhibit-open hook, **Guided** can also give a different suggestion for each past, present and future exhibit.
 
 Automatic prompts share an eight-second minimum interval on client-side navigation. AURA suppresses consecutive identical tips and drops automatic prompts during that interval. You can dismiss and summon at any time. If an interaction tip was suppressed, opening AURA manually on the same page can still show it.
 
