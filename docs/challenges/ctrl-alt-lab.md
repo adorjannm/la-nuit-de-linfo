@@ -130,3 +130,25 @@ The button **« Simuler un dépassement »** is the one the brief requires. Its 
 - The Planet → sensor → back, with focus returning to the card.
 
 The smoke suite requests `ROUTES.gaia46` directly.
+
+## In-tour demo script (3D museum, `/`)
+
+GAIA-46 also lives inside the tour as a digital twin: a wall-mounted unit on the Planet room's
+left wall, between the two bays.
+
+1. Walk into the Planet room (or use `?at=planet:<waypoint>`). Look at the left wall: the unit's LED ring
+   breathes in the room's moss-green accent. The device ticks only while the Planet room is
+   mounted or its panel is open, and only while the tab is visible.
+2. Click the unit. The **GAIA-46** panel opens:
+   identity (what it measures, where it is installed, why the museum needs it), live temperature,
+   humidity and PM2.5 with units, a live temperature chart with the 35 °C threshold, and a table
+   of the latest readings as the text alternative. The panel states that the data is simulated.
+3. Press **Simulate a Threshold Breach**. At once the panel shows the alert (announced once via
+   `aria-live`), and in the room the LED turns alarm red, a warning ring pulses around the unit and
+   a strip on the wall beside it lights red.
+4. Press **Reset to normal**: panel and room return to the normal state.
+
+Preview without the tour: `/lab/device` shows the unit on a dark wall next to the live panel.
+Code: `src/features/tour/device/**`, `src/features/tour/extras/devices.tsx`,
+`src/features/tour/hud/device-overlay.tsx`. The simulation maths are reused from
+`src/features/challenges/gaia/simulation.ts`, not forked.
