@@ -86,9 +86,9 @@ docs/challenges/      jury evidence per challenge
 
 > **Spoilers.** This section gives away every anomaly and its answer. Please read it after exploring the museum.
 
-**The project.** MUSEUM 2046 is an English virtual museum in six galleries. Each gallery shows a past (2006–2025), a present (2026) and a fictional 2046. AURA, a holographic curator, guides the visit. Visitors share 100 fictional credits between the galleries and choose one strategy in each. Completing all six galleries unlocks the Hall of Tomorrow and a printable letter from a possible future.
+**The project.** MUSEUM 2046 is an English virtual museum in six galleries. Each gallery shows moments from the past (2006–2025) and the present (2026). AURA, a holographic curator, guides the visit. After the six galleries, the Decision Chamber lets visitors erase one moment per gallery from the timeline (`docs/decision-chamber.md`); the six erasures open the Hall of Tomorrow, which compares their 2046 with AURA's original, and a printable letter from that possible future.
 
-**The story.** The museum's archive came back from 2046, and it did not travel well. The visitor's field notes (`/archive/`) say that four details in the museum no longer add up. Each one belongs to an element the visitor already uses: a plaque, the atrium's visit panel, the Council's budget board, the floor plan. Each looks like the type around it. Nothing in the visit depends on finding them.
+**The story.** The museum's archive came back from 2046, and it did not travel well. The visitor's field notes (`/archive/`) say that four details in the museum no longer add up. Each one belongs to an element the visitor already uses: a plaque, the atrium's visit panel, the Decision Chamber's ledger, the floor plan. Each looks like the type around it. Nothing in the visit depends on finding them.
 
 **Number of anomalies: 4.**
 
@@ -119,9 +119,9 @@ docs/challenges/      jury evidence per challenge
 
 #### 3. A ledger certified in 2047
 
-- **Description.** The Council's budget board is stamped *Ledger certified · 3 December 2047*. That is a year after the archive itself, which ends in 2046.
-- **Location.** `/council/`, reached from *Council* in the header or *Review your budget in the Council* in the atrium. The stamp is directly under the *Credits spent* meter.
-- **Clue.** “Someone certified the Council's accounts on a date the archive has not reached.”
+- **Description.** The Decision Chamber is stamped *Ledger certified · 3 December 2047*. That is a year after the archive itself, which ends in 2046.
+- **Location.** `/council/`, reached from *Decision Chamber* in the header or *Go to the Decision Chamber* in the atrium. The stamp is directly under the chamber's introduction, whether or not the chamber is open yet.
+- **Clue.** “Someone certified the Decision Chamber's ledger on a date the archive has not reached.”
 - **Accepted answers.** 2047, in digits or in English or French words, such as *two thousand and forty-seven* or *deux mille quarante-sept*.
 - **Narrative intent.** Someone handled the archive after 2046. The date is the first trace of who.
 
@@ -140,7 +140,7 @@ Once all four anomalies are logged, the field notes end with *A note in your own
 ### Design choices
 
 - **Discreet but identifiable.** Each anomaly sits in print a careful visitor already reads, in the type and position of its surroundings. Each card names the room, and each hint names the exact spot, so nobody stays stuck.
-- **Fiction only.** The anomalies live in the museum's fictional interface: archive numbers, the archive clock, the ledger stamp and the plan's labels. They never change sourced facts, "not a prediction" labels, credits, strategies or gallery completion.
+- **Fiction only.** The anomalies live in the museum's fictional interface: archive numbers, the archive clock, the ledger stamp and the plan's labels. They never change sourced facts, "not a prediction" labels, erasures or gallery completion.
 - **Accessible.** Every anomaly is a real button with visible focus, and every result is announced politely. The clock's accessible name stays *Archive clock*, and the ticking time is not announced every second. Selecting the clock stops it for good. Nothing on screen says so, to keep the anomaly discreet, so we do not claim it as a WCAG 2.2.2 stop control. Every find can be typed instead of spotted. A restored card's text receives focus.
 - **Static and private.** Finds are stored with the visit in `localStorage` and never sent anywhere. The static HTML shows `--:--:--` until the clock starts in the browser.
 

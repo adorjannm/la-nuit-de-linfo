@@ -23,11 +23,11 @@ export default function AboutPage() {
             </h2>
             <p className="mt-3">
               Six galleries cover energy, medicine, artificial intelligence, space, society and
-              food. Each one starts with a breakthrough from 2006 to 2025, shows where that work
-              stands in 2026, then opens onto three possible versions of 2046. You hold 100
-              fictional credits for the whole museum: in each gallery you choose a strategy and
-              decide how much to invest in it. When all six are complete, the Hall of Tomorrow
-              shows the world your choices describe, and a letter from 2046 sums it up.
+              food. Each one shows breakthroughs from 2006 to 2025 and where that work stands in
+              2026, with what each gave us and what it cost. After the six galleries, the Decision
+              Chamber lets you erase one moment from each timeline. When you confirm, the Hall of
+              Tomorrow shows the 2046 those erasures made, reveals the original future AURA comes
+              from, and a letter from 2046 sums it up.
             </p>
           </section>
 
@@ -37,9 +37,8 @@ export default function AboutPage() {
             </h2>
             <p className="mt-3">
               Past and present exhibits are based on the published sources listed for each one.
-              Every 2046 room is labelled as a possible scenario, not a prediction: it describes
-              one future that could follow from today&apos;s work, with the conditions it would need
-              and the challenges it would leave. AURA, the curator who greets you, follows a written
+              Every 2046 text is labelled as a possible scenario, not a prediction: it describes
+              one future that could follow from the moments you kept and the ones you erased. AURA, the curator who greets you, follows a written
               script and is not a live artificial intelligence.
             </p>
             <p className="mt-3">
@@ -54,7 +53,7 @@ export default function AboutPage() {
               Your visit stays with you
             </h2>
             <p className="mt-3">
-              There are no accounts. Your progress, choices and credits are kept only in this
+              There are no accounts. Your progress and choices are kept only in this
               browser, so you can leave and come back where you were.{' '}
               <Link href={ROUTES.privacy} className="text-link">
                 Privacy

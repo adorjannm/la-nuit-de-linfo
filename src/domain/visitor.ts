@@ -13,7 +13,13 @@ import {
   isTourMode,
   isValidInvestmentAmount,
 } from './guards';
-import type { EvidenceDecision, GalleryId, GalleryProgress, VisitorState } from './types';
+import type {
+  ErasureSelection,
+  EvidenceDecision,
+  GalleryId,
+  GalleryProgress,
+  VisitorState,
+} from './types';
 
 export function createInitialProgress(): GalleryProgress {
   return { visited: [], strategy: null, investment: 0 };
@@ -35,6 +41,8 @@ export function createInitialVisitorState(): VisitorState {
     preferences: { assistance: 'discreet', navigation: 'immersive' },
     foundAnomalies: [],
     evidenceDecisions: [],
+    erasures: {},
+    erasuresConfirmed: false,
   };
 }
 
@@ -50,6 +58,25 @@ function sanitizeProgress(value: unknown): GalleryProgress {
     strategy: isStrategyId(value.strategy) ? value.strategy : null,
     investment: isValidInvestmentAmount(value.investment) ? value.investment : 0,
   };
+}
+
+/**
+ * Keeps known gallery IDs whose value is a stable item ID. Whether the item really belongs to
+ * its gallery is checked against the timelines at derive time (`@/domain/timeline`).
+ */
+export function sanitizeErasures(value: unknown): ErasureSelection {
+  if (!isRecord(value)) return {};
+  const erasures: ErasureSelection = {};
+  for (const id of GALLERY_IDS) {
+    const itemId = value[id];
+    if (isStableId(itemId)) erasures[id] = itemId;
+  }
+  return erasures;
+}
+
+/** True when every gallery has an erasure entry (format only; membership is checked later). */
+export function hasSixErasures(erasures: ErasureSelection): boolean {
+  return GALLERY_IDS.every((id) => erasures[id] !== undefined);
 }
 
 function uniqueBy<T>(items: T[], key: (item: T) => string): T[] {
@@ -80,6 +107,10 @@ export function sanitizeVisitorState(input: unknown): VisitorState {
     for (const id of GALLERY_IDS) galleries[id].investment = 0;
   }
 
+  const erasures = sanitizeErasures(input.erasures);
+  // A confirmation is only meaningful with six entries; stored data is untrusted.
+  const erasuresConfirmed = input.erasuresConfirmed === true && hasSixErasures(erasures);
+
   const prefs = isRecord(input.preferences) ? input.preferences : {};
   const anomalies = Array.isArray(input.foundAnomalies) ? input.foundAnomalies : [];
   const evidence = Array.isArray(input.evidenceDecisions) ? input.evidenceDecisions : [];
@@ -102,6 +133,8 @@ export function sanitizeVisitorState(input: unknown): VisitorState {
       evidence.filter(isEvidenceDecision).map(copyEvidenceDecision),
       (d) => d.id,
     ),
+    erasures,
+    erasuresConfirmed,
   };
 }
 
@@ -128,5 +161,7 @@ export function pickVisitorState(state: VisitorState): VisitorState {
     preferences: state.preferences,
     foundAnomalies: state.foundAnomalies,
     evidenceDecisions: state.evidenceDecisions,
+    erasures: state.erasures,
+    erasuresConfirmed: state.erasuresConfirmed,
   };
 }

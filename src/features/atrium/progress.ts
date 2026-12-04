@@ -7,7 +7,7 @@ export type GalleryStatus = 'not-started' | 'in-progress' | 'complete';
 
 export function getGalleryStatus(progress: GalleryProgress): GalleryStatus {
   if (isGalleryComplete(progress)) return 'complete';
-  if (progress.visited.length > 0 || progress.strategy !== null) return 'in-progress';
+  if (progress.visited.length > 0) return 'in-progress';
   return 'not-started';
 }
 

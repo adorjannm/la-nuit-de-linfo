@@ -1,22 +1,30 @@
 import { expect, test, type Page } from '@playwright/test';
-import { GALLERY_IDS, ROUTES, STATIONS, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
-import type { GalleryId, GalleryProgress, StrategyId } from '../../domain/types';
+import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
+import type { GalleryId } from '../../domain/types';
 import { createInitialVisitorState } from '../../domain/visitor';
+import { TIMELINES } from '../../features/decision/timeline-registry';
 
-// D7 journeys: Hall of Tomorrow gate and artifacts, letter print/reset, Council budget.
+// D7 journeys (docs/decision-chamber.md): Hall gate, the visitor's 2046, AURA's original
+// 2046 and the comparison, the letter, revising an erasure, and reset.
 
-function done(strategy: StrategyId, investment = 0): GalleryProgress {
-  return { visited: [...STATIONS], strategy, investment };
-}
+const SCENARIO = 'Possible 2046 scenario — not a prediction';
 
-function allComplete(): Record<GalleryId, GalleryProgress> {
-  return Object.fromEntries(GALLERY_IDS.map((id) => [id, done('a')])) as Record<GalleryId, GalleryProgress>;
-}
-
-async function seed(page: Page, galleries: Partial<Record<GalleryId, GalleryProgress>>) {
+/** Erased item index (0–3) per gallery; every gallery visited unless `visited` says otherwise. */
+async function seed(
+  page: Page,
+  {
+    erase = {},
+    confirmed = false,
+    visited = GALLERY_IDS,
+  }: { erase?: Partial<Record<GalleryId, number>>; confirmed?: boolean; visited?: readonly GalleryId[] },
+) {
   const state = createInitialVisitorState();
   state.started = true;
-  Object.assign(state.galleries, galleries);
+  for (const id of visited) state.galleries[id].visited = ['past', 'present'];
+  for (const [id, index] of Object.entries(erase) as [GalleryId, number][]) {
+    state.erasures[id] = TIMELINES[id].items[index].id;
+  }
+  state.erasuresConfirmed = confirmed;
   await page.goto(ROUTES.privacy);
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
     VISITOR_STORAGE_KEY,
@@ -24,130 +32,118 @@ async function seed(page: Page, galleries: Partial<Record<GalleryId, GalleryProg
   ] as const);
 }
 
-test.describe('Hall of Tomorrow gate', () => {
-  test('stays sealed on direct entry with five of six galleries complete', async ({ page }) => {
-    const galleries = allComplete();
-    galleries.essentials = { visited: ['past', 'present'], strategy: null, investment: 10 };
-    await seed(page, galleries);
+const eraseAll = (index: number) =>
+  Object.fromEntries(GALLERY_IDS.map((id) => [id, index])) as Record<GalleryId, number>;
 
+test.describe('Hall of Tomorrow gate', () => {
+  test('stays sealed with five of six galleries visited and lists the missing one', async ({ page }) => {
+    await seed(page, { visited: GALLERY_IDS.slice(0, 5) });
     await page.goto(ROUTES.future);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow is sealed');
     await expect(page.getByText('5 of 6 galleries complete')).toBeVisible();
-    await expect(page.getByText('2 of 3 stations opened · choice pending')).toBeVisible();
+    await expect(page.getByText('0 of 2 exhibits opened')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Visit The Essentials' })).toHaveAttribute(
       'href',
       galleryRoute('essentials'),
     );
-    await expect(page.getByRole('main').getByRole('article')).toHaveCount(0);
 
     await page.goto(ROUTES.letter);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your letter from 2046 is sealed');
     await expect(page.getByText('Dear visitor of 2026,')).toHaveCount(0);
   });
 
-  test('opens with six artifacts and the civilization chart once all six are complete', async ({ page }) => {
-    const galleries = allComplete();
-    galleries.planet = done('b', 40);
-    await seed(page, galleries);
+  test('stays sealed with six chosen but unconfirmed erasures and links the chamber', async ({ page }) => {
+    await seed(page, { erase: eraseAll(1), confirmed: false });
+    await page.goto(ROUTES.future);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow is sealed');
+    await expect(page.getByText('6 of 6 galleries complete')).toBeVisible();
+    await expect(
+      page.getByRole('main').getByRole('link', { name: 'Open the Decision Chamber' }).first(),
+    ).toHaveAttribute('href', ROUTES.council);
+  });
+});
 
+test.describe('Hall of Tomorrow', () => {
+  test('shows the visitor’s 2046, then reveals and compares AURA’s original', async ({ page }) => {
+    await seed(page, { erase: { ...eraseAll(0), 'beyond-earth': 1 }, confirmed: true });
     await page.goto(ROUTES.future);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow');
-    await expect(main.getByRole('img', { name: /Your world in 2046/ })).toBeVisible();
-    await expect(main.getByRole('article')).toHaveCount(GALLERY_IDS.length);
 
-    const planet = main.getByRole('article').first();
-    await expect(planet).toContainText('Nuclear renaissance');
-    await expect(planet).toContainText('40 credits · High investment');
-    await expect(planet).toContainText('Possible 2046 scenario — not a prediction');
+    const yours = main.getByRole('region', { name: 'Your 2046' });
+    await expect(yours.getByRole('listitem')).toHaveCount(GALLERY_IDS.length);
+    const falcon = TIMELINES['beyond-earth'].items[1];
+    const beyond = yours.getByRole('listitem').filter({ hasText: 'Beyond Earth' });
+    await expect(beyond).toContainText(`Erased: ${falcon.title}`);
+    await expect(beyond).toContainText(falcon.withoutIt2046);
+    await expect(beyond).toContainText(SCENARIO);
+
+    // The original stays hidden until the visitor asks for it.
+    const original = TIMELINES['beyond-earth'].original2046;
+    await expect(main.getByText(original)).toHaveCount(0);
+    await main.getByRole('button', { name: 'Reveal AURA’s original 2046' }).click();
+    const heading = main.getByRole('heading', { name: 'AURA’s original 2046' });
+    await expect(heading).toBeFocused();
+    const compared = main
+      .getByRole('region', { name: 'AURA’s original 2046' })
+      .getByRole('listitem')
+      .filter({ hasText: 'Beyond Earth' });
+    await expect(compared).toContainText(original);
+    await expect(compared).toContainText(falcon.withoutIt2046);
+    await expect(compared).toContainText(`Without ${falcon.title} (${falcon.yearLabel})`);
+
     await expect(main.getByRole('link', { name: 'Read your letter from 2046' })).toHaveAttribute(
       'href',
       ROUTES.letter,
     );
   });
-});
 
-test.describe('Council budget', () => {
-  test('never exceeds 100 credits and frees credits by lowering another gallery', async ({ page }) => {
-    await seed(page, { planet: done('a', 95) });
+  test('changing an erasure in the chamber reseals the Hall until it is confirmed again', async ({ page }) => {
+    await seed(page, { erase: eraseAll(2), confirmed: true });
     await page.goto(ROUTES.council);
-    const meter = page.getByRole('meter', { name: 'Credits spent' });
-    await expect(meter).toHaveAttribute('aria-valuenow', '95');
+    const artemis = TIMELINES['beyond-earth'].items[3];
+    await page.locator(`#erase-${artemis.id}`).check();
+    await expect(page.getByRole('button', { name: 'Confirm my six erasures' })).toBeEnabled();
 
-    await page.getByRole('button', { name: '+5 credits to The Human Mind' }).click();
-    await expect(meter).toHaveAttribute('aria-valuenow', '100');
+    await page.goto(ROUTES.future);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow is sealed');
 
-    await page.getByRole('button', { name: '+5 credits to The Essentials' }).click();
-    await expect(page.getByRole('main').getByRole('alert')).toContainText('Not enough credits');
-    await expect(meter).toHaveAttribute('aria-valuenow', '100');
-
-    await page.getByRole('button', { name: '−5 credits from The Planet' }).click();
-    await page.getByRole('button', { name: '+5 credits to The Essentials' }).click();
-    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
-    await expect(meter).toHaveAttribute('aria-valuenow', '100');
-
-    await page.getByRole('button', { name: 'Clear all allocations' }).click();
-    await expect(meter).toHaveAttribute('aria-valuenow', '0');
-    await page.reload();
-    await expect(meter).toHaveAttribute('aria-valuenow', '0');
-  });
-
-  test('a reallocation in the Council changes the Hall immediately', async ({ page }) => {
-    await seed(page, allComplete());
     await page.goto(ROUTES.council);
-    const plus = page.getByRole('button', { name: '+5 credits to The Planet' });
-    for (let step = 0; step < 6; step += 1) await plus.click();
-    await expect(page.getByRole('meter', { name: 'Credits spent' })).toHaveAttribute('aria-valuenow', '30');
-
+    await page.getByRole('button', { name: 'Confirm my six erasures' }).click();
     await page.getByRole('link', { name: 'Enter the Hall of Tomorrow' }).click();
-    await expect(page).toHaveURL(ROUTES.future);
-    await expect(page.getByRole('main').getByRole('article').first()).toContainText(
-      '30 credits · High investment',
-    );
-  });
-
-  test('lists unfinished galleries and keeps the Hall link hidden until all are complete', async ({ page }) => {
-    await seed(page, { planet: done('c', 10) });
-    await page.goto(ROUTES.council);
-    await expect(page.getByText('1 of 6 complete')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Visit The Human Body to complete' })).toHaveAttribute(
-      'href',
-      galleryRoute('human-body'),
-    );
-    await expect(page.getByText('Complete 5 more galleries to open the Hall of Tomorrow.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Enter the Hall of Tomorrow' })).toHaveCount(0);
+    await expect(
+      page.getByRole('region', { name: 'Your 2046' }).getByRole('listitem').filter({ hasText: 'Beyond Earth' }),
+    ).toContainText(`Erased: ${artemis.title}`);
   });
 });
 
 test.describe('Letter from 2046', () => {
-  test('prints through the browser dialog and links back to the Council', async ({ page }) => {
+  test('names the six erased items, prints, and links back to the chamber', async ({ page }) => {
     await page.addInitScript(() => {
       (window as unknown as { printCalls: number }).printCalls = 0;
       window.print = () => {
         (window as unknown as { printCalls: number }).printCalls += 1;
       };
     });
-    const galleries = allComplete();
-    galleries.planet = done('b', 30);
-    await seed(page, galleries);
-
+    await seed(page, { erase: eraseAll(3), confirmed: true });
     await page.goto(ROUTES.letter);
     const letter = page.getByRole('article', { name: 'A letter from 2046' });
     await expect(letter).toContainText('Dear visitor of 2026,');
-    await expect(letter).toContainText('You chose a path in 6 galleries and invested 30 of your 100');
+    await expect(letter).toContainText('you erased 6 moments from history');
+    for (const id of GALLERY_IDS) await expect(letter).toContainText(TIMELINES[id].items[3].title);
     await expect(letter).toContainText('not a prediction');
-    await expect(letter).toContainText('AURA');
+    await expect(letter).not.toContainText(/credit/i);
+    await expect(letter.locator('footer').getByRole('listitem')).toHaveCount(GALLERY_IDS.length);
 
     await page.getByRole('button', { name: 'Print or save as PDF' }).click();
     expect(await page.evaluate(() => (window as unknown as { printCalls: number }).printCalls)).toBe(1);
-    await expect(page.getByRole('link', { name: 'Try another future in the Council' })).toHaveAttribute(
-      'href',
-      ROUTES.council,
-    );
+    await expect(
+      page.getByRole('link', { name: 'Try another future in the Decision Chamber' }),
+    ).toHaveAttribute('href', ROUTES.council);
   });
 
   test('reset asks for confirmation, then clears the visit and reseals the Hall', async ({ page }) => {
-    await seed(page, allComplete());
+    await seed(page, { erase: eraseAll(0), confirmed: true });
     await page.goto(ROUTES.letter);
 
     await page.getByRole('button', { name: 'Start a new visit' }).click();

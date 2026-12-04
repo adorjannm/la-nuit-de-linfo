@@ -9,15 +9,15 @@ const pct = (value: number, of: number) => `${(value / of) * 100}%`;
 const STEPS = [
   {
     title: 'Walk the six galleries',
-    body: 'Each one starts with a breakthrough from 2006 to 2025, shows where that work stands in 2026, then opens onto three possible versions of 2046. Energy, medicine, artificial intelligence, space, society and food.',
+    body: 'Each one shows breakthroughs from 2006 to 2025 and where that work stands in 2026: what each one gave us, and what it cost. Energy, medicine, artificial intelligence, space, society and food.',
   },
   {
-    title: 'Choose and invest',
-    body: 'In every gallery, pick the strategy you believe in and decide how many of your 100 credits it receives. You can rebalance in the Council at any time.',
+    title: 'Rewrite the timeline',
+    body: 'In the Decision Chamber, erase one moment from each gallery’s timeline. Its benefits and its costs both disappear from your future. You can change your mind until you confirm.',
   },
   {
     title: 'Enter the Hall of Tomorrow',
-    body: 'Once all six galleries are complete, the Hall opens on the world your choices describe, and a letter from 2046 is waiting for you.',
+    body: 'Once your six erasures are confirmed, the Hall opens on the 2046 they made, then reveals the original future AURA comes from. A letter from 2046 is waiting for you.',
   },
 ] as const;
 

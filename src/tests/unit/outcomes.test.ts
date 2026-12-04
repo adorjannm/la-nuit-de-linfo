@@ -7,7 +7,6 @@ import {
   getOutcome,
   getPreviewScenario,
 } from '@/domain/decisions';
-import { buildLetter, LETTER_CAVEAT, LETTER_CLOSING, LETTER_SALUTATION } from '@/domain/letter';
 import type { GalleryProgress, InvestmentTier, StrategyId, VisitorState } from '@/domain/types';
 import { createInitialVisitorState } from '@/domain/visitor';
 import { fakeGalleries, fakeGallery } from '../fixtures/galleries';
@@ -120,53 +119,6 @@ describe('getPreviewScenario', () => {
   });
 });
 
-describe('buildLetter', () => {
-  it('uses the fixed salutation, closing and scenario caveat', () => {
-    const letter = buildLetter([]);
-    expect(letter.salutation).toBe(LETTER_SALUTATION);
-    expect(letter.closing).toBe(LETTER_CLOSING);
-    expect(letter.paragraphs.at(-1)).toBe(LETTER_CAVEAT);
-  });
-
-  it('writes one paragraph per outcome in Hall order, between intro and caveat', () => {
-    const state = stateWith(
-      Object.fromEntries(GALLERY_IDS.map((id, i) => [id, [STRATEGY_IDS[i % 3], i * 5]])),
-    );
-    const outcomes = getAllOutcomes(state, galleries);
-    const letter = buildLetter([...outcomes].reverse());
-    expect(letter.paragraphs).toHaveLength(GALLERY_IDS.length + 2);
-    GALLERY_IDS.forEach((id, i) => {
-      expect(letter.paragraphs[i + 1]).toContain(`Test ${id} ${STRATEGY_IDS[i % 3]} letter fragment.`);
-    });
-    expect(letter.paragraphs[1]).toBe(
-      'Test planet a letter fragment. Test planet a none description.',
-    );
-  });
-
-  it('mentions how many galleries and credits were committed', () => {
-    const outcomes = getAllOutcomes(stateWith({ planet: ['a', 30], essentials: ['b', 25] }), galleries);
-    expect(buildLetter(outcomes).paragraphs[0]).toContain('2 galleries and invested 55 of your 100');
-    expect(buildLetter(outcomes.slice(0, 1)).paragraphs[0]).toContain('one gallery and invested 30');
-  });
-
-  it('is deterministic and does not mutate its input', () => {
-    const outcomes = getAllOutcomes(stateWith({ essentials: ['c', 10], planet: ['a', 30] }), galleries);
-    const snapshot = outcomes.map((o) => o.galleryId);
-    expect(buildLetter(outcomes)).toEqual(buildLetter(outcomes));
-    expect(outcomes.map((o) => o.galleryId)).toEqual(snapshot);
-  });
-
-  it('skips empty authored text without leaving blank paragraphs', () => {
-    const gallery = fakeGallery('planet');
-    gallery.future.a.letterFragment = '  ';
-    gallery.future.a.byInvestment.none = '';
-    const outcome = getOutcome(gallery, progress('a', 0));
-    const letter = buildLetter(outcome ? [outcome] : []);
-    expect(letter.paragraphs).toHaveLength(2);
-    expect(letter.paragraphs.every((p) => p.trim().length > 0)).toBe(true);
-  });
-});
-
 describe('getAlternativeFutures', () => {
   it('describes the two paths not taken at the same investment tier', () => {
     const outcome = getOutcome(galleries.planet, progress('b', 20));
@@ -201,9 +153,8 @@ describe('getInvestmentPreview', () => {
 });
 
 describe('domain barrel', () => {
-  it('re-exports the letter and outcome helpers', async () => {
+  it('re-exports the deprecated outcome helpers', async () => {
     const barrel = await import('@/domain');
-    expect(barrel.buildLetter).toBe(buildLetter);
     expect(barrel.getOutcome).toBe(getOutcome);
     expect(barrel.getAllOutcomes).toBe(getAllOutcomes);
   });

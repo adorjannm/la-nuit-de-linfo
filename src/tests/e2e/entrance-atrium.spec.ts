@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
 import type { GalleryId, GalleryProgress } from '../../domain/types';
+import { TIMELINES } from '../../features/decision/timeline-registry';
 
 // D2 journeys: entrance start/resume/reset and the atrium map, progress and Hall gate.
 
@@ -11,7 +12,8 @@ function allGalleries(progress: GalleryProgress): Record<GalleryId, GalleryProgr
   return Object.fromEntries(GALLERY_IDS.map((id) => [id, progress])) as Record<GalleryId, GalleryProgress>;
 }
 
-async function seed(page: Page, galleries: Record<string, GalleryProgress>, tour = 'guided') {
+/** `confirmed` stores six confirmed erasures (first item of each gallery): the Hall is open. */
+async function seed(page: Page, galleries: Record<string, GalleryProgress>, tour = 'guided', confirmed = false) {
   const state = {
     version: 1,
     state: {
@@ -22,6 +24,10 @@ async function seed(page: Page, galleries: Record<string, GalleryProgress>, tour
       preferences: { assistance: 'discreet', navigation: 'immersive' },
       foundAnomalies: [],
       evidenceDecisions: [],
+      erasures: confirmed
+        ? Object.fromEntries(GALLERY_IDS.map((id) => [id, TIMELINES[id].items[0].id]))
+        : {},
+      erasuresConfirmed: confirmed,
     },
   };
   await page.goto(ROUTES.privacy);
@@ -133,15 +139,26 @@ test('atrium map shows progress and keeps the Hall locked until all six are comp
   await page.goto(ROUTES.museum);
 
   await expect(page.getByText('5 of 6 galleries complete')).toBeVisible();
-  await expect(page.getByText('50 of 100 credits allocated, 50 remaining.')).toBeVisible();
+  await expect(page.getByText('When all six are visited, the Decision Chamber opens.')).toBeVisible();
   const plan = page.getByRole('navigation', { name: 'Floor plan' });
   await expect(plan.getByRole('link', { name: /^The Essentials.*In progress$/ })).toBeVisible();
   await expect(plan.getByRole('link', { name: /Hall of Tomorrow/ })).toHaveCount(0);
-  await expect(page.getByText(/Locked\. Complete 1 more gallery/)).toBeVisible();
+  await expect(page.getByText(/Locked\. Visit 1 more gallery/)).toBeVisible();
 });
 
-test('atrium opens the Hall once all six galleries are complete', async ({ page }) => {
+test('atrium sends a visitor with six galleries to the Decision Chamber, not the Hall', async ({ page }) => {
   await seed(page, allGalleries(complete));
+  await page.goto(ROUTES.museum);
+  await expect(page.getByText('6 of 6 galleries complete')).toBeVisible();
+  await expect(page.getByText(/Locked\. Erase one moment per gallery/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to the Decision Chamber' })).toHaveAttribute('href', ROUTES.council);
+  await expect(
+    page.getByRole('navigation', { name: 'Floor plan' }).getByRole('link', { name: /Hall of Tomorrow/ }),
+  ).toHaveCount(0);
+});
+
+test('atrium opens the Hall once six erasures are confirmed', async ({ page }) => {
+  await seed(page, allGalleries(complete), 'guided', true);
   await page.goto(ROUTES.museum);
   await expect(page.getByText('6 of 6 galleries complete')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Enter the Hall of Tomorrow' })).toHaveAttribute(

@@ -7,7 +7,7 @@ import { NavLink } from './nav-link';
 
 const LINKS = [
   { href: ROUTES.museum, label: 'Atrium' },
-  { href: ROUTES.council, label: 'Council' },
+  { href: ROUTES.council, label: 'Decision Chamber' },
   { href: ROUTES.future, label: 'Hall of Tomorrow' },
 ] as const;
 

@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import { Lock } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button';
-import { canEnterFuture, getCompletedCount } from '@/domain/completion';
-import { BUDGET_TOTAL, GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
-import { getRemaining, getSpent } from '@/domain/decisions';
+import { canEnterChamber, canEnterFuture, getCompletedCount } from '@/domain/completion';
+import { GALLERY_IDS, galleryRoute, ROUTES } from '@/domain/constants';
 import { ArchiveClock } from '@/features/challenges/archive/spots';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
@@ -13,15 +12,14 @@ import { GALLERY_DIRECTORY, getGalleryName } from './gallery-directory';
 import { GALLERY_STATUS_LABEL, getGalleryStatus, getNextTourGallery } from './progress';
 import { STATUS_ICON } from './status-icon';
 
-/** Progress, credits, tour suggestion, Hall gate and the always-available gallery list. */
+/** Progress, Decision Chamber, tour suggestion, Hall gate and the always-available gallery list. */
 export function AtriumOverview() {
   const hydrated = useIsHydrated();
   const galleries = useVisitorStore(selectGalleries);
   const tour = useVisitorStore((s) => s.tour);
   const completed = useVisitorStore(getCompletedCount);
   const unlocked = useVisitorStore(canEnterFuture);
-  const spent = useVisitorStore(getSpent);
-  const remaining = useVisitorStore(getRemaining);
+  const chamberOpen = useVisitorStore(canEnterChamber);
   const next = getNextTourGallery({ galleries });
   const total = GALLERY_IDS.length;
 
@@ -39,9 +37,11 @@ export function AtriumOverview() {
               {completed} of {total} galleries complete
             </p>
             <p className="mt-2 text-ink-soft">
-              {spent} of {BUDGET_TOTAL} credits allocated, {remaining} remaining.{' '}
+              {chamberOpen
+                ? 'Every gallery is visited. The Decision Chamber is open: erase one moment per gallery.'
+                : 'When all six are visited, the Decision Chamber opens.'}{' '}
               <Link href={ROUTES.council} className="text-link">
-                Review your budget in the Council
+                Go to the Decision Chamber
               </Link>
             </p>
           </>
@@ -79,7 +79,7 @@ export function AtriumOverview() {
         ) : unlocked ? (
           <>
             <p className="mt-2 text-ink-soft">
-              All six galleries are complete. Your 2046 is ready to explore.
+              Your six erasures are confirmed. Your 2046 is ready to explore.
             </p>
             <ButtonLink href={ROUTES.future} className="mt-4">
               Enter the Hall of Tomorrow
@@ -89,9 +89,11 @@ export function AtriumOverview() {
           <p className="mt-2 flex gap-2 text-ink-soft">
             <Lock aria-hidden="true" className="mt-1 size-4 shrink-0" />
             <span>
-              Locked. Complete {total - completed} more{' '}
-              {total - completed === 1 ? 'gallery' : 'galleries'} to open it: open the past,
-              present and future stations, then choose a strategy.
+              {chamberOpen
+                ? 'Locked. Erase one moment per gallery in the Decision Chamber and confirm to open it.'
+                : `Locked. Visit ${total - completed} more ${
+                    total - completed === 1 ? 'gallery' : 'galleries'
+                  } (open the past and present exhibits), then confirm your erasures in the Decision Chamber.`}
             </span>
           </p>
         )}

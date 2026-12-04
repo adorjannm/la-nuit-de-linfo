@@ -1,23 +1,29 @@
 'use client';
 
 /**
- * Hall of Tomorrow (`/future`). Gate order: neutral loading until hydrated → sealed unless all
- * six galleries are complete → personalized exhibition. Outcomes are derived on every render
- * from stored inputs, so revisions made elsewhere show up immediately.
+ * Hall of Tomorrow (`/future`, docs/decision-chamber.md). Gate order: neutral loading until
+ * hydrated → sealed unless six valid erasures are confirmed → the visitor's 2046, then AURA's
+ * original 2046 on request, then a gallery-by-gallery comparison. Futures are derived on every
+ * render from stored inputs, never persisted. The reveal is ephemeral by design.
  */
 import Link from 'next/link';
-import { useMemo } from 'react';
-import { buttonClasses } from '@/components/ui/button';
-import { canEnterFuture } from '@/domain/completion';
-import { GALLERY_IDS, ROUTES } from '@/domain/constants';
-import { getAllOutcomes, getSpent } from '@/domain/decisions';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button, buttonClasses } from '@/components/ui/button';
+import { canEnterHall } from '@/domain/completion';
+import { FUTURE_COMBINATIONS, ROUTES } from '@/domain/constants';
+import { getFutureKey, getVisitorFuture } from '@/domain/timeline';
+import { DEMO_TIMELINE_IDS, TIMELINES, USES_DEMO_TIMELINES } from '@/features/decision/timeline-registry';
 import { useIsHydrated } from '@/state/hydration';
-import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
-import { CivilizationChart } from './civilization-chart';
-import { ChoicesSummary } from './choices-summary';
-import { FutureArtifact } from './future-artifact';
-import { DEMO_GALLERY_IDS, galleryTitle, HALL_GALLERIES, USES_DEMO_CONTENT } from './gallery-registry';
+import {
+  selectErasures,
+  selectErasuresConfirmed,
+  selectGalleries,
+  useVisitorStore,
+} from '@/state/visitor-store';
+import { galleryTitle } from './gallery-registry';
 import { HallLocked } from './hall-locked';
+
+export const SCENARIO_LABEL = 'Possible 2046 scenario — not a prediction';
 
 export function HallLoading() {
   return (
@@ -28,63 +34,136 @@ export function HallLoading() {
 }
 
 export function DemoContentNotice() {
-  if (!USES_DEMO_CONTENT) return null;
+  if (!USES_DEMO_TIMELINES) return null;
   return (
     <p className="mx-auto mb-8 max-w-2xl rounded border border-dashed border-brass px-4 py-2 text-center text-sm">
-      Demo content: texts for {DEMO_GALLERY_IDS.map(galleryTitle).join(', ')} are placeholders
-      until their exhibits are published.
+      Demo content: the timelines of {DEMO_TIMELINE_IDS.map(galleryTitle).join(', ')} are
+      placeholders until their items are published.
     </p>
   );
 }
 
-export function HallOfTomorrow() {
+function ScenarioLabel() {
+  return <p className="signage text-xs text-ink-soft">{SCENARIO_LABEL}</p>;
+}
+
+/** Reads the decision inputs once for the Hall and the letter. */
+export function useHallState() {
   const hydrated = useIsHydrated();
   const galleries = useVisitorStore(selectGalleries);
-  const outcomes = useMemo(() => getAllOutcomes({ galleries }, HALL_GALLERIES), [galleries]);
+  const erasures = useVisitorStore(selectErasures);
+  const erasuresConfirmed = useVisitorStore(selectErasuresConfirmed);
+  const open = canEnterHall({ galleries, erasures, erasuresConfirmed }, TIMELINES);
+  const future = useMemo(() => (open ? getVisitorFuture(erasures, TIMELINES) : null), [open, erasures]);
+  return { hydrated, galleries, erasures, open, future };
+}
+
+export function HallOfTomorrow() {
+  const { hydrated, galleries, erasures, open, future } = useHallState();
+  const [revealed, setRevealed] = useState(false);
+  const originalHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (revealed) originalHeading.current?.focus();
+  }, [revealed]);
 
   if (!hydrated) return <HallLoading />;
-  if (!canEnterFuture({ galleries })) return <HallLocked galleries={galleries} />;
+  if (!open || !future) return <HallLocked galleries={galleries} />;
 
-  const spent = getSpent({ galleries });
+  const key = getFutureKey(erasures, TIMELINES);
 
   return (
     <div className="hall-open">
       <DemoContentNotice />
       <header className="text-center">
         <h1 className="font-serif text-5xl sm:text-7xl">The Hall of Tomorrow</h1>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-charcoal/80">
-          Six artifacts from a possible 2046, shaped by the paths you chose and the credits you
-          invested. None of this is a prediction: it is one future among many.
+        <p className="mx-auto mt-4 max-w-2xl text-lg text-ink-soft">
+          You erased six moments from history. This is the 2046 that grew without them. None of
+          it is a prediction: it is one future among {FUTURE_COMBINATIONS.toLocaleString('en')}.
         </p>
-      </header>
-
-      <section aria-labelledby="civ-heading" className="mt-12">
-        <h2 id="civ-heading" className="sr-only">
-          Your world at a glance
-        </h2>
-        <CivilizationChart outcomes={outcomes} spent={spent} />
-        <p className="mx-auto mt-4 max-w-md text-center text-sm text-charcoal/70">
-          Inner ring: the path you chose. Outer rings: how strongly you invested in it.
-        </p>
-      </section>
-
-      <section aria-labelledby="artifacts-heading" className="mt-16">
-        <h2 id="artifacts-heading" className="text-center font-serif text-3xl">
-          Your six future artifacts
-        </h2>
-        {outcomes.length < GALLERY_IDS.length ? (
-          <p className="mt-2 text-center text-sm text-charcoal/70">
-            Some gallery content is not published yet; its artifact will appear here once it is.
+        {key !== null ? (
+          <p className="signage mt-3 text-sm text-ink-soft lining-nums">
+            Timeline no. {key + 1} of {FUTURE_COMBINATIONS.toLocaleString('en')}
           </p>
         ) : null}
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {outcomes.map((outcome) => (
-            <FutureArtifact key={outcome.galleryId} outcome={outcome} />
+      </header>
+
+      <section aria-labelledby="your-2046-heading" className="mt-14">
+        <h2 id="your-2046-heading" className="text-center font-serif text-3xl">
+          Your 2046
+        </h2>
+        <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {future.map((entry) => (
+            <li
+              key={entry.galleryId}
+              className="grid content-start gap-3 rounded-[2px] border border-rule bg-surface-raised p-6"
+            >
+              <h3 className="font-serif text-2xl">{galleryTitle(entry.galleryId)}</h3>
+              <p className="text-sm">
+                <span className="font-medium">Erased: </span>
+                <span className="line-through">{entry.erased.title}</span> ({entry.erased.yearLabel})
+              </p>
+              <ScenarioLabel />
+              <p className="leading-relaxed">{entry.description}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
-      <ChoicesSummary outcomes={outcomes} spent={spent} />
+      <section aria-labelledby="original-2046-heading" className="mt-16 text-center">
+        {revealed ? (
+          <>
+            <h2
+              id="original-2046-heading"
+              ref={originalHeading}
+              tabIndex={-1}
+              className="font-serif text-3xl"
+            >
+              AURA’s original 2046
+            </h2>
+            <p className="mx-auto mt-3 max-w-2xl text-ink-soft">
+              The timeline AURA comes from, where nothing was erased. Compare it with yours, gallery
+              by gallery.
+            </p>
+            <ul className="mt-8 grid gap-6 text-left lg:grid-cols-2">
+              {future.map((entry) => (
+                <li key={entry.galleryId} className="rounded-[2px] border border-rule bg-surface-raised p-6">
+                  <h3 className="font-serif text-2xl">{galleryTitle(entry.galleryId)}</h3>
+                  <dl className="mt-3 grid gap-3 leading-relaxed">
+                    <div>
+                      <dt className="signage text-xs text-ink-soft">AURA’s original 2046</dt>
+                      <dd>{entry.original}</dd>
+                    </div>
+                    <div>
+                      <dt className="signage text-xs text-ink-soft">Your 2046</dt>
+                      <dd>{entry.description}</dd>
+                    </div>
+                    <div>
+                      <dt className="signage text-xs text-ink-soft">What made the difference</dt>
+                      <dd>
+                        Without {entry.erased.title} ({entry.erased.yearLabel})
+                      </dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-ink-soft">{SCENARIO_LABEL}</p>
+          </>
+        ) : (
+          <>
+            <h2 id="original-2046-heading" className="font-serif text-3xl">
+              AURA’s memory
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-ink-soft">
+              AURA’s own 2046 has stayed hidden until now. Restore it to compare the two futures.
+            </p>
+            <Button className="mt-6" onClick={() => setRevealed(true)}>
+              Reveal AURA’s original 2046
+            </Button>
+          </>
+        )}
+      </section>
 
       <nav
         aria-label="Hall of Tomorrow"
@@ -94,7 +173,7 @@ export function HallOfTomorrow() {
           Read your letter from 2046
         </Link>
         <Link href={ROUTES.council} className={buttonClasses('secondary')}>
-          Revise your choices in the Council
+          Change your erasures in the Decision Chamber
         </Link>
         <Link href={ROUTES.museum} className="text-link">
           Back to the atrium

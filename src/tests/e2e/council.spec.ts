@@ -1,14 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ROUTES, VISITOR_STORAGE_KEY } from '../../domain/constants';
+import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
+import type { GalleryId } from '../../domain/types';
 import { createInitialVisitorState } from '../../domain/visitor';
+import { TIMELINES } from '../../features/decision/timeline-registry';
 
 /*
- * Council budget flow plus the GreenSkill render guard (docs/challenges/greenskill.md): a ±5
- * click must re-render only the gallery rows whose props changed. The greenskill-analyser
- * browser probe counts React renders through a DevTools hook and maps them to rows.
+ * Decision Chamber (`/council/`, docs/decision-chamber.md) plus the GreenSkill render guard
+ * (docs/challenges/greenskill.md): choosing in one gallery must re-render only that gallery's
+ * group. The greenskill-analyser browser probe counts React renders through a DevTools hook.
  */
 const PROBE = '.claude/skills/greenskill-analyser/scripts/browser-probe.js';
-const ROWS = 'section[aria-labelledby="galleries-heading"] li';
+const GROUPS = 'form[aria-label="Erase one moment per gallery"] fieldset';
 
 declare global {
   interface Window {
@@ -16,67 +18,94 @@ declare global {
   }
 }
 
-/** Runs `action` and returns how many gallery rows re-rendered meanwhile. */
-async function rowsRerenderedBy(page: Page, action: () => Promise<void>): Promise<number> {
+async function groupsRerenderedBy(page: Page, action: () => Promise<void>): Promise<number> {
   await page.evaluate(() => window.__greenskill.reset());
   await action();
-  return page.evaluate((rows) => window.__greenskill.touched(rows), ROWS);
+  return page.evaluate((groups) => window.__greenskill.touched(groups), GROUPS);
 }
 
-async function openCouncil(page: Page) {
-  await page.goto(ROUTES.council);
-  // Hydrated: the rows render only once stored progress has been read.
-  await expect(page.getByRole('heading', { name: 'Your six galleries' })).toBeVisible();
+/** Seeds a visit: `visited` galleries have their past and present opened. */
+async function seed(page: Page, visited: readonly GalleryId[]) {
+  const state = createInitialVisitorState();
+  state.started = true;
+  for (const id of visited) state.galleries[id].visited = ['past', 'present'];
+  await page.goto(ROUTES.privacy);
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+    VISITOR_STORAGE_KEY,
+    JSON.stringify({ version: 1, state }),
+  ] as const);
 }
+
+function radio(page: Page, galleryId: GalleryId, index: number) {
+  return page.locator(`#erase-${TIMELINES[galleryId].items[index].id}`);
+}
+
+const status = (page: Page) => page.getByRole('region', { name: 'Your choices' });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({ path: PROBE });
 });
 
-test('moving credits updates the budget and re-renders only the changed row', async ({ page }) => {
-  await openCouncil(page);
-  const spent = page.getByRole('meter', { name: 'Credits spent' });
-
-  const addPlanet = await rowsRerenderedBy(page, async () => {
-    await page.getByRole('button', { name: '+5 credits to The Planet' }).click();
-    await expect(page.locator('#council-amount-planet')).toHaveText('5 credits');
-  });
-  const addBeyondEarth = await rowsRerenderedBy(page, async () => {
-    await page.getByRole('button', { name: '+5 credits to Beyond Earth' }).click();
-    await expect(page.locator('#council-amount-beyond-earth')).toHaveText('5 credits');
-  });
-  await expect(spent).toHaveAttribute('aria-valuenow', '10');
-  const removePlanet = await rowsRerenderedBy(page, async () => {
-    await page.getByRole('button', { name: '−5 credits from The Planet' }).click();
-    await expect(page.locator('#council-amount-planet')).toHaveText('0 credits');
-  });
-  await expect(spent).toHaveAttribute('aria-valuenow', '5');
-
-  expect([addPlanet, addBeyondEarth, removePlanet]).toEqual([1, 1, 1]);
+test('stays closed and links the galleries still to visit', async ({ page }) => {
+  await seed(page, GALLERY_IDS.slice(0, 4));
+  await page.goto(ROUTES.council);
+  await expect(page.getByRole('heading', { name: 'Visit every gallery first' })).toBeVisible();
+  await expect(page.getByText('4 of 6 visited.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Visit The Essentials' })).toHaveAttribute(
+    'href',
+    galleryRoute('essentials'),
+  );
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  // The archive anomaly stays reachable before the chamber opens.
+  await expect(page.getByRole('button', { name: /Ledger certified/ })).toBeVisible();
 });
 
-test('a rejected allocation shows its alert and freeing credits clears it', async ({ page }) => {
+test('erasing needs one item in every gallery, then confirms and opens the Hall', async ({ page }) => {
+  await seed(page, GALLERY_IDS);
   await page.goto(ROUTES.council);
-  const state = createInitialVisitorState();
-  state.galleries.planet.investment = 100;
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
-    VISITOR_STORAGE_KEY,
-    JSON.stringify({ version: 1, state }),
-  ]);
-  await openCouncil(page);
-  const alert = page.getByRole('main').getByRole('alert');
+  await expect(page.getByRole('heading', { name: 'The Decision Chamber' })).toBeVisible();
+  await expect(page.getByRole('radio')).toHaveCount(GALLERY_IDS.length * 4);
+  const confirm = page.getByRole('button', { name: 'Confirm my six erasures' });
 
-  // Only the rejected row changes: it gains the alert.
-  const rejected = await rowsRerenderedBy(page, async () => {
-    await page.getByRole('button', { name: '+5 credits to Beyond Earth' }).click();
-    await expect(alert).toContainText('Not enough credits');
-  });
-  // Two rows change: The Planet's amount, and Beyond Earth losing its alert.
-  const freed = await rowsRerenderedBy(page, async () => {
-    await page.getByRole('button', { name: '−5 credits from The Planet' }).click();
-    await expect(alert).toHaveCount(0);
-  });
-  await expect(page.locator('#council-amount-planet')).toHaveText('95 credits');
+  for (const id of GALLERY_IDS.slice(0, 5)) await radio(page, id, 1).check();
+  await expect(status(page)).toContainText('5 of 6 galleries chosen');
+  await expect(status(page)).toContainText('Still to choose: The Essentials.');
+  await expect(confirm).toBeDisabled();
 
-  expect([rejected, freed]).toEqual([1, 2]);
+  // Changing a choice replaces it.
+  await radio(page, 'planet', 3).check();
+  await expect(radio(page, 'planet', 1)).not.toBeChecked();
+  await expect(page.getByText('Erased: ' + TIMELINES.planet.items[3].title)).toBeVisible();
+
+  await radio(page, 'essentials', 0).check();
+  await expect(status(page)).toContainText('6 of 6 galleries chosen');
+  await confirm.click();
+  await expect(page.getByText('Your six erasures are confirmed.')).toBeVisible();
+
+  await page.reload();
+  await expect(radio(page, 'planet', 3)).toBeChecked();
+  await page.getByRole('link', { name: 'Enter the Hall of Tomorrow' }).click();
+  await expect(page).toHaveURL(ROUTES.future);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Hall of Tomorrow');
+});
+
+test('choosing in one gallery re-renders only that gallery', async ({ page }) => {
+  await seed(page, GALLERY_IDS);
+  await page.goto(ROUTES.council);
+  await expect(page.getByRole('radio')).toHaveCount(GALLERY_IDS.length * 4);
+
+  const first = await groupsRerenderedBy(page, async () => {
+    await radio(page, 'planet', 0).check();
+    await expect(status(page)).toContainText('1 of 6');
+  });
+  const second = await groupsRerenderedBy(page, async () => {
+    await radio(page, 'beyond-earth', 2).check();
+    await expect(status(page)).toContainText('2 of 6');
+  });
+  const change = await groupsRerenderedBy(page, async () => {
+    await radio(page, 'planet', 1).check();
+    await expect(radio(page, 'planet', 1)).toBeChecked();
+  });
+
+  expect([first, second, change]).toEqual([1, 1, 1]);
 });

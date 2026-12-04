@@ -84,8 +84,8 @@ export function ArchiveClock() {
 }
 
 /**
- * Council, under the credits meter: the ledger's certification stamp, dated a year too late. Set
- * like the board's own captions ("Spent", "Remaining").
+ * Decision Chamber, under its introduction: the ledger's certification stamp, dated a year too
+ * late. Shown whether or not the chamber is open yet.
  */
 export function LedgerStamp() {
   return (

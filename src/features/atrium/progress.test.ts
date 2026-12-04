@@ -16,11 +16,11 @@ describe('getGalleryStatus', () => {
     expect(getGalleryStatus({ visited: [], strategy: null, investment: 0 })).toBe('not-started');
   });
 
-  it('is in progress after one station or a strategy alone', () => {
+  it('is in progress after one exhibit; a leftover strategy alone does not start it', () => {
     expect(getGalleryStatus({ visited: ['past'], strategy: null, investment: 0 })).toBe(
       'in-progress',
     );
-    expect(getGalleryStatus({ visited: [], strategy: 'a', investment: 0 })).toBe('in-progress');
+    expect(getGalleryStatus({ visited: [], strategy: 'a', investment: 0 })).toBe('not-started');
   });
 
   it('ignores investment: credits alone do not start a gallery', () => {

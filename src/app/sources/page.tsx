@@ -79,9 +79,9 @@ export default function Page() {
             imagined future itself.
           </p>
           <p>
-            <strong>Your investment results are fictional.</strong> The 100-credit budget and the
-            outcomes in the Hall of Tomorrow are a game. They show trade-offs and do not forecast
-            what real funding would achieve.
+            <strong>Your 2046 is fictional.</strong> Erasing moments in the Decision Chamber and
+            the futures in the Hall of Tomorrow are a game. They show trade-offs and do not
+            forecast what would really have happened.
           </p>
           <p>
             <strong>Challenge data is synthetic.</strong> The Data Detective dataset and the

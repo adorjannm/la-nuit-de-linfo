@@ -97,11 +97,12 @@ test('two sourced galleries complete by keyboard, survive a reload and keep the 
   await page.goto(ROUTES.museum);
   await expect(page.getByText('2 of 6 galleries complete')).toBeVisible();
 
-  // Hall by direct URL: sealed at two of six, listing both chosen paths.
+  // Hall by direct URL: sealed at two of six. Strategies no longer shape the future
+  // (docs/decision-chamber.md), so the seal does not list them.
   await page.goto(ROUTES.future);
   await expect(page.getByRole('heading', { name: 'The Hall of Tomorrow is sealed' })).toBeVisible();
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
-  await expect(page.getByText(`Path: ${planetLabel}`)).toBeVisible();
-  await expect(page.getByText(`Path: ${essentialsLabel}`)).toBeVisible();
+  await expect(page.getByText(`Path: ${planetLabel}`)).toHaveCount(0);
+  await expect(page.getByText(`Path: ${essentialsLabel}`)).toHaveCount(0);
   await expect(page.getByRole('main').getByRole('article')).toHaveCount(0);
 });

@@ -106,5 +106,6 @@ test('a fresh visitor completes The Planet and the Hall stays sealed at one of s
   await expect(page.getByRole('heading', { name: 'The Hall of Tomorrow is sealed' })).toBeVisible();
   await expect(page.getByText('1 of 6 galleries complete')).toBeVisible();
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
-  await expect(page.getByText(`Path: ${chosen.label}`)).toBeVisible();
+  // Strategies no longer shape the future (docs/decision-chamber.md): the seal does not list them.
+  await expect(page.getByText(`Path: ${chosen.label}`)).toHaveCount(0);
 });

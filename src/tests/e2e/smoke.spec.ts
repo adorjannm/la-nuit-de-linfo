@@ -56,7 +56,7 @@ test.describe('static export', () => {
     await context.close();
   });
 
-  test('hydration does not wipe stored progress', async ({ page }) => {
+  test('hydration keeps progress stored before the Decision Chamber redesign', async ({ page }) => {
     const state = {
       version: 1,
       state: {
@@ -78,7 +78,14 @@ test.describe('static export', () => {
     ] as const);
     await page.reload();
     await page.waitForLoadState('networkidle');
-    const saved = await page.evaluate((key) => localStorage.getItem(key), VISITOR_STORAGE_KEY);
-    expect(JSON.parse(saved ?? 'null')).toEqual(state);
+    const saved = JSON.parse(
+      (await page.evaluate((key) => localStorage.getItem(key), VISITOR_STORAGE_KEY)) ?? 'null',
+    );
+    // The record was saved without erasures: they load as none, everything else is kept.
+    if (saved && 'erasures' in saved.state) {
+      expect(saved).toEqual({ ...state, state: { ...state.state, erasures: {}, erasuresConfirmed: false } });
+    } else {
+      expect(saved).toEqual(state);
+    }
   });
 });

@@ -11,7 +11,9 @@ GreenSkill is a Claude skill. It finds code in MUSEUM 2046 that wastes CPU, memo
 
 **Applied to the museum:**
 
-- `src/features/council/council-board.tsx`: the fix.
+> **Note (2026-12-04).** The credits Council was replaced by the Decision Chamber (`docs/decision-chamber.md`), so `council-board.tsx` no longer exists on `main`. The fix and the measurements below stay valid for the code they measured, last present at commit `3d7ed77`: build that commit to reproduce them. The Decision Chamber (`src/features/decision/decision-chamber.tsx`) applies the same pattern, memoized per-gallery groups with stable callbacks, but it has not been re-measured.
+
+- `src/features/council/council-board.tsx` (until commit `3d7ed77`): the fix.
 - `src/tests/e2e/council.spec.ts`: a guard against regressions.
 - `scripts/measure-council.mjs`: the measurement.
 

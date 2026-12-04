@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StateStorage } from 'zustand/middleware';
-import { VISITOR_STORAGE_KEY } from '@/domain/constants';
+import { GALLERY_IDS, VISITOR_STORAGE_KEY } from '@/domain/constants';
 import { getSpent } from '@/domain/decisions';
 import type { EvidenceDecision } from '@/domain/types';
 import { createInitialVisitorState } from '@/domain/visitor';
@@ -217,8 +217,11 @@ describe('visitor store: actions', () => {
     s.setInvestment('planet', 30);
     s.findAnomaly('anomaly-1');
     s.recordEvidence(evidence);
+    s.eraseItem('planet', 'planet-item-1');
     s.resetVisit();
     const after = store.getState();
+    expect(after.erasures).toEqual({});
+    expect(after.erasuresConfirmed).toBe(false);
     expect(after.preferences.assistance).toBe('silent');
     expect(after.started).toBe(false);
     expect(after.galleries).toEqual(createInitialVisitorState().galleries);
@@ -235,5 +238,53 @@ describe('visitor store: actions', () => {
     expect(store.getState().preferences.assistance).toBe('discreet');
     expect(storage.data.has(VISITOR_STORAGE_KEY)).toBe(false);
     expect(store.getState().isHydrated).toBe(true);
+  });
+});
+
+describe('visitor store: Decision Chamber erasures', () => {
+  const six = () => Object.fromEntries(GALLERY_IDS.map((id) => [id, `${id}-item-2`]));
+
+  it('eraseItem keeps one erasure per gallery and validates input', async () => {
+    const store = await hydratedStore();
+    const s = store.getState();
+    s.eraseItem('planet', 'planet-item-1');
+    s.eraseItem('planet', 'planet-item-3');
+    s.eraseItem('mars' as never, 'mars-item-1');
+    s.eraseItem('essentials', 'Bad ID');
+    expect(store.getState().erasures).toEqual({ planet: 'planet-item-3' });
+  });
+
+  it('confirms only with six erasures, without changing state on rejection', async () => {
+    const store = await hydratedStore();
+    const s = store.getState();
+    GALLERY_IDS.slice(0, 5).forEach((id) => s.eraseItem(id, `${id}-item-2`));
+    expect(store.getState().confirmErasures()).toBe(false);
+    expect(store.getState().erasuresConfirmed).toBe(false);
+    store.getState().eraseItem(GALLERY_IDS[5], `${GALLERY_IDS[5]}-item-2`);
+    expect(store.getState().confirmErasures()).toBe(true);
+    expect(store.getState().erasuresConfirmed).toBe(true);
+  });
+
+  it('changing or restoring an erasure withdraws the confirmation', async () => {
+    const store = await hydratedStore();
+    for (const [id, item] of Object.entries(six())) store.getState().eraseItem(id as never, item);
+    store.getState().confirmErasures();
+    store.getState().eraseItem('planet', 'planet-item-4');
+    expect(store.getState().erasuresConfirmed).toBe(false);
+    store.getState().confirmErasures();
+    store.getState().restoreItem('essentials');
+    expect(store.getState().erasuresConfirmed).toBe(false);
+    expect(store.getState().erasures).not.toHaveProperty('essentials');
+  });
+
+  it('persists erasures and the confirmation across a reload', async () => {
+    const storage = memoryStorage();
+    const store = await hydratedStore(storage);
+    for (const [id, item] of Object.entries(six())) store.getState().eraseItem(id as never, item);
+    store.getState().confirmErasures();
+    expect(stored(storage).state.erasures).toEqual(six());
+    const reloaded = await hydratedStore(storage);
+    expect(reloaded.getState().erasures).toEqual(six());
+    expect(reloaded.getState().erasuresConfirmed).toBe(true);
   });
 });

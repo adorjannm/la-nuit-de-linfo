@@ -16,9 +16,20 @@ export const GALLERY_IDS = [
 /** Ordered stations inside every gallery. */
 export const STATIONS = ['past', 'present', 'future'] as const;
 
+/** @deprecated Strategies left the visitor flow (docs/decision-chamber.md). Removed in a follow-up change. */
 export const STRATEGY_IDS = ['a', 'b', 'c'] as const;
 
+/** @deprecated Credits left the visitor flow (docs/decision-chamber.md). Removed in a follow-up change. */
 export const INVESTMENT_TIERS = ['none', 'limited', 'moderate', 'high'] as const;
+
+/** Decision Chamber (docs/decision-chamber.md): every gallery timeline has exactly 4 items. */
+export const ITEMS_PER_GALLERY = 4;
+/** The first 3 items are past (2006–2025); the last one is present (2026). */
+export const PAST_ITEMS_PER_GALLERY = 3;
+/** Timeline periods, in timeline order. */
+export const TIMELINE_PERIODS = ['past', 'present'] as const;
+/** One erased item per gallery: 4^6 = 4,096 possible futures, keyed 0–4,095. */
+export const FUTURE_COMBINATIONS = ITEMS_PER_GALLERY ** 6;
 
 export const ASSISTANCE_MODES = ['silent', 'discreet', 'guided'] as const;
 
@@ -26,9 +37,9 @@ export const NAVIGATION_MODES = ['immersive', 'accessible'] as const;
 
 export const TOUR_MODES = ['free', 'guided'] as const;
 
-/** Shared fictional budget. */
+/** @deprecated Shared fictional budget of the old Council. Removed in a follow-up change. */
 export const BUDGET_TOTAL = 100;
-/** Allocations move in 5-credit steps. */
+/** @deprecated Allocations move in 5-credit steps. Removed in a follow-up change. */
 export const BUDGET_STEP = 5;
 
 /**

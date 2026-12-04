@@ -81,7 +81,7 @@ const mascot: ChallengeEntry = {
   feature: 'AURA, the holographic curator on every page',
   demonstrates:
     'AURA welcomes you, points you to the atrium to choose your next gallery when you complete ' +
-    'one and explains how to free credits when the Council refuses an allocation. You decide how ' +
+    'one and explains the Decision Chamber: one moment to erase per gallery. You decide how ' +
     'often AURA speaks: Silent, Discreet or Guided. Guided also introduces each gallery. This ' +
     'browser remembers your choice. AURA works with the keyboard, uses no sound and respects ' +
     'reduced motion.',
@@ -136,8 +136,8 @@ const greenskill: ChallengeEntry = {
     'Called with /greenskill-analyser, or picked up from a request in French or English, the ' +
     'skill has Claude find code in the museum that wastes CPU, memory, storage, network or ' +
     'download size, fix the most valuable case and measure before and after with the same ' +
-    'command. On the Council page it cut renders per credit click from 20 to 5 and main-thread ' +
-    'script time by 29% (median of 9 runs). It runs in Claude Code, not in the website.',
+    'command. On the former Council page it cut renders per credit click from 20 to 5 and ' +
+    'main-thread script time by 29% (median of 9 runs). It runs in Claude Code, not in the website.',
   demos: [],
   evidenceUrl: mainBlobUrl('docs/challenges/greenskill.md'),
   status: 'ready',

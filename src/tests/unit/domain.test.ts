@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { canEnterFuture, getCompletedCount, isGalleryComplete } from '@/domain/completion';
+import {
+  canEnterChamber,
+  canEnterFuture,
+  getCompletedCount,
+  isGalleryComplete,
+  isGalleryVisited,
+} from '@/domain/completion';
 import { GALLERY_IDS } from '@/domain/constants';
 import {
   canAllocate,
@@ -49,6 +55,8 @@ describe('initial state', () => {
     expect(s.preferences).toEqual({ assistance: 'discreet', navigation: 'immersive' });
     expect(s.foundAnomalies).toEqual([]);
     expect(s.evidenceDecisions).toEqual([]);
+    expect(s.erasures).toEqual({});
+    expect(s.erasuresConfirmed).toBe(false);
   });
 
   it('returns fresh objects each call', () => {
@@ -116,18 +124,29 @@ describe('investment tiers', () => {
 });
 
 describe('completion', () => {
-  it('requires three stations and a strategy; zero credits is fine', () => {
-    expect(isGalleryComplete({ visited: ['past', 'present', 'future'], strategy: null, investment: 0 })).toBe(false);
-    expect(isGalleryComplete({ visited: ['past', 'present'], strategy: 'b', investment: 50 })).toBe(false);
-    expect(isGalleryComplete({ visited: ['future', 'past', 'present'], strategy: 'b', investment: 0 })).toBe(true);
+  it('counts a gallery as visited once past and present are opened; no strategy needed', () => {
+    expect(isGalleryComplete({ visited: ['past'], strategy: 'b', investment: 50 })).toBe(false);
+    expect(isGalleryComplete({ visited: ['past', 'present'], strategy: null, investment: 0 })).toBe(true);
+    expect(isGalleryVisited({ visited: ['present', 'past'], strategy: null, investment: 0 })).toBe(true);
   });
 
-  it('unlocks the future only after all six', () => {
+  it('opens the chamber only after all six galleries are visited', () => {
     const s = completeAll(createInitialVisitorState());
     expect(getCompletedCount(s)).toBe(6);
-    expect(canEnterFuture(s)).toBe(true);
-    s.galleries.essentials.strategy = null;
+    expect(canEnterChamber(s)).toBe(true);
+    s.galleries.essentials.visited = ['past'];
     expect(getCompletedCount(s)).toBe(5);
+    expect(canEnterChamber(s)).toBe(false);
+  });
+
+  it('opens the Hall only after six confirmed erasures', () => {
+    const s = completeAll(createInitialVisitorState());
+    expect(canEnterFuture(s)).toBe(false);
+    s.erasures = Object.fromEntries(GALLERY_IDS.map((id) => [id, `${id}-item-1`]));
+    expect(canEnterFuture(s)).toBe(false);
+    s.erasuresConfirmed = true;
+    expect(canEnterFuture(s)).toBe(true);
+    delete s.erasures.planet;
     expect(canEnterFuture(s)).toBe(false);
   });
 });
@@ -191,6 +210,37 @@ describe('sanitizeVisitorState (persisted input)', () => {
     expect(out.preferences).toEqual({ assistance: 'discreet', navigation: 'accessible' });
     expect(out.foundAnomalies).toEqual(['ok-id']);
     expect(out.evidenceDecisions).toEqual([evidence]);
+  });
+
+  it('keeps valid erasures and drops unknown galleries or malformed IDs', () => {
+    const out = sanitizeVisitorState({
+      ...createInitialVisitorState(),
+      erasures: { planet: 'planet-item-2', essentials: 'Bad ID', mars: 'mars-item-1', 'human-body': 7 },
+      erasuresConfirmed: true,
+    });
+    expect(out.erasures).toEqual({ planet: 'planet-item-2' });
+    expect(out.erasuresConfirmed).toBe(false);
+  });
+
+  it('keeps a confirmation only with six erasure entries', () => {
+    const erasures = Object.fromEntries(GALLERY_IDS.map((id) => [id, `${id}-item-4`]));
+    const out = sanitizeVisitorState({ ...createInitialVisitorState(), erasures, erasuresConfirmed: true });
+    expect(out.erasures).toEqual(erasures);
+    expect(out.erasuresConfirmed).toBe(true);
+    expect(
+      sanitizeVisitorState({ ...createInitialVisitorState(), erasures, erasuresConfirmed: 'yes' })
+        .erasuresConfirmed,
+    ).toBe(false);
+  });
+
+  it('loads a visit stored before the redesign with its progress and no erasures', () => {
+    const before = completeAll(createInitialVisitorState()) as Partial<VisitorState>;
+    delete before.erasures;
+    delete before.erasuresConfirmed;
+    const out = sanitizeVisitorState(JSON.parse(JSON.stringify(before)));
+    expect(getCompletedCount(out)).toBe(6);
+    expect(out.erasures).toEqual({});
+    expect(out.erasuresConfirmed).toBe(false);
   });
 
   it('resets all allocations (keeps choices) when the stored total exceeds the budget', () => {

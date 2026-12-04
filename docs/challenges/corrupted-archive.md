@@ -28,7 +28,7 @@ The museum's archive came back from 2046, and it did not travel well. Four detai
    - The plan has no room for a sentence, so the confirmation is read to screen readers only.
    - AURA comments on each find in Discreet (the default) and Guided modes, here with *Someone was here before you* and a link, *Open your field notes*.
    - AURA waits 8 seconds between unprompted lines, so a find made right after another of its lines gets no comment.
-5. **Ledger.** Open *Council* in the header. Under the *Credits spent* meter it says *Ledger certified · 3 December 2047*. Select it. The credits do not change.
+5. **Ledger.** Open *Decision Chamber* in the header. Under its introduction it says *Ledger certified · 3 December 2047*. Select it. Your choices do not change.
 6. Return to `/archive/`. It reads *4 of 4 fragments restored*, every card shows what was wrong, and the closing note *A note in your own hand* appears.
 7. Reload the page. Every find is still there.
 8. **Typed answers.** Start again with a fresh visit: open a private window, or use *Start a new visit* → *Clear progress* on the entrance page. That button appears once a visit has started.
