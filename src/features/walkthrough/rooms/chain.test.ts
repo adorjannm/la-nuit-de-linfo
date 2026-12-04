@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { ROUTES } from '@/domain/constants';
+import { ROOM_IDS, ROOM_INFO, isRoomId, neighbours, roomRoute } from './chain';
+import { ROOMS } from './index';
+
+describe('room chain', () => {
+  it('visits the six rooms in the agreed order', () => {
+    expect(ROOM_IDS).toEqual(['planet', 'society', 'health', 'technology', 'culture', 'exploration']);
+    expect(Object.keys(ROOM_INFO).sort()).toEqual([...ROOM_IDS].sort());
+    expect(Object.keys(ROOMS).sort()).toEqual([...ROOM_IDS].sort());
+  });
+
+  it('links each room to its neighbours, from the Atrium to the Hall of Tomorrow', () => {
+    expect(neighbours('planet').previous.href).toBe(ROUTES.museum);
+    expect(neighbours('planet').next.href).toBe('/rooms/society/');
+    expect(neighbours('society').previous).toMatchObject({ href: '/rooms/planet/', name: 'Planet' });
+    expect(neighbours('exploration').previous.href).toBe(roomRoute('culture'));
+    expect(neighbours('exploration').next.href).toBe(ROUTES.future);
+  });
+
+  it('recognises only rooms in the chain', () => {
+    expect(isRoomId('health')).toBe(true);
+    expect(isRoomId('essentials')).toBe(false);
+  });
+
+  it('gives every room a walkable size', () => {
+    for (const id of ROOM_IDS) {
+      const { width, depth, height } = ROOMS[id].size;
+      expect(width, id).toBeGreaterThanOrEqual(6);
+      expect(depth, id).toBeGreaterThanOrEqual(6);
+      expect(height, id).toBeGreaterThanOrEqual(3.2);
+    }
+  });
+
+  it('gives every exhibit a unique id within its room', () => {
+    for (const id of ROOM_IDS) {
+      const ids = (ROOMS[id].exhibits ?? []).map((exhibit) => exhibit.id);
+      expect(new Set(ids).size, id).toBe(ids.length);
+    }
+  });
+});
