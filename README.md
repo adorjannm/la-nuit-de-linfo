@@ -127,15 +127,15 @@ docs/challenges/      jury evidence per challenge
 
 #### 4. “You were here”
 
-- **Description.** The atrium floor plan says *You are here* in the rotunda. Inside the **locked** Hall of Tomorrow it also says **“You were here”**. The visitor cannot have entered that room yet. The marker shows only while the Hall is locked, so it must be found before all six galleries are complete, or after starting over (see *Replay*).
-- **Location.** `/museum/`, on the *Floor plan*: the top centre room, the Hall of Tomorrow, under its lock.
+- **Description.** The atrium floor plan says *You are here* in the rotunda. Inside the Hall of Tomorrow it also says **“You were here”**. While the Hall is locked, the visitor cannot have entered that room yet. Once all six galleries are complete and the Hall opens, the marker stays until it is found, and the next visit to the atrium no longer shows it.
+- **Location.** `/museum/`, on the *Floor plan*: the top centre room, the Hall of Tomorrow. While the Hall is locked, the marker is under its lock. Once the Hall is open, it is at the bottom of the room, below *Open*, and the rest of the room still links to the Hall.
 - **Clue.** “The floor plan tells you where you are. Read it again: it also remembers you somewhere else.”
 - **Accepted answers.** What the plan says, in any person: *you were here*, *I was here*, *vous étiez ici* or *j'étais là*. Naming the room alone is not enough.
-- **Narrative intent.** The archive remembers the visitor in a room they have not opened. Whoever wrote it has already been inside the Hall.
+- **Narrative intent.** The archive remembers the visitor inside the Hall of Tomorrow, usually before they could open it. Whoever wrote it has already been inside the Hall.
 
 ### The ending
 
-Once all four anomalies are logged, the field notes end with *A note in your own hand*. The archive number slipped two centuries, the clock ran backwards, the ledger was signed in 2047, and the map remembered the visitor in a room not yet opened. The notes are the visitor's own: written in 2047, after this visit, and left for themselves. Read together, the four anomalies tell one time loop.
+Once all four anomalies are logged, the field notes end with *A note in your own hand*. The archive number slipped two centuries, the clock ran backwards, the ledger was signed in 2047, and the map remembered the visitor inside the Hall of Tomorrow. The notes are the visitor's own: written in 2047, after this visit, and left for themselves. Read together, the four anomalies tell one time loop.
 
 ### Design choices
 

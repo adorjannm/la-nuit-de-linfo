@@ -119,7 +119,7 @@ test('the archive clock runs backwards until it is logged, then rests at 20:46:0
   await expect(clock).toHaveText('Archive clock · 20:46:00 ✦');
 });
 
-test('the floor plan remembers the visitor inside the locked Hall until the Hall opens', async ({ page }) => {
+test('the floor plan remembers the visitor inside the locked Hall', async ({ page }) => {
   await seed(page);
   await openAtrium(page);
   const plan = page.getByRole('navigation', { name: 'Floor plan' });
@@ -134,11 +134,49 @@ test('the floor plan remembers the visitor inside the locked Hall until the Hall
   // No room for a sentence in the Hall: the status line is for screen readers and holds no link.
   await expect(plan.getByRole('status')).toHaveText('Logged in your field notes.');
   await expect(plan.getByRole('link', { name: 'Open field notes' })).toHaveCount(0);
+});
 
+test('once the Hall is open, the marker waits beside its link until it is found', async ({ page }) => {
   await seed(page, { allComplete: true });
   await openAtrium(page);
-  await expect(plan.getByRole('link', { name: /Hall of Tomorrow/ })).toHaveAttribute('href', ROUTES.future);
-  await expect(plan.getByRole('button', { name: 'You were here' })).toHaveCount(0);
+  const plan = page.getByRole('navigation', { name: 'Floor plan' });
+  const hall = plan.getByRole('link', { name: /Hall of Tomorrow/ });
+  const marker = plan.getByRole('button', { name: 'You were here' });
+  await expect(hall).toHaveAttribute('href', ROUTES.future);
+  await expect(marker).toBeVisible();
+  const youAreHere = page.getByText('You are here', { exact: true });
+  expect(await looks(marker, 'font-size')).toEqual(await looks(youAreHere, 'font-size'));
+  await expect(marker).toHaveCSS('cursor', 'default');
+
+  // The marker sits below the Hall's label (its last line holds the open lock), inside the room.
+  const label = await hall.locator('span', { has: page.locator('svg') }).boundingBox();
+  const room = await hall.boundingBox();
+  const chip = await marker.getByText('You were here', { exact: true }).boundingBox();
+  if (!label || !room || !chip) throw new Error('The open Hall is not laid out');
+  expect(chip.y).toBeGreaterThanOrEqual(label.y + label.height);
+  expect(chip.y + chip.height).toBeLessThanOrEqual(room.y + room.height);
+
+  // By keyboard it comes right after the Hall's link, with a ring as dark as its text on ivory.
+  await hall.focus();
+  await page.keyboard.press('Tab');
+  await expect(marker).toBeFocused();
+  await expect(marker).toHaveCSS('outline-style', 'solid');
+  expect(await looks(marker, 'outline-color')).toEqual(await looks(marker, 'color'));
+
+  // The rest of the room still opens the Hall: the marker does not catch its clicks.
+  await hall.click();
+  await expect(page).toHaveURL(ROUTES.future);
+  await openAtrium(page);
+  await marker.click();
+  await expect(marker).toHaveText('You were here ✦');
+  await expect(plan.getByRole('status')).toHaveText('Logged in your field notes.');
+  await expect(page).toHaveURL(ROUTES.museum);
+
+  // Found: the next visit to the atrium shows the open Hall alone.
+  await page.reload();
+  await expect(page.getByText(/of 6 galleries complete/)).toBeVisible();
+  await expect(hall).toBeVisible();
+  await expect(marker).toHaveCount(0);
 });
 
 test('the Council ledger is certified in 2047, and logging it moves no credits', async ({ page }) => {
@@ -189,7 +227,7 @@ test('field notes restore typed answers in English or French and end with a note
     .toEqual([refused, '', refused]);
   await answer.fill('It says “You were here”, in the Hall');
   await answer.press('Enter');
-  await expect(plan.getByText(/Inside the locked Hall of Tomorrow/)).toBeFocused();
+  await expect(plan.getByText(/the plan said “You were here”/)).toBeFocused();
 
   const typed: [RegExp, string][] = [
     [/plaque/, 'Dix-huit cent quarante-six'],

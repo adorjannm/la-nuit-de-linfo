@@ -2,9 +2,10 @@
 
 /**
  * The four places where the unstable archive shows through. Each export is a self-contained
- * block that its owner's file mounts with one line; all behaviour lives in this folder.
+ * block that its owner's file mounts with one line, except the open Hall's marker, which also
+ * moves the Hall's label up; all behaviour lives in this folder.
  */
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Exhibit } from '@/domain/types';
 import { AnomalySpot, useAnomalyFound } from './anomaly-spot';
 import { archiveNumber, isAnomalousArchiveNumber } from './archive-number';
@@ -97,6 +98,9 @@ export function LedgerStamp() {
   );
 }
 
+/** The size of the atrium's own "You are here" on the floor plan. */
+const markerSize = 'text-[clamp(0.7rem,1.7cqi,0.875rem)]';
+
 /**
  * Atrium floor plan, inside the locked Hall of Tomorrow: the plan's own wayfinding words, in the
  * past tense. Same size and colour as the atrium's "You are here", on the dark chip the Hall's
@@ -106,14 +110,50 @@ export function LedgerStamp() {
  */
 export function YouWereHere() {
   return (
-    <AnomalySpot
-      id="atrium-floor-plan"
-      cursor="default"
-      className="text-[clamp(0.7rem,1.7cqi,0.875rem)] text-highlight"
-      hiddenStatus
-    >
+    <AnomalySpot id="atrium-floor-plan" cursor="default" className={`${markerSize} text-highlight`} hiddenStatus>
       {/* The chip, not the 24 px button, is what shows: as tall as the "Locked" chip. */}
       <span className="inline-block rounded-[2px] bg-night/80 px-1">You were here</span>
     </AnomalySpot>
+  );
+}
+
+/**
+ * Whether the open Hall still shows "You were here". It does only if the fault was not in the field
+ * notes when the open Hall first showed on this page. After a find it stays until the visitor
+ * leaves the page, so its ✦ and status line can show; the next visit to the atrium drops it.
+ */
+export function useYouWereHereInOpenHall(hallOpen: boolean): boolean {
+  const found = useAnomalyFound('atrium-floor-plan');
+  // Decided on the first render with the Hall open: stored visits are loaded by then.
+  const [keep, setKeep] = useState<boolean | null>(null);
+  if (hallOpen && keep === null) setKeep(!found);
+  return hallOpen && keep === true;
+}
+
+/**
+ * Bottom padding for the open Hall's link while the marker shows: the plan's own 8 px plus the
+ * marker's 24 px and the 4 px gap between labels, so the Hall's name and "Open" clear it.
+ */
+export const OPEN_HALL_MARKER_ROOM = 'pb-9';
+
+/**
+ * The same fault once the Hall is open, laid over the bottom of the Hall's room. It is a sibling
+ * of the Hall's link, never inside it, and only the marker takes the pointer, so the rest of the
+ * room still opens the Hall. Lit like the Hall page once it opens: deep gold text on an ivory chip
+ * that hides the plinth behind it, and a deep gold focus ring, since the atrium's lamp-coloured
+ * ring would vanish on ivory.
+ */
+export function YouWereHereInOpenHall({ style }: { style: CSSProperties }) {
+  return (
+    <div style={style} className="pointer-events-none absolute flex flex-col items-center justify-end pb-2">
+      <AnomalySpot
+        id="atrium-floor-plan"
+        cursor="default"
+        className={`pointer-events-auto ${markerSize} text-gold-deep [--focus:var(--museum-gold-deep)]`}
+        hiddenStatus
+      >
+        <span className="inline-block rounded-[2px] bg-ivory px-1">You were here</span>
+      </AnomalySpot>
+    </div>
   );
 }

@@ -24,7 +24,7 @@ The museum's archive came back from 2046, and it did not travel well. Four detai
    3. Select that number: click it, or Tab to it and press Enter. The line below it says *Logged in your field notes.* and the number gains a ✦. The exhibit stays open.
 3. **Clock.** Go to the atrium (*Atrium* in the header) and watch the *Archive clock* under *Your visit*. It counts backwards from your local time. Select it and it stops at 20:46:00.
 4. **Floor plan.** On the same page, look at the Hall of Tomorrow on the floor plan. Under its lock it says *You were here*. Select it, and the marker gains a ✦.
-   - The marker shows only while the Hall is locked, so do this before completing all six galleries.
+   - If all six galleries are already complete, the Hall is open and the marker sits at the bottom of the room, below *Open*. It stays until it is found; select it there. The next visit to the atrium no longer shows it.
    - The plan has no room for a sentence, so the confirmation is read to screen readers only.
    - AURA comments on each find in Discreet (the default) and Guided modes, here with *Someone was here before you* and a link, *Open your field notes*.
    - AURA waits 8 seconds between unprompted lines, so a find made right after another of its lines gets no comment.
@@ -72,7 +72,8 @@ Finds are stored only in this browser, as IDs in `foundAnomalies` under the `loc
 - the clock, the ledger stamp and the floor plan marker in the colour and type of the text they imitate;
 - the clock's time read before its status line;
 - the clock counting backwards second by second, stopping at 20:46:00 and staying stopped after a reload;
-- the floor plan marker, with the plan's arrow cursor and a confirmation for screen readers only, gone once the Hall opens;
+- the floor plan marker, with the plan's arrow cursor and a confirmation for screen readers only;
+- the marker in the open Hall, clear of the Hall's label and link: logged without leaving the atrium, and gone on the next visit once found;
 - the ledger stamp, leaving credits unchanged;
 - typed answers in English and French, with a wrong answer refused and announced again when repeated;
 - the closing note at 4 of 4;
@@ -81,4 +82,3 @@ Finds are stored only in this browser, as IDs in `foundAnomalies` under the `loc
 ## Known limitations
 
 - *Start a new visit* also clears the field notes, but its confirmation text does not say so.
-- The floor plan marker shows only while the Hall of Tomorrow is locked. A visitor who completes all six galleries first can no longer find anomaly 4 in the museum, and has to start over to see it.

@@ -5,7 +5,12 @@ import { Lock, LockOpen } from 'lucide-react';
 import { canEnterFuture } from '@/domain/completion';
 import { galleryRoute, ROUTES } from '@/domain/constants';
 import type { GalleryId } from '@/domain/types';
-import { YouWereHere } from '@/features/challenges/archive/spots';
+import {
+  OPEN_HALL_MARKER_ROOM,
+  YouWereHere,
+  YouWereHereInOpenHall,
+  useYouWereHereInOpenHall,
+} from '@/features/challenges/archive/spots';
 import { useIsHydrated } from '@/state/hydration';
 import { selectGalleries, useVisitorStore } from '@/state/visitor-store';
 import { GALLERY_DIRECTORY } from './gallery-directory';
@@ -81,6 +86,8 @@ export function FloorPlan() {
   const galleries = useVisitorStore(selectGalleries);
   const unlocked = useVisitorStore(canEnterFuture);
   const hallOpen = hydrated && unlocked;
+  // Bug dans la matrice: the open Hall keeps its "You were here" fault until it is found.
+  const hallMarker = useYouWereHereInOpenHall(hallOpen);
 
   return (
     <div className="@container relative aspect-[10/9] w-full select-none">
@@ -243,7 +250,7 @@ export function FloorPlan() {
               <Link
                 href={ROUTES.future}
                 style={position(HALL)}
-                className={`${roomLabel} ${roomHover} text-charcoal`}
+                className={`${roomLabel} ${roomHover} text-charcoal ${hallMarker ? OPEN_HALL_MARKER_ROOM : ''}`}
               >
                 <span className={`${roomName} max-w-[20cqi]`}>Hall of Tomorrow</span>
                 <span className={roomMeta}>
@@ -260,10 +267,12 @@ export function FloorPlan() {
                   <Lock aria-hidden="true" className="size-[1.1em] shrink-0" />
                   <span className="sr-only @md:not-sr-only">Locked</span>
                 </span>
-                {/* Bug dans la matrice fault (features/challenges/archive); gone once the Hall opens. */}
+                {/* Bug dans la matrice fault (features/challenges/archive). */}
                 <YouWereHere />
               </div>
             )}
+            {/* The same fault in the open Hall, beside its link, until it is found. */}
+            {hallMarker ? <YouWereHereInOpenHall style={position(HALL)} /> : null}
           </li>
           <li>
             <Link

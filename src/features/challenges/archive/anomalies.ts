@@ -136,7 +136,7 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
     place: 'the atrium',
     href: ROUTES.museum,
     clue: 'The floor plan tells you where you are. Read it again: it also remembers you somewhere else.',
-    hint: 'Read every label on the atrium floor plan, including the locked Hall of Tomorrow.',
+    hint: 'Read every label on the atrium floor plan, including those in the Hall of Tomorrow.',
     question: 'What does the floor plan say, and where?',
     // What the plan says, in any person: naming the room alone is not enough. Accents are
     // ignored, so "là" also reads as the article "la": its forms keep their subject, or
@@ -160,15 +160,16 @@ const RECORDS: Record<AnomalyId, AnomalyRecord> = {
       'ils étaient là',
       'elles étaient là',
     ],
-    restored: 'Inside the locked Hall of Tomorrow, the plan said “You were here”, in a room you had not opened yet.',
+    restored:
+      'In the Hall of Tomorrow, the plan said “You were here”: it remembered you in the room that stays sealed until all six galleries are complete.',
     aura: {
       title: 'Someone was here before you',
-      text: 'The map remembers you inside the Hall of Tomorrow, a room you have not opened yet.',
+      text: 'The floor plan remembers you inside the Hall of Tomorrow. Plans show where you are, not where you have been.',
     },
   },
 };
 
-/** The four faults in visit order: Planet, atrium, Council, then the plan's locked Hall. */
+/** The four faults in visit order: Planet, atrium, Council, then the plan's Hall of Tomorrow. */
 export const ARCHIVE_ANOMALIES: readonly ArchiveAnomaly[] = ANOMALY_IDS.map((id) => ({ id, ...RECORDS[id] }));
 
 /** Narrows untrusted input (an event payload, a stored ID) to a known fault. */
@@ -189,6 +190,6 @@ export function countFoundAnomalies(found: readonly string[]): number {
 /** Closing note of the field notes, shown once all four faults are found. */
 export const FINAL_NOTE =
   'You found every fault. The archive number slipped two centuries, the clock ran backwards, ' +
-  'the ledger was signed in 2047, and the map remembered you in a room you had not opened yet. ' +
+  'the ledger was signed in 2047, and the map remembered you inside the Hall of Tomorrow. ' +
   'Look at the handwriting: these field notes are yours. You wrote them in 2047, after this ' +
   'visit, and left them here for yourself.';
