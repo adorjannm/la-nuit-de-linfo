@@ -1,0 +1,23 @@
+# Keep the build context to what `npm ci && npm run build` needs.
+.git
+.github
+.agents
+.claude
+.codex
+.worktrees
+.vercel
+.playwright
+.playwright-cli
+node_modules
+.next
+out
+coverage
+test-results
+playwright-report
+blob-report
+*.tsbuildinfo
+next-env.d.ts
+.env*
+.DS_Store
+Dockerfile
+.dockerignore
