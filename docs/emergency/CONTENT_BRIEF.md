@@ -14,7 +14,7 @@ Replace the `placeholderTopic(...)` call; do not import the placeholder.
 | technology · Technology · What we create | `technology-smartphone` 2007 The smartphone | `technology-deep-learning` 2012 The deep-learning breakthrough (AlexNet) | `technology-alphafold` 2020 AlphaFold predicts protein structures | `technology-generative-ai` 2022 Generative AI for everyone |
 | culture · Culture · Who we are | `culture-streaming` 2008 Streaming: music without owning it | `culture-museums-online` 2011 The world's museums go online | `culture-parasite` 2020 A film not in English wins Best Picture (Parasite) | `culture-notre-dame` 2024 Notre-Dame reopens, rebuilt with its digital twin |
 | exploration · Exploration · Where we go next | `exploration-higgs-boson` 2012 The Higgs boson is found | `exploration-reusable-rockets` 2015 A rocket lands and flies again | `exploration-webb-telescope` 2021 The James Webb Space Telescope | `exploration-dart` 2022 DART: humanity moves an asteroid |
-| sports · Sports · The essence of life | `sports-bolt-958` 2009 100 m in 9.58 s | `sports-london-paralympics` 2012 London's sold-out Paralympics | `sports-refugee-team` 2016 The Refugee Olympic Team | `sports-paris-parity` 2024 Paris: as many women as men at the Games |
+| sports · Sports · The essence of life | `sports-bolt-958` 2009 100 m in 9.58 s | `sports-london-paralympics` 2012 London's sold-out Paralympics | `sports-messi-world-cup` 2022 Messi lifts the World Cup | `sports-paris-parity` 2024 Paris: as many women as men at the Games |
 
 Titles above are working titles: write the real `title` (≤ 40 characters) and `tagline`.
 

@@ -9,8 +9,9 @@ import {
   CircleGeometry,
   Color,
   DoubleSide,
+  IcosahedronGeometry,
   InstancedMesh,
-  Mesh,
+  LatheGeometry,
   MeshBasicMaterial,
   Object3D,
   OctahedronGeometry,
@@ -19,6 +20,7 @@ import {
   SRGBColorSpace,
   TorusGeometry,
   TubeGeometry,
+  Vector2,
   Vector3,
   type Group,
   type Material,
@@ -26,7 +28,7 @@ import {
 } from 'three';
 import type { ExhibitArtProps, RoomProps, TopicArt } from '../../contracts';
 import { HOLO_TIME, HoloBeam, HoloRing, holoMaterial } from '../../kit/hologram';
-import { BOX, CYLINDER, glow, metal, stone, type V3 } from '../../kit/materials';
+import { BOX, CYLINDER, DISC, glow, metal, stone, type V3 } from '../../kit/materials';
 import { TOPIC_ROOM_SIZE } from '../../layout';
 
 /* ───────────────────────────── Shared geometry ───────────────────────────── */
@@ -34,10 +36,8 @@ import { TOPIC_ROOM_SIZE } from '../../layout';
 const HEAD = new CapsuleGeometry(1, 0, 4, 12);
 const LIMB = new CapsuleGeometry(1, 1, 4, 10);
 const WHEEL = new TorusGeometry(1, 0.06, 10, 48);
-const RING = new TorusGeometry(1, 0.12, 10, 56);
 const FLAME = new OctahedronGeometry(1, 1);
 const TRACK_ARC = new RingGeometry(0.62, 0.86, 48, 1, Math.PI * 0.05, Math.PI * 0.9);
-const FLAG = new PlaneGeometry(1, 1, 10, 1);
 const PLANE_UNIT = new PlaneGeometry(1, 1);
 const TRIANGLE = new CircleGeometry(1, 3);
 const BLADE = new TubeGeometry(
@@ -54,7 +54,6 @@ const BLADE = new TubeGeometry(
   8,
   false,
 );
-const FLAG_REST = Float32Array.from(FLAG.attributes.position.array);
 
 const GHOST = '#9aa3ad';
 const BRASS = '#cdb083';
@@ -332,72 +331,156 @@ function Paralympics({ accent, erased, active, quality, reducedMotion }: Exhibit
   );
 }
 
-/* ───────────────────────────── 2 · Refugee team ───────────────────────────── */
+/* ───────────────────────────── 2 · Messi, World Cup 2022 ───────────────────────────── */
 
-const RINGS: readonly V3[] = [
-  [-0.42, 1.2, 0],
-  [0, 1.2, 0],
-  [0.42, 1.2, 0],
-  [-0.21, 1.02, 0.04],
-  [0.21, 1.02, 0.04],
-];
+const BALL_R = 0.15;
+const TURF_TOP = 0.06;
+const BALL_CORE = new IcosahedronGeometry(1, 3);
+const PENTAGON = new CircleGeometry(1, 5);
+const SKY_BLUE = '#75aadb';
+const GOLD = '#d4a640';
 
-function Refugees({ accent, erased, active, quality, reducedMotion }: ExhibitArtProps) {
-  const rings = useRef<Group>(null);
-  const flag = useRef<Group>(null);
-  const cloth = useRef<Mesh>(null);
+/** The 12 dark panels of a classic ball sit on the icosahedron's vertices. */
+const PANELS: readonly { at: V3; rot: V3 }[] = (() => {
+  const phi = (1 + Math.sqrt(5)) / 2;
+  const raw: V3[] = [];
+  for (const a of [-1, 1]) {
+    for (const b of [-phi, phi]) {
+      raw.push([0, a, b], [a, b, 0], [b, 0, a]);
+    }
+  }
+  const o = new Object3D();
+  const origin = new Vector3();
+  return raw.map((v) => {
+    const dir = new Vector3(v[0], v[1], v[2]).normalize();
+    o.position.copy(dir).multiplyScalar(1.004);
+    o.lookAt(origin);
+    o.rotateY(Math.PI);
+    return { at: [o.position.x, o.position.y, o.position.z] as V3, rot: [o.rotation.x, o.rotation.y, o.rotation.z] as V3 };
+  });
+})();
+
+/** A generic cup profile (not the real trophy): foot, stem, wide bowl, flared lip. */
+const CUP = new LatheGeometry(
+  [
+    [0.0, 0.0],
+    [0.17, 0.0],
+    [0.17, 0.05],
+    [0.1, 0.09],
+    [0.05, 0.16],
+    [0.04, 0.38],
+    [0.07, 0.46],
+    [0.15, 0.56],
+    [0.2, 0.7],
+    [0.21, 0.82],
+    [0.24, 0.86],
+    [0.23, 0.88],
+    [0.0, 0.88],
+  ].map(([x, y]) => new Vector2(x, y)),
+  40,
+);
+const HANDLE = new TorusGeometry(1, 0.12, 8, 24, Math.PI);
+
+function drawTen(ctx: CanvasRenderingContext2D) {
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 200px "Bricolage Grotesque Variable", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('10', 128, 140);
+}
+
+function drawTenOutline(ctx: CanvasRenderingContext2D) {
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.font = 'bold 200px "Bricolage Grotesque Variable", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeText('10', 128, 140);
+}
+
+function drawScore(ctx: CanvasRenderingContext2D) {
+  ctx.clearRect(0, 0, 512, 160);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 120px "Bricolage Grotesque Variable", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('3 – 3', 256, 88);
+}
+
+function Ball() {
+  const leather = stone('#f2efe6');
+  const panel = stone('#15171b');
+  return (
+    <group scale={BALL_R}>
+      <mesh geometry={BALL_CORE} material={leather} />
+      {PANELS.map((p) => (
+        <Part key={p.at.join(':')} geometry={PENTAGON} material={panel} at={p.at} rot={p.rot} scale={0.36} />
+      ))}
+    </group>
+  );
+}
+
+function Cup() {
+  const gold = metal(GOLD);
+  return (
+    <group position={[0, TURF_TOP, -0.36]} scale={1.25}>
+      <Part geometry={CYLINDER} material={stone('#14110c')} at={[0, 0.03, 0]} scale={[0.2, 0.06, 0.2]} />
+      <group position={[0, 0.06, 0]}>
+        <mesh geometry={CUP} material={gold} />
+        {[-1, 1].map((side) => (
+          <Part key={side} geometry={HANDLE} material={gold} at={[side * 0.2, 0.62, 0]} rot={[0, 0, side > 0 ? -Math.PI / 2 : Math.PI / 2]} scale={0.1} />
+        ))}
+      </group>
+    </group>
+  );
+}
+
+function Football({ accent, erased, active, quality, reducedMotion }: ExhibitArtProps) {
+  const ball = useRef<Group>(null);
+  const holo = useRef<Group>(null);
   const ease = useEase(active, reducedMotion);
-  const geometry = useMemo(() => FLAG.clone(), []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  const tenMap = useCanvasTexture(256, 256, erased ? drawTenOutline : drawTen);
+  const scoreMap = useCanvasTexture(512, 160, drawScore);
+  const ten = useBasicMaterial(tenMap, erased ? 0.5 : 1.6, true);
+  const score = useBasicMaterial(scoreMap, 1.3, true);
   useFrame(() => {
     if (reducedMotion) return;
     const t = phase();
     const e = ease.current;
-    if (rings.current) rings.current.position.y = Math.sin(t * 0.7) * 0.03 + e * 0.06;
-    if (flag.current) flag.current.rotation.y = Math.sin(t * 0.6) * 0.15;
-    const mesh = cloth.current;
-    if (mesh) {
-      const pos = mesh.geometry.attributes.position;
-      const arr = pos.array as Float32Array;
-      const amp = 0.02 + e * 0.035;
-      for (let i = 0; i < arr.length; i += 3) {
-        const u = FLAG_REST[i] + 0.5;
-        arr[i + 2] = Math.sin(u * 7 - t * (2 + e * 2)) * amp * u;
-      }
-      pos.needsUpdate = true;
-    }
+    if (ball.current) ball.current.rotation.y = t * 0.25;
+    if (holo.current) holo.current.position.y = Math.sin(t * 0.7) * 0.03 + e * 0.05;
   });
 
   if (erased) {
     return (
       <Erased reducedMotion={reducedMotion}>
-        {RINGS.map((p) => (
-          <Part key={`${p[0]}:${p[1]}`} geometry={RING} material={holoMaterial(GHOST, 0.14)} at={p} scale={[0.19, 0.19, 0.19]} />
-        ))}
+        <Part geometry={CYLINDER} material={stone('#2a2218')} at={[0, 0.035, 0]} scale={[0.5, 0.01, 0.5]} />
+        <mesh geometry={PLANE_UNIT} material={ten} position={[0, 1.45, 0]} scale={[0.62, 0.62, 1]} />
       </Erased>
     );
   }
 
-  const rope = metal('#b79a68');
-  const lanes = [-0.3, -0.1, 0.1, 0.3, 0.5];
+  const full = quality === 'full';
   return (
     <group>
-      <Part geometry={BOX} material={stone('#1a1712')} at={[0, 0.03, 0]} scale={[1.5, 0.06, 1.1]} />
-      {lanes.map((x) => (
-        <Part key={x} geometry={BOX} material={glow(accent, 1.4)} at={[x - 0.1, 0.064, 0.05]} scale={[0.012, 0.004, 1]} />
-      ))}
-      <group ref={rings}>
-        {RINGS.map((p) => (
-          <group key={`${p[0]}:${p[1]}`}>
-            <Part geometry={RING} material={rope} at={p} scale={[0.19, 0.19, 0.19]} />
-            {quality === 'full' && <Part geometry={RING} material={holoMaterial(accent, 0.5)} at={p} scale={[0.2, 0.2, 0.3]} />}
-          </group>
-        ))}
+      <Part geometry={CYLINDER} material={stone('#1a1712')} at={[0, 0.02, 0]} scale={[0.66, 0.04, 0.66]} />
+      <Part geometry={CYLINDER} material={stone('#2f6b2c')} at={[0, 0.05, 0]} scale={[0.6, 0.02, 0.6]} />
+      <Part geometry={BOX} material={glow('#f4f1e8', 1.2)} at={[0, 0.0615, 0]} scale={[1.1, 0.002, 0.012]} />
+      <Cup />
+      <group ref={ball} position={[0.12, TURF_TOP + BALL_R, 0.24]}>
+        <Ball />
       </group>
-      <group ref={flag} position={[0.66, 0.06, 0.3]}>
-        <Part geometry={CYLINDER} material={metal(BRASS)} at={[0, 0.42, 0]} scale={[0.012, 0.84, 0.012]} />
-        <mesh ref={cloth} geometry={geometry} material={stone('#e9e4d8')} position={[-0.27, 0.68, 0]} scale={[0.52, 0.32, 1]} />
+      <group ref={holo}>
+        <mesh geometry={PLANE_UNIT} material={ten} position={[0, 1.55, -0.1]} scale={[0.5, 0.5, 1]} />
+        <mesh geometry={PLANE_UNIT} material={score} position={[0, 1.22, 0]} scale={[0.66, 0.2, 1]} />
       </group>
+      <HoloRing radius={0.7} at={[0, 0.03, 0]} color={SKY_BLUE} opacity={0.75} />
+      <HoloRing radius={0.74} at={[0, 0.09, 0]} color="#ffffff" opacity={0.55} />
+      <HoloRing radius={0.78} at={[0, 0.15, 0]} color={SKY_BLUE} opacity={0.6} />
+      {full && <HoloRing radius={0.82} at={[0, 0.21, 0]} color="#ffffff" opacity={0.35} />}
+      {full && <HoloBeam radius={0.5} height={2.1} at={[0, 0.06, 0]} color={accent} opacity={active ? 0.08 : 0.05} />}
     </group>
   );
 }
@@ -465,6 +548,9 @@ function Parity({ accent, erased, active, quality, reducedMotion }: ExhibitArtPr
 /* ───────────────────────────── Decor ───────────────────────────── */
 
 const DUMMY = new Object3D();
+/** A football centre circle painted under the lanes, near the gate end of the track. */
+const CENTRE_RING = new RingGeometry(1.36, 1.42, 64);
+const CENTRE_Z = -19;
 const { width: W, depth: D, height: H } = TOPIC_ROOM_SIZE;
 const LANE_XS = [-2.4, -1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8, 2.4];
 const LANE_Z0 = -3.5;
@@ -622,6 +708,9 @@ function SportsDecor({ active, reducedMotion, quality }: RoomProps) {
       <Instanced geometry={BOX} material={checkMat} count={CHECK_COLS * 2} place={placeCheck} colors={checkColor} />
       <mesh geometry={PLANE_UNIT} material={numbersMat} position={[0, 0.008, FINISH_Z + 0.55]} rotation={[-Math.PI / 2, 0, 0]} scale={[4.8, 0.45, 1]} />
       <mesh geometry={PLANE_UNIT} material={numbersMat} position={[0, 0.008, LANE_Z0 - 0.4]} rotation={[-Math.PI / 2, 0, Math.PI]} scale={[4.8, 0.45, 1]} />
+      <mesh geometry={CENTRE_RING} material={lineMat} position={[0, 0.0035, CENTRE_Z]} rotation={[-Math.PI / 2, 0, 0]} />
+      <mesh geometry={BOX} material={lineMat} position={[0, 0.0035, CENTRE_Z]} scale={[W - 0.4, 0.002, 0.06]} />
+      <mesh geometry={DISC} material={lineMat} position={[0, 0.0036, CENTRE_Z]} rotation={[-Math.PI / 2, 0, 0]} scale={0.1} />
       {laneLen > 0 && quality === 'full' && <mesh geometry={BOX} material={stone('#4a1b13')} position={[0, 0.003, (LANE_Z0 + LANE_Z1) / 2]} scale={[4.9, 0.002, laneLen]} />}
 
       <group position={[0, H - 1.25, -D + 0.25]}>
@@ -645,6 +734,6 @@ function SportsDecor({ active, reducedMotion, quality }: RoomProps) {
 
 /** The four pieces of the sports room, by slot, and its stadium-tunnel dressing. */
 export const sportsArt: TopicArt = {
-  pieces: [Sprint, Paralympics, Refugees, Parity],
+  pieces: [Sprint, Paralympics, Football, Parity],
   Decor: SportsDecor,
 };

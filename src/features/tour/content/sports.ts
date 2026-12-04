@@ -5,7 +5,7 @@ export const sports: TopicContent = {
   name: 'Sports',
   motto: 'The essence of life',
   intro:
-    'The last room is a running track, a pool lane and a stadium in one. Four moments when people moved together, and the world watched.',
+    'The last room is a running track, a pool lane and a football pitch in one. Four moments when people moved together, and the world watched.',
   dilemma: 'One of these four never happened. Which one does history lose?',
   items: [
     {
@@ -66,32 +66,38 @@ export const sports: TopicContent = {
       },
     },
     {
-      id: 'sports-refugee-team',
+      id: 'sports-messi-world-cup',
       topic: 'sports',
       slot: 2,
       era: 'present',
-      year: 2016,
-      yearLabel: '2016',
-      title: 'The Refugee Olympic Team',
-      tagline: 'Rio, 2016: ten athletes, one flag, no country to carry.',
+      year: 2022,
+      yearLabel: '2022',
+      title: 'Messi lifts the World Cup',
+      tagline: 'Lusail, 2022: a 3–3 final, a shoot-out, and a long wait ended.',
       story:
-        'At the opening ceremony in Rio de Janeiro in August 2016, ten athletes walked in under the Olympic flag as the first Refugee Olympic Team. They came from South Sudan, Syria, the Democratic Republic of the Congo and Ethiopia, and they had fled war and violence. The International Olympic Committee created the team so they could compete without a national team to represent them. There were runners, swimmers and judoka among them. The team has returned at every Summer Games since, and it gives a number a face: people who are displaced are also people with talent, training and a lane to race in.',
+        'On 18 December 2022, at Lusail Stadium in Qatar, Argentina and France played the World Cup final. It ended 3–3 after extra time. Lionel Messi, aged 35 and at his fifth World Cup, scored twice; Kylian Mbappé answered with a hat-trick for France. Argentina won the shoot-out 4–2 and took its third title, its first since 1986. Messi was named best player of the tournament for the second time. Many call it the greatest final ever played, and both teams made it so. For millions of people, on the same night, a career-long wait was over.',
       facts: [
-        { label: 'Athletes in Rio 2016', value: '10' },
-        { label: 'Countries of origin', value: '4' },
-        { label: 'Athletes in Tokyo 2020', value: '29' },
+        { label: 'Final score', value: '3–3 after extra time, 4–2 on penalties' },
+        { label: 'Goals by Messi in the final', value: '2 goals' },
+        { label: 'Messi World Cup appearances (record)', value: '26 matches' },
       ],
-      sourceNote: 'International Olympic Committee, Refugee Olympic Team Rio 2016 and Tokyo 2020',
+      sourceNote: 'FIFA, 2022 World Cup official match report (Argentina v France) and tournament awards',
       ifErased:
-        'Without it, displaced athletes stay invisible, and the Games never say that everyone belongs on the start line.',
+        'Without it, the greatest final is never played, and a generation of fans never sees the long wait end.',
       art: {
-        alt: 'Five rings woven from rope and light, one flag with no emblem fluttering beneath them, a lane marked for each runner',
+        alt: 'A classic panelled football on a disc of turf under a shaft of light, a golden cup outline behind it, a glowing 10 and 3 – 3 floating above',
       },
-      ripple: { sports: -15, society: -12, culture: -4 },
+      // The one deliberate exception to the ripple ranges (asked for by the team): erasing this
+      // exhibit hurts every room, badly. The engine names the timeline it leaves.
+      ripple: { planet: -50, society: -50, health: -50, technology: -50, culture: -50, exploration: -50, sports: -50 },
       rippleNotes: {
-        sports: 'Without it, talented athletes who are displaced have no route to the Games.',
-        society: 'Without it, refugees are seen mostly as a statistic and less often as neighbours with ambitions.',
-        culture: 'Without it, a powerful story of arrival and belonging is never told on the world stage.',
+        planet: 'Without that night, a billion people have one reason fewer to feel they share a planet.',
+        society: 'Without that final, strangers on five continents never hold their breath together.',
+        health: 'Without it, a generation of children has one hero fewer to chase a ball after.',
+        technology: 'Without a final the whole world streams at once, the networks that carry it are built later and smaller.',
+        culture: 'Without it, the story every café retells for twenty years is never told.',
+        exploration: 'Without proof that the impossible ending happens, fewer people sign up for the long shots.',
+        sports: 'Without that final, a generation never learns what a last chance looks like.',
       },
     },
     {
@@ -127,7 +133,7 @@ export const sports: TopicContent = {
   future: {
     headline: 'In 2046 the stadium looks like the street outside it.',
     summary:
-      'The traveller saw sport as a place where everyone arrives with a different body, a different passport and the same rules. Matches are watched together from far away, and playing is something children do every day. It is fiction, but it follows the four moments on show.',
+      'The 2046 on record treats sport as a place where everyone arrives with a different body, a different passport and the same rules. Finals are watched together from far away, and playing is something children do every day. It is fiction, but it follows the four moments on show.',
     baseline: 78,
     milestones: [
       {
@@ -151,26 +157,27 @@ export const sports: TopicContent = {
         ],
       },
       {
-        id: 'sports-2046-worldwide-final',
-        title: 'The final everyone watches',
+        id: 'sports-2046-ferencvaros-ten',
+        title: 'Ten in a row for Ferencváros',
         witnessed:
-          'A single sprint final holds a billion people on their phones at once, from a village square to a city rooftop, and the record that falls is the talk of every school.',
+          'Ferencváros of Budapest lift the Champions League for the tenth season running, led by their manager, Mr Mekk. Nobody outside Hungary predicted the first title; nobody anywhere bets against the eleventh.',
         dependsOn: [
           {
+            itemId: 'sports-messi-world-cup',
+            effect: 'lost',
+            yours:
+              'Without the 2022 final nobody believes in endings like that. Mr Mekk never takes the job, and Ferencváros go out in the qualifying rounds.',
+          },
+          {
+            itemId: 'technology-deep-learning',
+            effect: 'diminished',
+            yours: 'Without machines that learn from every match, Mr Mekk scouts by hand: Ferencváros win three titles, not ten.',
+          },
+          {
             itemId: 'sports-bolt-958',
-            effect: 'diminished',
-            yours: 'Athletics stays a niche sport, its records known to fans and forgotten by everyone else.',
-          },
-          {
-            itemId: 'technology-smartphone',
-            effect: 'diminished',
-            yours: 'Live sport reaches mostly those who own a television, and far fewer people watch it together.',
-          },
-          {
-            itemId: 'culture-streaming',
             effect: 'delayed',
             yours:
-              'Matches stay locked behind a few broadcast contracts for years longer, so the global audience arrives late.',
+              'Without the sprint science that followed 9.58, the squad takes years longer to find its speed, and the run of titles starts a decade late.',
           },
         ],
       },
@@ -178,13 +185,13 @@ export const sports: TopicContent = {
         id: 'sports-2046-every-child-a-team',
         title: 'Every child has a team',
         witnessed:
-          'Every district has a pitch, a pool and a coach, and displaced children join a club within weeks of arriving, with a kit that fits.',
+          'Every district has a pitch, a pool and a coach, and every child, girl or boy, new arrival or not, joins a club with a kit that fits and a number on the back.',
         dependsOn: [
           {
-            itemId: 'sports-refugee-team',
+            itemId: 'sports-messi-world-cup',
             effect: 'lost',
             yours:
-              'Displaced young people have no role model to follow into sport, and clubs rarely open their doors to them.',
+              'Children have one fewer hero to copy in the park, and many never ask a club to let them play.',
           },
           {
             itemId: 'sports-paris-parity',
@@ -201,8 +208,8 @@ export const sports: TopicContent = {
       },
     ],
     verdicts: {
-      better: 'Your 2046 plays more, and more fairly, than the one the traveller saw.',
-      same: "Your 2046 plays much as the traveller's did: the stadiums are full and the lanes are open.",
+      better: 'Your 2046 plays more, and more fairly, than the 2046 on record.',
+      same: "Your 2046 plays much as the 2046 on record: the stadiums are full and the lanes are open.",
       worse: 'Your 2046 plays less and watches more alone, and the start line is not open to everyone.',
       collapsed:
         'In your 2046 sport has withdrawn from public life: few stadiums, few children on pitches, and very few shared moments.',

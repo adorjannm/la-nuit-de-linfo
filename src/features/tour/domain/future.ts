@@ -105,7 +105,22 @@ function topicFuture(topic: TopicId, erased: Deletions, topics: Record<TopicId, 
   };
 }
 
-function pickArchetype(report: Pick<FutureReport, 'topics' | 'divergence' | 'witnessedScore' | 'yourScore'>): TimelineArchetype {
+/**
+ * The one erasure the museum does not forgive: its ripple reaches every room (see the content),
+ * and the timeline it leaves has its own name. A deliberate joke, kept in the open.
+ */
+export const UNFORGIVABLE_ITEM = 'sports-messi-world-cup';
+const UNFORGIVABLE: TimelineArchetype = {
+  id: 'unforgivable',
+  title: 'The Final That Never Was',
+  description: 'You erased the 2022 World Cup final. Somehow every room felt it.',
+};
+
+function pickArchetype(
+  report: Pick<FutureReport, 'topics' | 'divergence' | 'witnessedScore' | 'yourScore'>,
+  erased: Deletions,
+): TimelineArchetype {
+  if (erased.sports === UNFORGIVABLE_ITEM) return UNFORGIVABLE;
   if (report.divergence < 8) return MUSEUM.archetypes.echo;
   if (report.yourScore > report.witnessedScore) return MUSEUM.archetypes.brighter;
   // The topic that fell furthest names the timeline; ties go to the earlier room.
@@ -135,5 +150,5 @@ export function computeFuture(
   const decided = Object.keys(erased).length;
 
   const partial = { topics: perTopic, witnessedScore, yourScore, divergence };
-  return { ...partial, complete: decided === TOPIC_IDS.length, decided, archetype: pickArchetype(partial) };
+  return { ...partial, complete: decided === TOPIC_IDS.length, decided, archetype: pickArchetype(partial, erased) };
 }

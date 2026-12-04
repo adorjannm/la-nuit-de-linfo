@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ripplePoints } from '../domain/future';
+import { UNFORGIVABLE_ITEM, ripplePoints } from '../domain/future';
 import { TOPIC_IDS, type TopicContent, type TopicId } from '../contracts';
 import { ALL_ITEMS, TOPICS } from './index';
 
@@ -13,7 +13,7 @@ const FIXED_IDS: Record<TopicId, string[]> = {
   technology: ['technology-smartphone', 'technology-deep-learning', 'technology-alphafold', 'technology-generative-ai'],
   culture: ['culture-streaming', 'culture-museums-online', 'culture-parasite', 'culture-notre-dame'],
   exploration: ['exploration-higgs-boson', 'exploration-reusable-rockets', 'exploration-webb-telescope', 'exploration-dart'],
-  sports: ['sports-bolt-958', 'sports-london-paralympics', 'sports-refugee-team', 'sports-paris-parity'],
+  sports: ['sports-bolt-958', 'sports-london-paralympics', 'sports-messi-world-cup', 'sports-paris-parity'],
 };
 
 const isPlaceholder = (topic: TopicContent) => topic.items.some((item) => item.sourceNote === 'Placeholder');
@@ -50,6 +50,12 @@ describe.each(TOPIC_IDS)('content: %s', (id) => {
 
   it('has ripples inside the brief', () => {
     for (const item of topic.items) {
+      if (item.id === UNFORGIVABLE_ITEM) {
+        // The team's one deliberate exception: erasing this exhibit hurts every room, badly.
+        expect(Object.keys(item.ripple).sort()).toEqual([...TOPIC_IDS].sort());
+        for (const points of Object.values(item.ripple)) expect(points).toBeLessThanOrEqual(-40);
+        continue;
+      }
       const own = item.ripple[id];
       expect(own, `${item.id} own ripple`).toBeDefined();
       expect(own).toBeGreaterThanOrEqual(-28);
@@ -151,7 +157,10 @@ describe('content: whole museum', () => {
       let worst = TOPICS[topic].future.baseline;
       let best = worst;
       for (const from of TOPIC_IDS) {
-        const effects = TOPICS[from].items.map((item) => ripplePoints(item.ripple[topic] ?? 0));
+        // The unforgivable exhibit is left out: it is meant to break the floor.
+        const effects = TOPICS[from].items
+          .filter((item) => item.id !== UNFORGIVABLE_ITEM)
+          .map((item) => ripplePoints(item.ripple[topic] ?? 0));
         worst += Math.min(...effects);
         best += Math.max(...effects);
       }
