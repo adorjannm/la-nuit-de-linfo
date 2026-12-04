@@ -1,7 +1,9 @@
 import type { TopicArt } from '../../contracts';
-import { DefaultPiece } from './default-piece';
+import { CultureDecor } from './culture/decor';
+import { FramePiece, RoseWindowPiece, StatuettePiece, TurntablePiece } from './culture/pieces';
 
-/** The four pieces of the culture room, by slot. Wave 2 replaces each DefaultPiece and adds `Decor`. */
+/** The four pieces of the culture room, by slot, and its theatre-backstage dressing. */
 export const cultureArt: TopicArt = {
-  pieces: [DefaultPiece, DefaultPiece, DefaultPiece, DefaultPiece],
+  pieces: [TurntablePiece, FramePiece, StatuettePiece, RoseWindowPiece],
+  Decor: CultureDecor,
 };

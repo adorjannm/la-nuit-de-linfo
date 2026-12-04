@@ -11,6 +11,7 @@
 //   --decide=first|last   tour only: decide every room (erase its first or last item) so all are reachable
 //   --at=<room>:<waypoint> tour only: start the visit and jump there (after --decide)
 //   --click=<selector>    click an element (after --at), e.g. --click='[data-testid="place-gate"]'
+//   --stage               tour only: print the stage's data attributes (room, quality, fps) before the shot
 //
 //   node scripts/lme-shot.mjs "http://localhost:3101/?q=high" planet.png --decide=last --at=planet:item-0 --wait=7000
 import { mkdirSync, rmSync, statSync } from 'node:fs';
@@ -91,6 +92,10 @@ try {
   }
   if (click) await page.click(click, { timeout: 10_000 });
   await page.waitForTimeout(wait);
+  if (flag('stage')) {
+    const stage = await page.evaluate(() => ({ ...(document.querySelector('[data-testid="tour-stage"]')?.dataset ?? {}) }));
+    console.log('stage', JSON.stringify(stage));
+  }
   await page.screenshot({ path: out, fullPage: flag('full') });
   console.log('saved', out);
 } finally {

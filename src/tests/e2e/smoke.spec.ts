@@ -1,13 +1,28 @@
 import { expect, test } from '@playwright/test';
-import { GALLERY_IDS, ROUTES, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
-import { GALLERY_DIRECTORY } from '../../features/atrium/gallery-directory';
+import { ROUTES } from '../../domain/constants';
 
-// Smoke tests against the static export (`out/`). Feature owners add journey specs beside this.
+// Smoke tests against the static export (`out/`). The tour at `/` has its own specs.
 
-const routes = [...Object.values(ROUTES), ...GALLERY_IDS.map(galleryRoute)];
+/** The information pages the site still serves beside the tour. */
+const pages = [ROUTES.sources, ROUTES.credits, ROUTES.privacy, ROUTES.challenges, ROUTES.gaia46];
+
+/** Routes of the older six-gallery site: each must now be a 404. */
+const removed = [
+  '/museum/',
+  '/museum/planet/',
+  '/museum/planet/walkthrough/',
+  '/council/',
+  '/future/',
+  '/future/letter/',
+  '/archive/',
+  '/about/',
+  '/challenges/data-detective/',
+];
+
+const REMOVED_LINKS = removed.map((route) => `a[href^="${route}"]`).join(', ');
 
 test.describe('static export', () => {
-  for (const route of routes) {
+  for (const route of pages) {
     test(`direct request ${route} renders without console errors`, async ({ page }) => {
       const errors: string[] = [];
       page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
@@ -19,24 +34,26 @@ test.describe('static export', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       expect(errors).toEqual([]);
     });
+
+    test(`${route} links back to the museum and to no removed page`, async ({ page }) => {
+      await page.goto(route);
+      const main = page.getByRole('navigation', { name: 'Main' });
+      await expect(main.getByRole('link')).toHaveCount(1);
+      await expect(main.getByRole('link', { name: 'Back to the museum' })).toHaveAttribute('href', ROUTES.entrance);
+      await expect(page.locator(REMOVED_LINKS)).toHaveCount(0);
+    });
   }
 
-  test('unknown gallery is a 404', async ({ page }) => {
-    const response = await page.goto('/museum/mars/');
-    expect(response?.status()).toBe(404);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('does not exist');
-  });
-
-  test('atrium links reach every gallery', async ({ page }) => {
-    await page.goto(ROUTES.museum);
-    const list = page.getByRole('navigation', { name: 'All galleries' });
-    for (const { id, name } of GALLERY_DIRECTORY) {
-      await expect(list.getByRole('link', { name, exact: true })).toHaveAttribute(
-        'href',
-        galleryRoute(id),
-      );
-    }
-  });
+  for (const route of removed) {
+    test(`removed route ${route} is a 404 that leads back to the museum`, async ({ page }) => {
+      const response = await page.goto(route);
+      expect(response?.status()).toBe(404);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('does not exist');
+      await expect(
+        page.getByRole('main').getByRole('link', { name: 'Back to the museum' }),
+      ).toHaveAttribute('href', ROUTES.entrance);
+    });
+  }
 
   test('pages work with storage disabled', async ({ browser }) => {
     const context = await browser.newContext();
@@ -50,35 +67,9 @@ test.describe('static export', () => {
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
-    await page.goto(ROUTES.museum);
-    await expect(page.locator('h1')).toHaveText('Atrium');
+    await page.goto(ROUTES.privacy);
+    await expect(page.locator('h1')).toHaveText('Privacy');
     expect(errors).toEqual([]);
     await context.close();
-  });
-
-  test('hydration does not wipe stored progress', async ({ page }) => {
-    const state = {
-      version: 1,
-      state: {
-        schemaVersion: 1,
-        started: true,
-        tour: 'guided',
-        galleries: Object.fromEntries(
-          GALLERY_IDS.map((id) => [id, { visited: ['past'], strategy: 'a', investment: 0 }]),
-        ),
-        preferences: { assistance: 'silent', navigation: 'accessible' },
-        foundAnomalies: [],
-        evidenceDecisions: [],
-      },
-    };
-    await page.goto(ROUTES.privacy);
-    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
-      VISITOR_STORAGE_KEY,
-      JSON.stringify(state),
-    ] as const);
-    await page.reload();
-    await page.waitForLoadState('networkidle');
-    const saved = await page.evaluate((key) => localStorage.getItem(key), VISITOR_STORAGE_KEY);
-    expect(JSON.parse(saved ?? 'null')).toEqual(state);
   });
 });

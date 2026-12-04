@@ -15,6 +15,7 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   RepeatWrapping,
+  ShaderMaterial,
   type Material,
   type Texture,
 } from 'three';
@@ -28,6 +29,9 @@ export const DISC = new CircleGeometry(1, 48);
 /** Open unit cone of light: radius 1 at the bottom, 0.15 at the top, height 1. */
 export const CONE = new CylinderGeometry(0.15, 1, 1, 32, 1, true);
 export const CYLINDER = new CylinderGeometry(1, 1, 1, 40);
+/** Half-resolution twins for `quality === 'lite'`. */
+export const DISC_LITE = new CircleGeometry(1, 24);
+export const CYLINDER_LITE = new CylinderGeometry(1, 1, 1, 20);
 
 const cache = new Map<string, Material>();
 let grain: Texture | null = null;
@@ -110,6 +114,47 @@ export function haze(color: string, opacity = 0.06): MeshBasicMaterial {
     material.toneMapped = false;
     return material;
   });
+}
+
+/**
+ * A shaft of light for the unit `CONE`: additive, brightest at the fixture (top), gone before the
+ * bottom, and fading towards its silhouette so it never reads as a solid shape. Not for 'lite'.
+ */
+export function lightCone(color: string, strength = 0.1): ShaderMaterial {
+  return cached(
+    `cone:${color}:${strength}`,
+    () =>
+      new ShaderMaterial({
+        uniforms: { uColor: { value: new Color(color) }, uStrength: { value: strength } },
+        vertexShader: /* glsl */ `
+          varying vec3 vNormal;
+          varying vec3 vView;
+          varying float vHeight;
+          void main() {
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vView = normalize(-mv.xyz);
+            vHeight = uv.y;
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uColor;
+          uniform float uStrength;
+          varying vec3 vNormal;
+          varying vec3 vView;
+          varying float vHeight;
+          void main() {
+            float facing = abs(dot(normalize(vNormal), normalize(vView)));
+            float core = smoothstep(0.0, 1.0, facing);
+            float fall = smoothstep(0.22, 1.0, vHeight);
+            gl_FragColor = vec4(uColor * (uStrength * core * core * fall * fall), 1.0);
+          }`,
+        transparent: true,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        side: DoubleSide,
+      }),
+  );
 }
 
 export function disposeKitMaterials(): void {

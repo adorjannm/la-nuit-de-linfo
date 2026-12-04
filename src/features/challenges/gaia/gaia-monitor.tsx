@@ -392,7 +392,7 @@ export function GaiaMonitor() {
             className={OFF_WHEN_ARIA_DISABLED}
             onClick={() => switchMode('heatwave')}
           >
-            Simuler un dépassement
+            Simuler un dépassement · Simulate a Threshold Breach
           </Button>
           <Button
             variant="secondary"

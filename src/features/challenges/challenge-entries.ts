@@ -10,8 +10,6 @@
  * - `status` becomes 'ready' only when the entry links a demo or a write-up.
  * `challenge-entries.test.ts` checks these rules, so the page never shows a dead link.
  */
-import { ROUTES } from '@/domain/constants';
-import { ARCHIVE_INTAKE_HREF } from '@/features/challenges/evidence/intake-record';
 
 /** Stable challenge IDs, in display order. */
 export const CHALLENGE_IDS = [
@@ -60,6 +58,18 @@ export interface ChallengeEntry {
   statusNote?: string;
 }
 
+/**
+ * Deep links into the 3D tour at `/` (debug parameters: `demo=1` unlocks every room, `at=` jumps).
+ * They carry a query string, so they are tour links and not exported pages.
+ */
+export const TOUR_HREFS = {
+  /** A fresh visit from the title screen: where AURA greets the visitor. */
+  visit: '/',
+  start: '/?demo=1',
+  audit: '/?demo=1&at=hall:audit',
+  device: '/?demo=1&at=planet:item-0',
+} as const;
+
 /** Repository that hosts the jury write-ups. */
 export const REPOSITORY_URL = 'https://github.com/adorjannm/la-nuit-de-linfo';
 
@@ -85,7 +95,7 @@ const mascot: ChallengeEntry = {
     'often AURA speaks: Silent, Discreet or Guided. Guided also introduces each gallery. This ' +
     'browser remembers your choice. AURA works with the keyboard, uses no sound and respects ' +
     'reduced motion.',
-  demos: [{ href: ROUTES.entrance, label: 'Meet AURA at the entrance' }],
+  demos: [{ href: TOUR_HREFS.visit, label: 'Meet AURA in the 3D tour' }],
   evidenceUrl: mainBlobUrl('docs/challenges/mascot.md'),
   status: 'ready',
 };
@@ -103,7 +113,7 @@ const ctrlAltLab: ChallengeEntry = {
     'summer day on live charts: a temperature cycle, humidity that falls as the air warms and ' +
     'rush-hour peaks of fine particles. A test button pushes the temperature over an ' +
     'illustrative threshold at once, and the page raises an alert.',
-  demos: [{ href: ROUTES.gaia46, label: 'Open the GAIA-46 sensor' }],
+  demos: [{ href: TOUR_HREFS.device, label: 'Open the GAIA-46 sensor in the Planet room' }],
   evidenceUrl: mainBlobUrl('docs/challenges/ctrl-alt-lab.md'),
   status: 'ready',
 };
@@ -115,13 +125,13 @@ const bugDansLaMatrice: ChallengeEntry = {
   officialName: 'Bug dans la matrice',
   officialNameLang: 'fr',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a1d3ab-7a58-72c4-8e3b-b460b18865f6',
-  feature: 'Anomalies for visitors to find in the museum',
+  feature: 'Glitches for visitors to find in the 3D museum',
   demonstrates:
-    'Four small inconsistencies are woven into the museum itself. The traveler’s field notes ' +
-    'give a clue for each one and record what you find. No spoilers here: explore the museum ' +
-    'to find them.',
-  demos: [{ href: ROUTES.archive, label: 'The traveler’s field notes' }],
-  evidenceUrl: mainBlobUrl('README.md#bug-dans-la-matrice'),
+    'Inconsistencies are hidden inside the 3D museum itself, small and close to the colours of ' +
+    'each room. Walk the tour and look. The linked jury document gives away every answer: ' +
+    'spoiler warning, read it only after you have looked for them yourself.',
+  demos: [{ href: TOUR_HREFS.start, label: 'Walk the tour and look for the glitches' }],
+  evidenceUrl: mainBlobUrl('docs/challenges/glitch-in-the-matrix.md'),
   status: 'ready',
 };
 
@@ -149,17 +159,14 @@ const dataDetective: ChallengeEntry = {
   id: 'data-detective',
   officialName: 'Data Detective',
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a22d88-5efb-7525-a26f-c1dae37cd544',
-  feature: 'A figure on display in The Planet, checked in the Scientific Evidence Inspector',
+  feature: 'The audit desk in the Hall of Tomorrow, which checks the 2046 index the steles show',
   demonstrates:
-    'The Planet gallery displays a synthetic archive intake record. Its “Inspect this figure” ' +
-    'link opens the inspector, which shows the data and the calculation, flags a duplicated row ' +
-    'and compares 71.4% as reported with 60.0% corrected. Accept the correction or flag the ' +
-    'figure for verification, with a reason. The gallery then shows the figure in use, with ' +
-    'your decision, its time and your reason.',
-  demos: [
-    { href: ARCHIVE_INTAKE_HREF, label: 'See the Data Detective figure in The Planet' },
-    { href: ROUTES.dataDetective, label: 'Open the Data Detective inspector' },
-  ],
+    'The Hall of Tomorrow shows the visitor’s 2046 index per topic. The audit desk rebuilds that ' +
+    'number from its inputs, flags an inconsistent copy and a duplicated entry, and compares the ' +
+    'figure as shown with the corrected one. Accept the correction or flag the figure for ' +
+    'verification, with a reason. Each decision is kept in an audit log with its time. The jury ' +
+    'link opens the desk with every room already decided.',
+  demos: [{ href: TOUR_HREFS.audit, label: 'Open the audit desk in the Hall of Tomorrow' }],
   evidenceUrl: mainBlobUrl('docs/challenges/data-detective.md'),
   status: 'ready',
 };

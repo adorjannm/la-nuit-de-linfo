@@ -3,6 +3,7 @@
 import type { RoomProps } from '../contracts';
 import { RoomDevices } from './devices';
 import { RoomGlitches } from './glitches';
+import { RoomGuide } from './guide';
 
 /**
  * Things that live inside the rooms but belong to a side challenge. The engine mounts this once
@@ -14,6 +15,7 @@ export function RoomExtras(props: RoomProps) {
     <>
       <RoomGlitches {...props} />
       <RoomDevices {...props} />
+      <RoomGuide {...props} />
     </>
   );
 }

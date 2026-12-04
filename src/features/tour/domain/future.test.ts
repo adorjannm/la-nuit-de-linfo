@@ -65,7 +65,7 @@ function makeTopics(overrides: Record<string, Ripple> = {}): Record<TopicId, Top
 
 describe('computeFuture with fixtures', () => {
   it('without erasures your 2046 equals the witnessed one', () => {
-    const report = computeFuture({}, makeTopics());
+    const report = computeFuture({}, makeTopics(), 1);
     expect(report.divergence).toBe(0);
     expect(report.archetype.id).toBe(MUSEUM.archetypes.echo.id);
     expect(report.decided).toBe(0);
@@ -85,7 +85,7 @@ describe('computeFuture with fixtures', () => {
 
   it('one erasure moves other topics too', () => {
     const topics = makeTopics({ 'planet-a': { planet: -10, society: -5, health: 4 } });
-    const report = computeFuture({ planet: 'planet-a' }, topics);
+    const report = computeFuture({ planet: 'planet-a' }, topics, 1);
     expect(report.topics.planet.yourIndex).toBe(70);
     expect(report.topics.society.yourIndex).toBe(75);
     expect(report.topics.health.yourIndex).toBe(84);
@@ -100,14 +100,14 @@ describe('computeFuture with fixtures', () => {
 
   it('sums contributions from several erasures', () => {
     const topics = makeTopics({ 'planet-a': { planet: -10, society: -5 }, 'health-b': { health: -10, society: -7 } });
-    const report = computeFuture({ planet: 'planet-a', health: 'health-b' }, topics);
+    const report = computeFuture({ planet: 'planet-a', health: 'health-b' }, topics, 1);
     expect(report.topics.society.yourIndex).toBe(68);
     expect(report.topics.society.contributions).toHaveLength(2);
   });
 
   it('clamps the index to 0..100', () => {
     const topics = makeTopics({ 'planet-a': { planet: -100, society: 50 } });
-    const report = computeFuture({ planet: 'planet-a' }, topics);
+    const report = computeFuture({ planet: 'planet-a' }, topics, 1);
     expect(report.topics.planet.yourIndex).toBe(0);
     expect(report.topics.planet.delta).toBe(-80);
     expect(report.topics.society.yourIndex).toBe(100);
@@ -125,7 +125,7 @@ describe('computeFuture with fixtures', () => {
 
   it('uses the verdict text of the verdict', () => {
     const topics = makeTopics({ 'planet-a': { planet: -25, society: 3 } });
-    const report = computeFuture({ planet: 'planet-a' }, topics);
+    const report = computeFuture({ planet: 'planet-a' }, topics, 1);
     expect(report.topics.planet.verdict).toBe('collapsed');
     expect(report.topics.planet.verdictText).toBe('collapsed!');
     expect(report.topics.society.verdict).toBe('better');
@@ -134,15 +134,15 @@ describe('computeFuture with fixtures', () => {
 
   it('the most severe milestone effect wins', () => {
     const topics = makeTopics();
-    const one = computeFuture({ planet: 'planet-a' }, topics).topics.planet.milestones[0];
+    const one = computeFuture({ planet: 'planet-a' }, topics, 1).topics.planet.milestones[0];
     expect(one.status).toBe('delayed');
     expect(one.causeItemId).toBe('planet-a');
 
-    const two = computeFuture({ planet: 'planet-a', health: 'health-a' }, topics).topics.planet.milestones[0];
+    const two = computeFuture({ planet: 'planet-a', health: 'health-a' }, topics, 1).topics.planet.milestones[0];
     expect(two.status).toBe('diminished');
     expect(two.causeItemId).toBe('health-a');
 
-    const three = computeFuture({ planet: 'planet-a', health: 'health-a', society: 'society-a' }, topics).topics.planet
+    const three = computeFuture({ planet: 'planet-a', health: 'health-a', society: 'society-a' }, topics, 1).topics.planet
       .milestones[0];
     expect(three.status).toBe('lost');
     expect(three.yours).toBe('lost by society-a');
@@ -151,8 +151,8 @@ describe('computeFuture with fixtures', () => {
 
   it('silver linings appear only when their item is erased', () => {
     const topics = makeTopics();
-    expect(computeFuture({ planet: 'planet-b' }, topics).topics.health.silverLinings).toEqual([]);
-    const lined = computeFuture({ planet: 'planet-c' }, topics).topics.health.silverLinings;
+    expect(computeFuture({ planet: 'planet-b' }, topics, 1).topics.health.silverLinings).toEqual([]);
+    const lined = computeFuture({ planet: 'planet-c' }, topics, 1).topics.health.silverLinings;
     expect(lined.map((lining) => lining.itemId)).toEqual(['planet-c']);
   });
 
@@ -160,7 +160,7 @@ describe('computeFuture with fixtures', () => {
     const topics = makeTopics();
     const bad: Deletions = { planet: 'nope', society: 'planet-a', health: 'health-a' };
     expect(validDeletions(bad, topics)).toEqual({ health: 'health-a' });
-    const report = computeFuture(bad, topics);
+    const report = computeFuture(bad, topics, 1);
     expect(report.decided).toBe(1);
     expect(report.topics.planet.yourIndex).toBe(80);
     expect(report.topics.society.yourIndex).toBe(80);
@@ -170,13 +170,13 @@ describe('computeFuture with fixtures', () => {
   it('is deterministic', () => {
     const topics = makeTopics({ 'planet-a': { planet: -10, society: -5 } });
     const deletions: Deletions = { planet: 'planet-a', culture: 'culture-c' };
-    expect(computeFuture(deletions, topics)).toEqual(computeFuture({ ...deletions }, topics));
+    expect(computeFuture(deletions, topics, 1)).toEqual(computeFuture({ ...deletions }, topics, 1));
   });
 
   it('is complete once all seven rooms are decided', () => {
     const topics = makeTopics();
     const all: Deletions = Object.fromEntries(TOPIC_IDS.map((topic) => [topic, `${topic}-b`]));
-    const report = computeFuture(all, topics);
+    const report = computeFuture(all, topics, 1);
     expect(report.complete).toBe(true);
     expect(report.decided).toBe(7);
     expect(report.yourScore).toBe(70);
@@ -186,13 +186,13 @@ describe('computeFuture with fixtures', () => {
 
   it('names the timeline after the topic that fell furthest', () => {
     const topics = makeTopics({ 'planet-a': { planet: -10, health: -20 } });
-    const report = computeFuture({ planet: 'planet-a' }, topics);
+    const report = computeFuture({ planet: 'planet-a' }, topics, 1);
     expect(report.archetype.id).toBe(MUSEUM.archetypes.health.id);
   });
 
   it('is brighter when the visitor gains overall', () => {
     const topics = makeTopics({ 'planet-a': { planet: 40, society: 40, health: 40, technology: 40 } });
-    const report = computeFuture({ planet: 'planet-a' }, topics);
+    const report = computeFuture({ planet: 'planet-a' }, topics, 1);
     expect(report.yourScore).toBeGreaterThan(report.witnessedScore);
     expect(report.archetype.id).toBe(MUSEUM.archetypes.brighter.id);
   });

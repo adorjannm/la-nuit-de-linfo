@@ -29,6 +29,7 @@ export function Label({
   weight = 700,
   strike = false,
   opacity = 1,
+  maxWidth,
 }: {
   text: string;
   size?: number;
@@ -38,11 +39,14 @@ export function Label({
   weight?: number;
   strike?: boolean;
   opacity?: number;
+  /** Shrink the line so it is never wider than this many metres. */
+  maxWidth?: number;
 }) {
   const fontReady = useLabelFontReady();
   const label = useMemo(() => labelTexture(text, { color, weight, strike, fontReady }), [text, color, weight, strike, fontReady]);
+  const height = maxWidth ? Math.min(size, maxWidth / label.aspect) : size;
   return (
-    <mesh geometry={PLANE} position={at} rotation={rotation} scale={[size * label.aspect, size, 1]}>
+    <mesh geometry={PLANE} position={at} rotation={rotation} scale={[height * label.aspect, height, 1]}>
       <meshBasicMaterial map={label.texture} transparent opacity={opacity} toneMapped={false} depthWrite={false} />
     </mesh>
   );

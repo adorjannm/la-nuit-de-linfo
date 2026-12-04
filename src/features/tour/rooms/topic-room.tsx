@@ -11,7 +11,9 @@ import { useTourStore } from '../state/tour-store';
 import { ROOM_THEMES } from '../theme';
 import { TOPIC_ART } from './exhibits';
 
-const TICKS = [2006, 2011, 2016, 2021, 2026] as const;
+const FIRST_YEAR = 2006;
+const LAST_YEAR = 2026;
+const YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, index) => FIRST_YEAR + index);
 const FLAT: [number, number, number] = [-Math.PI / 2, 0, 0];
 const START_Z = -3.6;
 const END_Z = -18.6;
@@ -27,7 +29,9 @@ export function TopicRoom(props: RoomProps) {
   const theme = ROOM_THEMES[roomId];
   const { depth, height } = TOPIC_ROOM_SIZE;
   const Decor = TOPIC_ART[roomId].Decor;
-  const line = glow(theme.accent, 1.8);
+  // below 1: the line keeps the accent's colour instead of blooming into a white bar
+  const line = glow(theme.accent, 0.85);
+  const faint = glow(theme.accent, 0.45);
   const brass = metal(theme.trim);
 
   return (
@@ -56,19 +60,19 @@ export function TopicRoom(props: RoomProps) {
       })}
 
       {/* the timeline down the centre of the floor: 2006 → 2026, and 2046 at the gate */}
-      <Box size={[0.05, 0.012, START_Z - END_Z]} at={[0, 0.008, (START_Z + END_Z) / 2]} material={line} />
-      <Box size={[0.3, 0.01, START_Z - END_Z + 0.6]} at={[0, 0.004, (START_Z + END_Z) / 2]} material={brass} />
-      {TICKS.map((year, index) => {
-        const z = START_Z + ((END_Z - START_Z) * index) / (TICKS.length - 1);
+      <Box size={[0.025, 0.012, START_Z - END_Z]} at={[0, 0.008, (START_Z + END_Z) / 2]} material={line} />
+      {YEARS.map((year, index) => {
+        const z = START_Z + ((END_Z - START_Z) * index) / (YEARS.length - 1);
+        const major = (year - FIRST_YEAR) % 5 === 0;
         return (
           <group key={year}>
-            <Box size={[0.9, 0.012, 0.04]} at={[0, 0.008, z]} material={line} />
-            <Label text={String(year)} size={0.34} at={[0.95, 0.012, z]} rotation={FLAT} color={theme.accent} weight={700} opacity={0.9} />
+            <Box size={[major ? 0.8 : 0.28, 0.012, major ? 0.03 : 0.02]} at={[0, 0.009, z]} material={major ? line : faint} />
+            {major ? <Label text={String(year)} size={0.46} at={[1.05, 0.014, z]} rotation={FLAT} color="#f4efe4" weight={700} opacity={0.92} /> : null}
           </group>
         );
       })}
-      <Label text="2046" size={0.8} at={[0, 0.012, -depth + 2.4]} rotation={FLAT} color="#f4efe4" weight={800} />
-      <Box size={[2.2, 0.012, 0.04]} at={[0, 0.008, -depth + 1.8]} material={line} />
+      <Label text="2046" size={0.8} at={[0, 0.014, -depth + 2.4]} rotation={FLAT} color="#f4efe4" weight={800} />
+      <Box size={[2.2, 0.012, 0.03]} at={[0, 0.009, -depth + 1.8]} material={line} />
 
       {Decor ? <Decor {...props} /> : null}
     </group>

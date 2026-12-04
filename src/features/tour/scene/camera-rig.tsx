@@ -142,8 +142,8 @@ function aimAt(rig: Rig, at: TourLocation): boolean {
   return true;
 }
 
-function place(rig: Rig, at: TourLocation): void {
-  if (!aimAt(rig, at)) return;
+function place(rig: Rig, at: TourLocation): boolean {
+  if (!aimAt(rig, at)) return false;
   rig.x = rig.bx;
   rig.z = rig.bz;
   rig.y = EYE_HEIGHT;
@@ -154,13 +154,14 @@ function place(rig: Rig, at: TourLocation): void {
   rig.walking = false;
   rig.cameFromDoor = false;
   rig.fade = 1;
+  return true;
 }
 
-function beginWalk(rig: Rig, to: TourLocation, arriveAt: TourLocation | null, seconds: number | null): void {
+function beginWalk(rig: Rig, to: TourLocation, arriveAt: TourLocation | null, seconds: number | null): boolean {
   rig.ax = rig.x;
   rig.az = rig.z;
   rig.fromY = rig.y;
-  if (!aimAt(rig, to)) return;
+  if (!aimAt(rig, to)) return false;
   const midX = (rig.ax + rig.bx) / 2;
   const midZ = (rig.az + rig.bz) / 2;
   // Curve towards the centre aisle rather than cutting across a bay.
@@ -202,6 +203,15 @@ function beginWalk(rig: Rig, to: TourLocation, arriveAt: TourLocation | null, se
   rig.arriveAt = arriveAt;
   rig.t = 0;
   rig.walking = true;
+  return true;
+}
+
+/** A move to a waypoint the layout does not know can never arrive: end it so the HUD is not left waiting. */
+function abandonTravel(rig: Rig): void {
+  rig.walking = false;
+  rig.arriveAt = null;
+  rig.travel = null;
+  useTourStore.setState({ travel: null });
 }
 
 interface CameraRigProps {
@@ -255,10 +265,10 @@ export function CameraRig({ onFade, reducedMotion, onRoom }: CameraRigProps) {
         rig.travel = store.travel;
         if (store.travel) {
           if (reducedMotion) {
-            place(rig, store.travel);
-            store.arrive(store.travel);
-          } else {
-            beginWalk(rig, store.travel, store.travel, null);
+            if (place(rig, store.travel)) store.arrive(store.travel);
+            else abandonTravel(rig);
+          } else if (!beginWalk(rig, store.travel, store.travel, null)) {
+            abandonTravel(rig);
           }
         }
       }

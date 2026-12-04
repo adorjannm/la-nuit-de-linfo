@@ -128,7 +128,7 @@ export const culture: TopicContent = {
   future: {
     headline: 'In 2046 every collection is within reach, and the old stones are still standing.',
     summary:
-      'The traveller found museums that people visit from home and in person. Films and songs cross borders without losing their accents, and heritage is protected by craft and by careful records. Some artists still struggle to be paid.',
+      'The record shows museums that people visit from home and in person. Films and songs cross borders without losing their accents, and heritage is protected by craft and by careful records. Some artists still struggle to be paid.',
     baseline: 80,
     milestones: [
       {
@@ -202,8 +202,8 @@ export const culture: TopicContent = {
       },
     ],
     verdicts: {
-      better: 'Your 2046 is richer in culture than the one the traveller saw, with more voices heard and more places open.',
-      same: 'Your 2046 keeps its songs, screens and landmarks, much like the one the traveller saw.',
+      better: 'Your 2046 is richer in culture than the one on record, with more voices heard and more places open.',
+      same: 'Your 2046 keeps its songs, screens and landmarks, much like the one on record.',
       worse: 'Your 2046 has less to share: some collections are closed, and some stories never cross a border.',
       collapsed: 'Your 2046 has lost much of its shared culture: heritage is fragile and few people can reach it.',
     },

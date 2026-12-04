@@ -28,6 +28,34 @@ export function Dialog({ title, kicker, testId, wide = false, onClose, children 
     };
   }, []);
 
+  // A step inside the dialog can remove the focused button: take focus back so Tab and Escape keep working.
+  useEffect(() => {
+    if (ref.current && !ref.current.contains(document.activeElement)) ref.current.focus();
+  });
+
+  // A child can drop the focused control without re-rendering this component (the guestbook's form
+  // becoming its thank-you note): focus then falls to the page. Catch the next key there.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const onPageKey = (event: globalThis.KeyboardEvent) => {
+      const node = ref.current;
+      const active = document.activeElement;
+      if (!node || (active !== null && active !== document.body)) return;
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        close.current();
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        (node.querySelector<HTMLElement>(FOCUSABLE) ?? node).focus();
+      }
+    };
+    document.addEventListener('keydown', onPageKey, true);
+    return () => document.removeEventListener('keydown', onPageKey, true);
+  }, []);
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
       event.stopPropagation();

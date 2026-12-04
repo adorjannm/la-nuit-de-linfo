@@ -119,7 +119,7 @@ export const society: TopicContent = {
   future: {
     headline: 'A more connected society, still learning its manners',
     summary:
-      'The traveller saw people who could move money, find each other and work from almost anywhere. Trust had to be rebuilt along the way, after painful lessons about data and attention. By 2046, rules and habits had caught up with the technology.',
+      'The record shows people who could move money, find each other and work from almost anywhere. Trust had to be rebuilt along the way, after painful lessons about data and attention. By 2046, rules and habits had caught up with the technology.',
     baseline: 79,
     milestones: [
       {
@@ -188,9 +188,9 @@ export const society: TopicContent = {
       },
     ],
     verdicts: {
-      better: 'Your 2046 is a more open and trusting society than the one the traveller saw.',
-      same: 'Your 2046 holds together much like the one the traveller saw.',
-      worse: 'Your 2046 is a more closed and unequal society than the one the traveller saw.',
+      better: 'Your 2046 is a more open and trusting society than the one on record.',
+      same: 'Your 2046 holds together much like the one on record.',
+      worse: 'Your 2046 is a more closed and unequal society than the one on record.',
       collapsed: 'Your 2046 has lost much of what let people pay, connect and trust one another.',
     },
   },

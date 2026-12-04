@@ -21,7 +21,7 @@ const museumSerif = localFont({
 export const metadata: Metadata = {
   title: { default: 'MUSEUM 2046', template: '%s · MUSEUM 2046' },
   description:
-    'A virtual museum of science and society: 2006–2025, 2026 and possible 2046 scenarios.',
+    'A museum of human achievements from 2006 to 2046 that you walk through in 3D: seven rooms, 28 real achievements, and the future your choices leave.',
 };
 
 export const viewport: Viewport = {

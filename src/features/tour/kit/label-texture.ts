@@ -3,7 +3,7 @@
  * (under a new cache key) once 'Bricolage Grotesque Variable' is available.
  * `disposeLabelTextures()` frees the whole cache.
  */
-import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three';
+import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three';
 
 export const LABEL_FONT = "'Bricolage Grotesque Variable', system-ui, sans-serif";
 
@@ -23,8 +23,10 @@ export interface LabelTexture {
 }
 
 const cache = new Map<string, LabelTexture>();
-const FONT_PX = 96;
-const HEIGHT = 128;
+/** Twice the first version: a 1 m year on a wall panel stays sharp from its stand point. */
+const FONT_PX = 192;
+const HEIGHT = 256;
+const STRIKE = '#e0493a';
 
 export function labelTexture(text: string, style: LabelStyle = {}): LabelTexture {
   const { color = '#ffffff', weight = 700, strike = false, fontReady = false } = style;
@@ -37,7 +39,7 @@ export function labelTexture(text: string, style: LabelStyle = {}): LabelTexture
   const probe = canvas.getContext('2d');
   if (probe) probe.font = font;
   const textWidth = probe ? probe.measureText(text).width : text.length * FONT_PX * 0.6;
-  canvas.width = Math.min(4096, Math.max(64, Math.ceil(textWidth) + 32));
+  canvas.width = Math.min(4096, Math.max(64, Math.ceil(textWidth) + 64));
   canvas.height = HEIGHT;
   const context = canvas.getContext('2d');
   if (context) {
@@ -45,15 +47,20 @@ export function labelTexture(text: string, style: LabelStyle = {}): LabelTexture
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = color;
-    context.fillText(text, canvas.width / 2, HEIGHT / 2 + 4, canvas.width - 16);
+    context.fillText(text, canvas.width / 2, HEIGHT / 2 + 8, canvas.width - 32);
     if (strike) {
-      context.fillRect(8, HEIGHT / 2 - 3, canvas.width - 16, 7);
+      // a heavy red bar, wider than the word: struck out at a glance
+      context.fillStyle = STRIKE;
+      context.fillRect(0, HEIGHT / 2 - 12, canvas.width, 24);
     }
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  texture.minFilter = LinearFilter;
-  texture.generateMipmaps = false;
+  // mipmaps and anisotropy keep distant and floor-flat labels from shimmering
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
   const entry = { texture, aspect: canvas.width / HEIGHT };
   cache.set(key, entry);
   return entry;

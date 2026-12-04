@@ -7,6 +7,7 @@ import { canEnterFuture } from '@/domain/completion';
 import { ASSISTANCE_MODES, ROUTES } from '@/domain/constants';
 import { isAssistanceMode } from '@/domain/guards';
 import type { AssistanceMode } from '@/domain/types';
+import { useTourStore } from '@/features/tour/state/tour-store';
 import { useIsHydrated } from '@/state/hydration';
 import { selectStorageAvailable, useVisitorStore, visitorStore } from '@/state/visitor-store';
 import {
@@ -42,6 +43,15 @@ const assistanceHints: Record<AssistanceMode, string> = {
 /** Clippy mode re-opens a dismissed AURA after this delay. */
 const CLIPPY_RETURN_MS = 6_000;
 
+/** On the tour, an automatic bubble leaves after this long (paused while hovered or focused). */
+export const BUBBLE_MS = 9_000;
+
+/** What AURA says on the tour when the visitor calls her: never the old site's atrium lines. */
+const TOUR_HELP: CuratorMessage = {
+  title: 'I am AURA, your guide',
+  text: 'Select a glowing marker to walk there. I speak up when it saves you a mistake.',
+};
+
 /** A modal dialog is open: AURA must not pop up over it. */
 function isModalOpen(): boolean {
   return document.querySelector('dialog[open]:modal, [aria-modal="true"]') !== null;
@@ -62,6 +72,15 @@ export function Aura() {
   const [alerts, setAlerts] = useState(0);
   const muted = useSyncExternalStore(subscribeToMuted, getMuted, getServerMuted);
   const onTour = path === '/';
+  const tourStarted = useTourStore((state) => state.started);
+  const tourOverlay = useTourStore((state) => state.overlay);
+  // On the tour she waits for the visit to start and never speaks over a dialog.
+  const held = onTour && (!tourStarted || tourOverlay !== null);
+  const [manual, setManual] = useState(false);
+  const [unread, setUnread] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const pending = useRef<CuratorMessage>(undefined);
   const clippyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const widget = useRef<HTMLElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -88,21 +107,68 @@ export function Aura() {
       }
       // An automatic update must not replace a control someone is using.
       if (panel.current?.contains(document.activeElement)) return;
-      if (getMuted() || isModalOpen()) return;
+      if (getMuted()) return;
+      const tour = useTourStore.getState();
+      const tourPath = path === '/';
+      // Title screen: launcher only, nothing automatic.
+      if (tourPath && !tour.started) return;
       const next = getAutomaticPrompt(event, state.preferences.assistance, lastAutomatic.current, performance.now());
       if (!next) return;
       lastAutomatic.current = next;
       clearTimeout(clippyTimer.current);
+      if (!tourPath && isModalOpen()) {
+        // Older pages: the dialog that caused this is closing. Speak once it has, instead of over it.
+        const message = next.message;
+        const speakWhenClosed = (attempt: number) => {
+          if (!isModalOpen()) {
+            setManual(false);
+            setPrompt(message);
+            setAlerts((count) => count + 1);
+          } else if (attempt < 20) {
+            setTimeout(() => speakWhenClosed(attempt + 1), 150);
+          }
+        };
+        setTimeout(() => speakWhenClosed(0), 0);
+        return;
+      }
+      if (tourPath && (tour.overlay !== null || isModalOpen())) {
+        // A dialog is open: keep the line for later and show an unread dot on the launcher.
+        pending.current = next.message;
+        setUnread(true);
+        return;
+      }
+      setManual(false);
       setPrompt(next.message);
       setAlerts((count) => count + 1);
     });
   }, [path]);
 
+  // The dialog closed: say what she kept back.
   useEffect(() => {
-    if (!canGreet) return;
+    if (held || !pending.current) return;
+    const message = pending.current;
+    pending.current = undefined;
+    const timer = setTimeout(() => {
+      setUnread(false);
+      setManual(false);
+      setPrompt(message);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [held]);
+
+  // Bubbles leave on their own, except in Clippy mode and while hovered or focused.
+  useEffect(() => {
+    if (!onTour || !visible || manual || held || hovered || focused || assistance === 'clippy') return;
+    const timer = setTimeout(() => setPrompt(null), BUBBLE_MS);
+    return () => clearTimeout(timer);
+  }, [onTour, visible, manual, held, hovered, focused, assistance]);
+
+  useEffect(() => {
+    // The tour greets visitors itself (see TourMascotBridge); the old site's welcome is not for '/'.
+    if (!canGreet || onTour) return;
     const event = getRouteEvent(path);
     if (event) emitCuratorEvent(event);
-  }, [path, canGreet]);
+  }, [path, canGreet, onTour]);
 
   useEffect(() => {
     return visitorStore.subscribe((current, previous) => {
@@ -149,11 +215,12 @@ export function Aura() {
   function dismiss() {
     if (panel.current?.contains(document.activeElement)) launcher.current?.focus();
     setPrompt(null);
+    setManual(false);
     clearTimeout(clippyTimer.current);
     // Clippy mode is deliberately persistent: she comes back on her own.
     if (visitorStore.getState().preferences.assistance === 'clippy' && !getMuted()) {
       clippyTimer.current = setTimeout(() => {
-        if (getMuted() || isModalOpen() || visitorStore.getState().preferences.assistance !== 'clippy') return;
+        if (getMuted() || isModalOpen() || useTourStore.getState().overlay !== null || visitorStore.getState().preferences.assistance !== 'clippy') return;
         setPrompt({
           title: 'It looks like you closed me!',
           text: 'Would you like help closing me? Move the frequency slider down to send me back to 2046, or mute me.',
@@ -164,11 +231,18 @@ export function Aura() {
   }
 
   function summon() {
-    if (visible) {
+    if (visible && (manual || !onTour)) {
       dismiss();
       return;
     }
-    setPrompt(contextualHelp.current ?? getManualHelp(path, visitorStore.getState()));
+    if (pending.current) {
+      setPrompt(pending.current);
+      pending.current = undefined;
+    } else if (!visible) {
+      setPrompt(onTour ? (contextualHelp.current ?? TOUR_HELP) : (contextualHelp.current ?? getManualHelp(path, visitorStore.getState())));
+    }
+    setUnread(false);
+    setManual(true);
   }
 
   return (
@@ -177,6 +251,14 @@ export function Aura() {
         ref={widget}
         aria-label="Museum curator"
         className={onTour ? `${styles.widget} ${styles.tour}` : styles.widget}
+        data-bubble={(onTour && !manual) || undefined}
+        data-under-dialog={(onTour && tourOverlay !== null) || undefined}
+        onPointerEnter={() => setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        }}
         data-alert={alerts % 2 === 0 ? 'even' : 'odd'}
         data-muted={muted || undefined}
         onKeyDown={(event) => {
@@ -192,11 +274,13 @@ export function Aura() {
           ref={launcher}
           onClick={summon}
           disabled={!hydrated}
-          aria-expanded={visible !== null}
+          aria-expanded={visible !== null && !(held && !manual)}
           aria-controls={panelId}
+          aria-label={unread ? 'AURA, new message' : undefined}
         >
           <span className={styles.emblem} aria-hidden="true">✦</span>
-          AURA
+          <span className={styles.name}>AURA</span>
+          {unread && <span className={styles.unread} aria-hidden="true" />}
           {muted && <span className={styles.mutedTag}>muted</span>}
         </button>
         <section
@@ -204,7 +288,7 @@ export function Aura() {
           id={panelId}
           aria-labelledby={headingId}
           className={styles.panel}
-          hidden={visible === null}
+          hidden={visible === null || (held && !manual)}
         >
           <button type="button" className={styles.dismiss} onClick={dismiss} aria-label="Minimise AURA">
             <span aria-hidden="true">–</span>
@@ -234,7 +318,7 @@ export function Aura() {
               )}
             </div>
           </div>
-          <div className={styles.preferences}>
+          <div className={styles.preferences} hidden={onTour && !manual}>
             <label htmlFor={frequencyId}>
               How often AURA speaks: <strong>{assistanceLabels[assistance]}</strong>
             </label>
@@ -273,7 +357,7 @@ export function Aura() {
           </div>
         </section>
         <div role="status" className="sr-only">
-          {visible ? `${visible.title}. ${visible.text}` : ''}
+          {visible && !(held && !manual) ? `${visible.title}. ${visible.text}` : ''}
         </div>
       </aside>
       {/* In-flow room after the page, sized to the fixed widget's footprint by the effect above. */}

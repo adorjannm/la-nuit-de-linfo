@@ -1,5 +1,14 @@
 # Ctrl+Alt+Lab — GAIA-46, a simulated city sensor
 
+## Jury: two minutes
+
+1. Open `/?demo=1&at=planet:item-0` (the 3D tour, Planet room). GAIA-46 is the wall-mounted unit on the left wall; click it (or select it with the keyboard) to open its panel.
+2. Read the identity, watch the temperature, humidity and PM2.5 update by themselves and the live chart with the 35 °C threshold.
+3. Press **Simulate a Threshold Breach**: the alert appears at once, and in the room the LED turns red, a warning ring pulses and a wall strip lights red. **Reset to normal** returns it.
+4. The device's own page: `/challenges/gaia-46/` shows the same simulated sensor full-page, with its breach button.
+
+All data is simulated and labelled as such.
+
 [Official brief](https://www.nuitdelinfo.com/defis/01a21de8-b424-7777-ba0f-f255a4769b1a): give life to an imaginary connected object, as a digital twin inside the team's site.
 
 **Where:**

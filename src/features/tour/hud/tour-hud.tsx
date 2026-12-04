@@ -50,18 +50,25 @@ function useArrivalOverlays(): void {
   );
 }
 
-/** The room whose intro is on show, for a few seconds after walking in. */
+/** The room whose intro is on show: about six seconds after walking in, or until the visitor's first move. */
 function useRoomIntro(): TopicId | null {
   const [intro, setIntro] = useState<TopicId | null>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = useTourStore.subscribe((state, previous) => {
       const room = state.location.room;
-      if (room === previous.location.room) return;
+      if (room === previous.location.room) {
+        const moved = (state.travel !== null && previous.travel === null) || state.teleports !== previous.teleports;
+        if (moved) {
+          clearTimeout(timer);
+          setIntro(null);
+        }
+        return;
+      }
       clearTimeout(timer);
       if (isTopicRoom(room) && state.started) {
         setIntro(room);
-        timer = setTimeout(() => setIntro(null), 9000);
+        timer = setTimeout(() => setIntro(null), 6000);
       } else setIntro(null);
     });
     return () => {
@@ -76,6 +83,12 @@ function TopBar({ room }: { room: RoomId }) {
   const deletions = useTourStore((state) => state.deletions);
   const openOverlay = useTourStore((state) => state.openOverlay);
   const [menu, setMenu] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const open = (overlay: 'map' | 'intro' | 'settings') => {
+    setSheet(false);
+    setMenu(false);
+    openOverlay(overlay);
+  };
   const currentIndex = ROOM_IDS.indexOf(room);
   return (
     <header className={styles.topBar}>
@@ -99,21 +112,39 @@ function TopBar({ room }: { room: RoomId }) {
           );
         })}
       </ol>
-      <nav className={styles.tools} aria-label="Visit tools">
-        <button type="button" className={styles.ghost} onClick={() => openOverlay('map')}>
+      <nav
+        className={styles.tools}
+        aria-label="Visit tools"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !(menu || sheet)) return;
+          setMenu(false);
+          setSheet(false);
+        }}
+      >
+        <button
+          type="button"
+          className={`${styles.ghost} ${styles.menuButton}`}
+          data-testid="hud-menu"
+          aria-expanded={sheet}
+          onClick={() => setSheet(!sheet)}
+        >
+          Menu
+        </button>
+        <div className={styles.toolItems} data-open={sheet}>
+        <button type="button" className={styles.ghost} onClick={() => open('map')}>
           Map
         </button>
-        <button type="button" className={styles.ghost} onClick={() => openOverlay('intro')}>
+        <button type="button" className={styles.ghost} onClick={() => open('intro')}>
           Help
         </button>
-        <button type="button" className={styles.ghost} onClick={() => openOverlay('settings')}>
+        <button type="button" className={styles.ghost} onClick={() => open('settings')}>
           Settings
         </button>
         <div className={styles.menuWrap}>
           <button type="button" className={styles.ghost} aria-expanded={menu} onClick={() => setMenu(!menu)}>
             More
           </button>
-          {menu && (
+          {(menu || sheet) && (
             <ul className={styles.menu}>
               {MENU_LINKS.map((link) => (
                 <li key={link.href}>
@@ -122,6 +153,7 @@ function TopBar({ room }: { room: RoomId }) {
               ))}
             </ul>
           )}
+        </div>
         </div>
       </nav>
     </header>
@@ -140,6 +172,7 @@ function Places({ room }: { room: RoomId }) {
   const location = useTourStore((state) => state.location);
   const travel = useTourStore((state) => state.travel);
   const requestMove = useTourStore((state) => state.requestMove);
+  const openOverlay = useTourStore((state) => state.openOverlay);
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
   const [toggled, setOpen] = useState<boolean | null>(null);
   const open = toggled ?? wide;
@@ -167,7 +200,10 @@ function Places({ room }: { room: RoomId }) {
                     aria-current={current ? 'location' : undefined}
                     aria-disabled={info.sealed ? true : undefined}
                     onClick={() => {
-                      if (!info.sealed) requestMove({ room, waypoint: waypoint.id });
+                      if (info.sealed) return;
+                      requestMove({ room, waypoint: waypoint.id });
+                      // On a phone the open list covers the panel of the place just chosen: fold it.
+                      if (!wide) setOpen(false);
                     }}
                   >
                     <span>{info.name}</span>
@@ -176,6 +212,13 @@ function Places({ room }: { room: RoomId }) {
                 </li>
               );
             })}
+          {room === 'planet' && (
+            <li>
+              <button type="button" className={styles.place} data-testid="place-device" data-kind="device" onClick={() => openOverlay('device')}>
+                <span>GAIA-46 sensor (connected device)</span>
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </nav>
@@ -268,6 +311,7 @@ export function TourHud() {
   const sceneStatus = useTourStore((state) => state.sceneStatus);
   const motion = useTourStore((state) => state.settings.motion);
   const start = useTourStore((state) => state.start);
+  const openOverlay = useTourStore((state) => state.openOverlay);
   useArrivalOverlays();
   const intro = useRoomIntro();
 
@@ -303,11 +347,16 @@ export function TourHud() {
             <button type="button" className={styles.primary} data-testid="enter-museum" onClick={start}>
               Enter the museum
             </button>
+            <button type="button" className={styles.ghost} data-testid="how-it-works" onClick={() => openOverlay('intro')}>
+              How it works
+            </button>
           </div>
+          <p className={styles.dim}>Mouse, touch or keyboard. About ten minutes. Sound is optional.</p>
           {sceneStatus === 'unavailable' && (
             <p className={styles.dim}>3D is not available on this device. The whole visit works from the Places list.</p>
           )}
         </main>
+        {overlay === 'intro' && <IntroOverlay />}
       </div>
     );
   }
@@ -315,6 +364,9 @@ export function TourHud() {
   const standing = travel === null ? getWaypoint(location.room, location.waypoint) : undefined;
   const topicRoom = isTopicRoom(room) ? room : null;
   const destination = travel ? getWaypoint(travel.room, travel.waypoint) : undefined;
+  const panel =
+    standing !== undefined &&
+    ((topicRoom !== null && (standing.kind === 'exhibit' || standing.id === 'gate')) || (room === 'shop' && standing.id === 'shelf'));
   const announcement = travel
     ? `Walking to ${destination ? placeInfo(travel.room, destination, deletions).name : roomName(travel.room)}`
     : `Arrived at ${standing ? placeInfo(location.room, standing, deletions).name : roomName(location.room)}, ${roomName(location.room)}`;
@@ -334,7 +386,7 @@ export function TourHud() {
       {overlay === null && standing && topicRoom && standing.id === 'gate' && <GatePanel topicId={topicRoom} />}
       {overlay === null && standing && room === 'shop' && standing.id === 'shelf' && <ShelfPanel />}
 
-      {intro && intro === room && overlay === null && (
+      {intro && intro === room && overlay === null && !panel && (
         <p className={styles.toast} role="status">
           <strong>{TOPICS[intro].name}.</strong> {TOPICS[intro].intro}
         </p>

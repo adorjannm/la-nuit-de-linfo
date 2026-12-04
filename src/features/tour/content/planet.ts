@@ -120,7 +120,7 @@ export const planet: TopicContent = {
   future: {
     headline: 'A warmer world that learned to steady itself',
     summary:
-      'The traveller saw a planet still bearing the marks of rising temperatures, with real losses along the way. But the worst was avoided: power came mostly from the sun and wind, wild places were being given back room, and countries kept the habit of measuring themselves against shared goals.',
+      'The record shows a planet still bearing the marks of rising temperatures, with real losses along the way. But the worst was avoided: power came mostly from the sun and wind, wild places were being given back room, and countries kept the habit of measuring themselves against shared goals.',
     baseline: 74,
     milestones: [
       {
@@ -133,7 +133,7 @@ export const planet: TopicContent = {
             itemId: 'planet-cheap-solar',
             effect: 'delayed',
             yours:
-              'Solar stays a premium choice for years longer, and clean grids arrive decades after the traveller saw them.',
+              'Solar stays a premium choice for years longer, and clean grids arrive decades after the record shows them.',
           },
           {
             itemId: 'planet-paris-agreement',
@@ -191,10 +191,10 @@ export const planet: TopicContent = {
       },
     ],
     verdicts: {
-      better: 'Your 2046 gives the planet more room to breathe than the one the traveller saw.',
-      same: 'Your 2046 keeps the planet on much the same steady course as the one the traveller saw.',
-      worse: 'Your 2046 has a hotter, poorer planet than the one the traveller saw.',
-      collapsed: 'Your 2046 has a planet in deep trouble, with little left of the protections the traveller saw.',
+      better: 'Your 2046 gives the planet more room to breathe than the one on record.',
+      same: 'Your 2046 keeps the planet on much the same steady course as the one on record.',
+      worse: 'Your 2046 has a hotter, poorer planet than the one on record.',
+      collapsed: 'Your 2046 has a planet in deep trouble, with little left of the protections on record.',
     },
   },
 };

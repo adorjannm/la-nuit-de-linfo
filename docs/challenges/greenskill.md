@@ -1,5 +1,15 @@
 # GreenSkill — `greenskill-analyser`
 
+## Jury: two minutes
+
+1. Open `.claude/skills/greenskill-analyser/SKILL.md`: the metadata (`name`, and a `description` with the trigger phrases, for example "reduce the resource consumption of this code" and `/greenskill-analyser`) and the workflow: find, fix the most valuable case, measure the same way before and after.
+2. Read **Applied to the museum** below for the findings and measurements.
+3. Note: the measured evidence below concerns the earlier gallery pages and shared state. The next candidate in the 3D tour (`src/features/tour/`) is listed under **Next candidate in the tour**; it is not yet measured.
+
+## Next candidate in the tour (not yet measured)
+
+`src/features/tour/state/tour-store.ts` (persist storage, `localStorage.setItem` near line 175): Zustand's `persist` serialises the `partialize`d record and calls `setItem` on every `set()`, including changes to fields that are not persisted (`overlay`, `travel`, `sceneStatus`, `compareTopic`), so opening or closing a panel and every travel step rewrite an identical record. Pattern: redundant storage I/O. Smallest fix: keep the last serialised string in the storage adapter and skip `setItem` when it is unchanged. Measurement: `scripts/browser-probe.js` counts Web Storage writes during the same scripted walk through one room, before and after.
+
 GreenSkill is a Claude skill. It finds code in MUSEUM 2046 that wastes CPU, memory, storage or network I/O, or download size. It fixes the most valuable case with the smallest safe change, and it measures with the same command before and after. It reports neutral results honestly and never claims energy savings it did not measure. [Official challenge brief](https://www.nuitdelinfo.com/defis/01a21f23-42c9-7c60-89c8-11ec0c8b6ee4)
 
 **Skill:** `.claude/skills/greenskill-analyser/`

@@ -1,8 +1,9 @@
 'use client';
 
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
+import { Vector3 } from 'three';
 import {
   Suspense,
   useCallback,
@@ -22,11 +23,19 @@ import styles from '../tour.module.css';
 import { CameraRig, turnHead } from './camera-rig';
 import { Atmosphere, LightRig, RIG_CASTS_SHADOWS } from './light-rig';
 import { Waypoints } from './waypoints';
+import { AdaptiveQuality, adaptiveState, maxAdaptiveLevel, refreshShadows, rememberedLevel } from './adaptive';
+import { disposeHoloMaterials } from '../kit/hologram';
+import { disposeLabelTextures } from '../kit/label-texture';
+import { disposeKitMaterials } from '../kit/materials';
 
 const DRAG_SENSITIVITY = 0.0042;
 const MAX_MOUNTED = 3;
-/** A lost context that has not come back after this long is gone for good. */
-const CONTEXT_GRACE_MS = 4000;
+/**
+ * A lost context that has not come back after this long is gone for good. Generous on purpose: a
+ * busy GPU (a room compiling its shaders on integrated graphics) can take several seconds to hand
+ * the context back, and giving up early costs the visitor the whole 3D view.
+ */
+const CONTEXT_GRACE_MS = 10000;
 
 function subscribeVisibility(notify: () => void): () => void {
   document.addEventListener('visibilitychange', notify);
@@ -56,6 +65,36 @@ function ContextWatch() {
   return null;
 }
 
+/** The room behind is worth drawing only from this close to its door, or while looking back at it. */
+const DOOR_NEAR = 9.5;
+const DOOR_FAR = 11.5;
+const LOOK_BACK = 0.35;
+const LOOK_AWAY = 0.1;
+const gaze = new Vector3();
+
+interface DoorWatchProps {
+  room: RoomId;
+  onBehind: (visible: boolean) => void;
+}
+
+/**
+ * Tells the scene whether the room behind the visitor can be seen: they stand near its door or
+ * look towards it. Rooms run along -z, so the previous room is at +z.
+ */
+function DoorWatch({ room, onBehind }: DoorWatchProps) {
+  const last = useRef(false);
+  useFrame(({ camera }) => {
+    const was = last.current;
+    camera.getWorldDirection(gaze);
+    const close = camera.position.z > roomOriginZ(room) - (was ? DOOR_FAR : DOOR_NEAR);
+    const visible = close || gaze.z > (was ? LOOK_AWAY : LOOK_BACK);
+    if (visible === was) return;
+    last.current = visible;
+    onBehind(visible);
+  });
+  return null;
+}
+
 function RoomSlot(props: RoomProps) {
   const Room = ROOMS[props.roomId];
   return (
@@ -81,18 +120,29 @@ export default function TourScene({ quality, reducedMotion }: TourSceneProps) {
   const started = useTourStore((state) => state.started);
   const visible = useSyncExternalStore(subscribeVisibility, isVisible, assumeVisible);
 
+  const [level, setLevel] = useState(rememberedLevel);
+  const [behind, setBehind] = useState(false);
+  const viewport = useRef<HTMLDivElement | null>(null);
   const fade = useRef<HTMLDivElement | null>(null);
   const drag = useRef({ active: false, x: 0, y: 0 });
 
-  // The camera's room, where it is heading, then the neighbours it can see into.
+  // The camera's room, where it is heading, the room through an open gate, and the room behind
+  // only while the visitor can see it.
   const mounted: RoomId[] = [cameraRoom];
   const consider = (room: RoomId | null) => {
     if (room && !mounted.includes(room) && mounted.length < MAX_MOUNTED) mounted.push(room);
   };
   consider(travelRoom);
-  if (isGateOpen(cameraRoom, deletions)) consider(nextRoom(cameraRoom));
-  consider(previousRoom(cameraRoom));
+  const gateOpen = isGateOpen(cameraRoom, deletions);
+  if (gateOpen) consider(nextRoom(cameraRoom));
+  if (behind) consider(previousRoom(cameraRoom));
   mounted.sort((a, b) => roomOriginZ(b) - roomOriginZ(a));
+  const mountedKey = mounted.join(' ');
+
+  // Shadows are drawn on request: ask again when what casts them changes.
+  useEffect(() => {
+    refreshShadows(90);
+  }, [mountedKey, gateOpen, level]);
 
   useEffect(() => {
     const move = (event: PointerEvent) => {
@@ -117,6 +167,8 @@ export default function TourScene({ quality, reducedMotion }: TourSceneProps) {
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
+    // One finger looks around; a second finger does not hijack the drag.
+    if (!event.isPrimary) return;
     drag.current.active = true;
     drag.current.x = event.clientX;
     drag.current.y = event.clientY;
@@ -135,9 +187,28 @@ export default function TourScene({ quality, reducedMotion }: TourSceneProps) {
   }, []);
 
   const full = quality === 'full';
+  const maxLevel = maxAdaptiveLevel(full);
+  const adaptive = adaptiveState(Math.min(level, maxLevel), full);
+
+  // The stage root tells tests and the lead what the engine settled on.
+  useEffect(() => {
+    const stage = viewport.current?.closest<HTMLElement>('[data-testid="tour-stage"]');
+    if (stage) stage.dataset.quality = adaptive.label;
+  }, [adaptive.label]);
+
+  // The kit caches its materials and textures for the whole visit: free them with the scene.
+  useEffect(
+    () => () => {
+      disposeKitMaterials();
+      disposeLabelTextures();
+      disposeHoloMaterials();
+    },
+    [],
+  );
 
   return (
     <div
+      ref={viewport}
       className={styles.viewport}
       role="application"
       aria-label="3D view of the museum. Drag or use the arrow keys to look around; use the guide to move."
@@ -147,16 +218,17 @@ export default function TourScene({ quality, reducedMotion }: TourSceneProps) {
     >
       <Canvas
         className={styles.canvas}
-        dpr={[1, full ? 1.75 : 1]}
+        dpr={adaptive.dpr}
         shadows={full && RIG_CASTS_SHADOWS}
         frameloop={visible ? 'always' : 'never'}
         gl={{ antialias: full, powerPreference: 'high-performance' }}
         camera={{ fov: 62, near: 0.1, far: 140, position: [0, 5.6, -2.6] }}
-        onCreated={() => useTourStore.getState().setSceneStatus('ready')}
       >
+        <AdaptiveQuality level={Math.min(level, maxLevel)} maxLevel={maxLevel} onLevel={setLevel} />
         <ContextWatch />
+        <DoorWatch room={cameraRoom} onBehind={setBehind} />
         <Atmosphere room={cameraRoom} />
-        <LightRig room={cameraRoom} quality={quality} />
+        <LightRig room={cameraRoom} quality={quality} shadows={adaptive.shadows} />
         <CameraRig onFade={onFade} reducedMotion={reducedMotion} onRoom={setCameraRoom} />
         <Suspense fallback={null}>
           {mounted.map((id) => (
@@ -174,7 +246,11 @@ export default function TourScene({ quality, reducedMotion }: TourSceneProps) {
         ) : null}
         {full ? (
           <EffectComposer multisampling={0}>
-            <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.15} intensity={0.7} />
+            {adaptive.bloom ? (
+              <Bloom mipmapBlur levels={5} resolutionScale={0.5} luminanceThreshold={1} luminanceSmoothing={0.15} intensity={0.7} />
+            ) : (
+              <></>
+            )}
             <Vignette offset={0.28} darkness={0.5} />
             <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
           </EffectComposer>
