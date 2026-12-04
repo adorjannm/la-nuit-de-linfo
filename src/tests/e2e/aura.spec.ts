@@ -2,43 +2,33 @@ import { expect, test } from '@playwright/test';
 import { GALLERY_IDS, ROUTES, STATIONS, VISITOR_STORAGE_KEY, galleryRoute } from '../../domain/constants';
 import { createInitialVisitorState } from '../../domain/visitor';
 
-test('default welcome is non-modal, announces once and can be reopened and dismissed with keys', async ({ page }) => {
+test('on the tour title screen AURA stays a launcher and never says the old site lines', async ({ page }) => {
   await page.goto(ROUTES.entrance);
   const curator = page.getByRole('complementary', { name: 'Museum curator' });
   const launcher = curator.getByRole('button', { name: 'AURA', exact: true });
-  await expect(curator.getByRole('heading', { name: 'Welcome, time traveler' })).toBeVisible();
-  await expect(curator.getByRole('status')).toContainText('Welcome, time traveler');
-  expect(await curator.locator(':focus').count()).toBe(0);
-
-  const explore = page.getByRole('button', { name: 'Explore freely' });
-  await explore.focus();
-  await expect(launcher).toHaveAttribute('aria-expanded', 'true');
-  await expect(explore).toBeFocused();
-
-  await launcher.focus();
-  await page.keyboard.press('Tab');
-  await expect(curator.getByRole('button', { name: 'Minimise AURA' })).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(launcher).toBeFocused();
+  await expect(launcher).toBeEnabled();
   await expect(launcher).toHaveAttribute('aria-expanded', 'false');
   await expect(curator.getByRole('status')).toBeEmpty();
+  await expect(curator).not.toContainText(/atrium|six galleries|credits/i);
 
-  await page.keyboard.press('Enter');
-  await expect(curator.getByRole('heading', { name: 'Welcome, time traveler' })).toBeVisible();
-  await expect(launcher).toBeFocused();
+  // Selecting the launcher opens her help with the settings as a popover.
+  await launcher.click();
+  await expect(curator.getByRole('heading', { name: 'I am AURA, your guide' })).toBeVisible();
+  await expect(curator.getByRole('slider', { name: /How often AURA speaks/ })).toBeVisible();
+  await expect(curator.locator('a[href^="/museum"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(launcher).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('Guided respects the cross-route cooldown and Silent persists without hiding manual help', async ({ page }) => {
   await page.clock.install();
-  await page.goto(ROUTES.entrance);
+  await page.goto(ROUTES.museum);
   const curator = page.getByRole('complementary', { name: 'Museum curator' });
   const launcher = curator.getByRole('button', { name: 'AURA', exact: true });
   const frequency = curator.getByRole('slider', { name: /How often AURA speaks/ });
   const planet = page.getByRole('navigation', { name: 'Floor plan' }).getByRole('link', { name: /^The Planet/ });
   await expect(frequency).toHaveValue('1');
   await frequency.fill('2');
-  await curator.getByRole('link', { name: 'Go to the atrium' }).click();
-  await expect(page).toHaveURL(ROUTES.museum);
   await planet.click();
   await expect(page).toHaveURL(galleryRoute('planet'));
   await expect(launcher).toHaveAttribute('aria-expanded', 'false');

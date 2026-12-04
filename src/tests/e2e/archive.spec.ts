@@ -214,7 +214,7 @@ test('AURA answers a find in Discreet and points to the field notes', async ({ p
   await openAtrium(page);
   const curator = page.getByRole('complementary', { name: 'Museum curator' });
   await expect(curator.getByRole('heading', { name: 'Welcome, time traveler' })).toBeVisible();
-  await curator.getByRole('button', { name: 'Dismiss AURA' }).click();
+  await curator.getByRole('button', { name: 'Minimise AURA' }).click();
   // Past AURA's eight-second pause between unprompted lines.
   await page.clock.fastForward(8_100);
 
