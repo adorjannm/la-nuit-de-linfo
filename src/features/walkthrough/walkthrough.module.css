@@ -1,4 +1,5 @@
 .walkthrough {
+  position: relative;
   --walkthrough-green: #15362c;
   --walkthrough-text: #e4f3e8;
   --walkthrough-edge: #80ae96;
@@ -24,6 +25,7 @@
 
 .instructions {
   position: absolute;
+  z-index: 1;
   inset-block-start: .85rem;
   inset-inline-start: .85rem;
   inset-inline-end: .85rem;
@@ -35,6 +37,14 @@
   background: #172a23ed;
   font-size: .8125rem;
   pointer-events: none;
+}
+
+.instructions span {
+  display: block;
+}
+
+.instructions span[aria-hidden="true"] {
+  visibility: hidden;
 }
 
 .sceneNotice {
@@ -109,7 +119,7 @@
 
 .location {
   grid-column: 1 / -1;
-  color: var(--museum-ink-muted);
+  color: var(--ink-soft);
   font-size: .85rem;
 }
 
@@ -127,9 +137,10 @@
   min-height: 2.75rem;
   height: 100%;
   padding: .45rem .65rem;
-  border: 1px solid var(--museum-line);
+  border: 1px solid var(--rule-strong);
   border-radius: .2rem;
-  background: #fffcf6;
+  background: var(--surface-sunken);
+  color: var(--ink);
   text-align: start;
   font-weight: 650;
   cursor: pointer;
@@ -142,7 +153,7 @@
 
 .stations button:hover:not(:disabled),
 .strategy:hover:not(:disabled) {
-  background: var(--museum-limestone);
+  background: var(--surface-raised);
 }
 
 .stations button[aria-pressed="true"] {
@@ -155,12 +166,20 @@
   background: var(--museum-forest);
 }
 
-.strategy { color: var(--museum-forest); }
+.strategy { border-color: var(--rule-strong); color: var(--ink); }
 .stage button:disabled,
 .stationNav button:disabled { cursor: default; opacity: .6; }
 
 @media (max-width: 40rem) {
+  .instructions {
+    position: static;
+    max-width: 100%;
+    margin-block-end: .5rem;
+  }
+
   .stage { min-block-size: clamp(20rem, 49svh, 30rem); }
+  .exhibitPrompt { display: grid; }
+  .exhibitButton { justify-self: start; }
   .stationNav { grid-template-columns: minmax(0, 1fr); }
   .strategy { justify-self: start; }
 }

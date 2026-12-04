@@ -7,6 +7,7 @@ import { STATIONS, galleryRoute } from '@/domain/constants';
 import type { Gallery, Station } from '@/domain/types';
 import { emitCuratorEvent } from '@/features/aura/events';
 import { GalleryShell, type GalleryRoomProps } from '@/features/gallery/gallery-shell';
+import type { WalkthroughView } from './walkthrough-scene';
 import styles from './walkthrough.module.css';
 
 const WalkthroughScene = dynamic(() => import('./walkthrough-scene'), { ssr: false });
@@ -17,12 +18,20 @@ const stationNames: Record<Station, string> = {
   future: 'Future',
 };
 
+const viewLabels: Record<WalkthroughView, string> = {
+  'third-person': 'Third-person view',
+  transitioning: 'Switching to first person…',
+  'first-person': 'First-person view',
+};
+
 function WalkthroughRoom({ exhibits, progress, ready, onOpenStation, onOpenDilemma }: GalleryRoomProps) {
   const [sceneStatus, setSceneStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [destination, setDestination] = useState<Station | null>(null);
   const [arrived, setArrived] = useState<Station | null>(null);
+  const [view, setView] = useState<WalkthroughView>('third-person');
   const reducedMotion = useReducedMotion() === true;
-  const currentStation = sceneStatus !== 'ready' || reducedMotion ? destination : arrived;
+  const atDestination = sceneStatus !== 'ready' || reducedMotion || arrived === destination;
+  const currentStation = atDestination ? destination : null;
   const currentExhibit = currentStation ? exhibits[currentStation] : null;
   const location = currentStation
     ? `Arrived at the ${stationNames[currentStation]} station`
@@ -40,13 +49,20 @@ function WalkthroughRoom({ exhibits, progress, ready, onOpenStation, onOpenDilem
 
   return (
     <section className={styles.walkthrough} aria-label="Planet walkthrough">
-      <div className={styles.stage}>
+      {sceneStatus === 'ready' && (
+        <p className={styles.instructions}>
+          <strong>{viewLabels[view]}</strong>
+          <span aria-hidden={view === 'transitioning'}>Drag to look around. Select a plinth to walk over.</span>
+        </p>
+      )}
+      <div className={styles.stage} data-testid="walkthrough-stage" data-view={sceneStatus === 'ready' ? view : undefined}>
         <div className={styles.canvas} aria-hidden="true">
           <WalkthroughScene
             destination={destination}
             arrived={currentStation}
             onSelectStation={chooseStation}
             onArrive={setArrived}
+            onViewChange={setView}
             onAvailabilityChange={handleAvailabilityChange}
             reducedMotion={reducedMotion}
           />
@@ -56,9 +72,6 @@ function WalkthroughRoom({ exhibits, progress, ready, onOpenStation, onOpenDilem
             {sceneStatus === 'loading' ? 'Loading the room…' : '3D is unavailable on this device.'}
             <p>Use the station buttons to explore the exhibits.</p>
           </div>
-        )}
-        {sceneStatus === 'ready' && (
-          <p className={styles.instructions}>Drag to look around. Select a plinth to walk over.</p>
         )}
         {currentStation && currentExhibit && (
           <div className={styles.exhibitPrompt}>

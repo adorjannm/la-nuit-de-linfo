@@ -6,6 +6,7 @@ The team wants to evaluate whether moving a visible character through an exhibit
 
 - Add an experimental walkable room at `/museum/planet/walkthrough/` with an entry link in the Planet gallery.
 - Let visitors walk to exhibit plinths, drag to look around, and open the existing exhibits from holographic prompts.
+- Start behind the avatar and move to eye level when a visitor selects their first destination.
 - Keep keyboard and touch station controls available and share progress and AURA interactions with the Planet gallery.
 
 ## Capabilities
