@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sources } from '@/content/sources';
 import { planetGallery } from '@/content/galleries/planet';
+import { GALLERY_IDS } from '@/domain/constants';
 import type { Gallery, Source } from '@/domain/types';
 import { PUBLISHED_GALLERIES } from './published-galleries';
 import {
@@ -138,8 +139,8 @@ describe('published museum sources', () => {
     for (const g of PUBLISHED_GALLERIES) expect(galleryExhibits(g)).toHaveLength(5);
   });
 
-  it('lists Planet and Essentials as rooms, in museum order', () => {
-    expect(index.groups.slice(0, 2).map((g) => g.galleryId)).toEqual(['planet', 'essentials']);
+  it('lists all six galleries as rooms, in museum order', () => {
+    expect(index.groups.map((g) => g.galleryId)).toEqual([...GALLERY_IDS]);
   });
 
   it('only links to https URLs', () => {
