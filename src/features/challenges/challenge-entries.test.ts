@@ -3,8 +3,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { GALLERY_IDS, ROUTES, galleryRoute } from '@/domain/constants';
-import { CHALLENGE_ENTRIES, CHALLENGE_IDS, REPOSITORY_URL, mainBlobUrl } from './challenge-entries';
-import { ARCHIVE_INTAKE_HREF } from './evidence/intake-record';
+import {
+  CHALLENGE_ENTRIES,
+  CHALLENGE_IDS,
+  REPOSITORY_URL,
+  TOUR_HREFS,
+  mainBlobUrl,
+} from './challenge-entries';
 
 // `/challenges/` must never show a dead link. Every linked file and route has to exist in this
 // tree, which is `main` once the change is merged.
@@ -14,6 +19,8 @@ const BLOB_PREFIX = `${REPOSITORY_URL}/blob/main/`;
 const BRIEF_URL = /^https:\/\/www\.nuitdelinfo\.com\/defis\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** A site path with the export's trailing slash, optionally pointing at an element ID. */
 const SITE_PATH = /^\/(?:[a-z0-9-]+\/)*(?:#[a-z0-9-]+)?$/;
+/** The 3D tour's debug deep link: the root page with `demo` and `at` parameters only. */
+const TOUR_LINK = /^\/\?demo=1(?:&at=[a-z]+:[a-z0-9-]+)?$/;
 
 /**
  * Whether a site path (fragment ignored) is an exported page: a static `page.tsx`, or one of the
@@ -70,6 +77,11 @@ describe('CHALLENGE_ENTRIES', () => {
   it('links demos only to pages of this site', () => {
     for (const { id, demos } of CHALLENGE_ENTRIES) {
       for (const { href } of demos) {
+        if (href.startsWith('/?')) {
+          // A deep link into the 3D tour at `/`.
+          expect(href, id).toMatch(TOUR_LINK);
+          continue;
+        }
         // Trailing slash, like every exported route (next.config.ts: trailingSlash).
         expect(href, id).toMatch(SITE_PATH);
         expect(isSitePage(href), `${id}: ${href} is an exported page`).toBe(true);
@@ -102,15 +114,19 @@ describe('CHALLENGE_ENTRIES', () => {
     expect(french.map((entry) => entry.id)).toEqual(['mascot', 'bug-dans-la-matrice']);
   });
 
-  it('links Data Detective through the shared route with a clearly named link (#18)', () => {
-    const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective');
-    const inspector = entry?.demos.find(({ href }) => href === ROUTES.dataDetective);
-    expect(inspector?.label).toContain('Data Detective');
+  it('points every challenge shown in the tour at its feature inside the tour', () => {
+    const hrefs = (id: string) =>
+      CHALLENGE_ENTRIES.find((entry) => entry.id === id)?.demos.map(({ href }) => href);
+    expect(hrefs('mascot')).toEqual([TOUR_HREFS.visit]);
+    expect(hrefs('ctrl-alt-lab')).toEqual([TOUR_HREFS.device]);
+    expect(hrefs('data-detective')).toEqual([TOUR_HREFS.audit]);
+    expect(hrefs('bug-dans-la-matrice')).toEqual([TOUR_HREFS.start]);
   });
 
-  it('starts Data Detective at the figure in The Planet, then opens the inspector', () => {
-    const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective');
-    expect(entry?.demos.map(({ href }) => href)).toEqual([ARCHIVE_INTAKE_HREF, ROUTES.dataDetective]);
+  it('warns about spoilers wherever the Glitch in the Matrix document is linked', () => {
+    const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'bug-dans-la-matrice');
+    expect(entry?.evidenceUrl).toBe(mainBlobUrl('docs/challenges/glitch-in-the-matrix.md'));
+    expect(entry?.demonstrates.toLowerCase()).toContain('spoiler');
   });
 });
 

@@ -23,4 +23,16 @@ export const assets: Record<string, AssetCredit> = {
     modifications: 'Instantiated weight 500, retained the source’s Latin letters, combining marks, and common characters, and converted to WOFF2 using FontTools 4.69.1.',
     alt: '',
   },
+  'bricolage-grotesque-variable': {
+    id: 'bricolage-grotesque-variable',
+    path: '/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2',
+    kind: 'font',
+    title: 'Bricolage Grotesque Variable 5.3.0',
+    author: 'Mathieu Triay (Bricolage Grotesque Project Authors)',
+    sourceUrl: 'https://www.npmjs.com/package/@fontsource-variable/bricolage-grotesque/v/5.3.0',
+    license: 'SIL Open Font License 1.1',
+    licenseUrl: 'https://openfontlicense.org/open-font-license-official-text/',
+    modifications: 'None. Used unmodified, as packaged in the @fontsource-variable/bricolage-grotesque npm package 5.3.0. The Latin weight-axis file is kept in public/assets/fonts/ next to its licence text so the registry has a real file to point at; the tour loads the font from the package.',
+    alt: '',
+  },
 };
