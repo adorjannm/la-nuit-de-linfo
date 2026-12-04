@@ -1,3 +1,4 @@
+import { EXPLORATION_REFLECTION } from '@/content/exhibits/exploration';
 import { ROUTES } from '@/domain/constants';
 import type { Doorway } from './types';
 
@@ -24,7 +25,7 @@ export const ROOM_INFO: Record<RoomId, RoomInfo> = {
   health: { title: 'Health', description: PREPARING, accent: '#7fb6c4' },
   technology: { title: 'Technology', description: PREPARING, accent: '#8f9bd6' },
   culture: { title: 'Culture', description: PREPARING, accent: '#c97a9a' },
-  exploration: { title: 'Exploration', description: PREPARING, accent: '#d4b062' },
+  exploration: { title: 'Exploration', description: `The Final Frontier, from the ocean depths to the Moon. ${EXPLORATION_REFLECTION}`, accent: '#d4b062' },
 };
 
 export function isRoomId(value: string): value is RoomId {
