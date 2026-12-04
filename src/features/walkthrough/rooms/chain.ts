@@ -1,4 +1,5 @@
 import { ROUTES } from '@/domain/constants';
+import { healthRoomIntro } from '@/content/exhibits/health';
 import type { Doorway } from './types';
 
 /*
@@ -21,7 +22,7 @@ const PREPARING = 'This room is being prepared. Walk around, then continue throu
 export const ROOM_INFO: Record<RoomId, RoomInfo> = {
   planet: { title: 'Planet', description: PREPARING, accent: '#6fa883' },
   society: { title: 'Society', description: PREPARING, accent: '#c48b5c' },
-  health: { title: 'Health', description: PREPARING, accent: '#7fb6c4' },
+  health: { title: 'Health', description: healthRoomIntro, accent: '#7fb6c4' },
   technology: { title: 'Technology', description: PREPARING, accent: '#8f9bd6' },
   culture: { title: 'Culture', description: PREPARING, accent: '#c97a9a' },
   exploration: { title: 'Exploration', description: PREPARING, accent: '#d4b062' },

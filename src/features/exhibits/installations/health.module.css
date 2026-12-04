@@ -1,0 +1,230 @@
+/*
+ * Health installations. They sit inside the shared exhibit panel, which may be dark (in a room)
+ * or light, so text keeps the panel's colour and only accents carry the gallery's turquoise.
+ */
+
+.installation {
+  --health-accent: #2fb3a6;
+  display: grid;
+  gap: 0.6rem;
+  margin-block-start: 0.9rem;
+  padding-block-start: 0.8rem;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.kicker {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.note {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.simulated {
+  justify-self: start;
+  padding: 0.15rem 0.5rem;
+  border: 1px dashed var(--health-accent);
+  border-radius: 0.25rem;
+  font-size: 0.78rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.choice {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.choice:hover:not(:disabled) {
+  border-color: var(--health-accent);
+}
+
+.choice[aria-pressed='true'],
+.choice[aria-expanded='true'] {
+  border-color: var(--health-accent);
+  background: color-mix(in srgb, var(--health-accent) 28%, transparent);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--health-accent);
+  outline-offset: 2px;
+}
+
+.choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.cards {
+  display: grid;
+  gap: 0.6rem;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 0.35rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.feedback {
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.feedback:empty {
+  display: none;
+}
+
+.detail {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.detail dt {
+  margin-block-start: 0.3rem;
+  font-weight: 600;
+}
+
+.detail dt:first-child {
+  margin-block-start: 0;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.setting {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.reading {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.chart {
+  width: 100%;
+  max-width: 22rem;
+  height: auto;
+  color: var(--health-accent);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge[data-status='medical'] {
+  background: color-mix(in srgb, var(--health-accent) 35%, transparent);
+}
+
+.trail {
+  display: grid;
+  gap: 0.2rem;
+  padding-inline-start: 1.1rem;
+  list-style: disc;
+}
+
+.steps {
+  display: flex;
+  gap: 0.4rem;
+  list-style: none;
+}
+
+.stepDot {
+  width: 1.6rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.stepDot[aria-current='step'] {
+  background: var(--health-accent);
+}
+
+.pipeline {
+  display: grid;
+  gap: 0.35rem;
+  margin-block-start: 0.2rem;
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.35rem 0.4rem;
+  border-block-start: 3px solid color-mix(in srgb, currentColor 22%, transparent);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  opacity: 0.6;
+}
+
+.stage[data-active='true'] {
+  border-block-start-color: var(--health-accent);
+  opacity: 1;
+}
+
+.stageName {
+  font-weight: 600;
+}
+
+.stageNote {
+  font-size: 0.7rem;
+}
+
+@media (max-width: 34rem) {
+  .stages {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice {
+    transition: none;
+  }
+}
