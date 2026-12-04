@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { RoutePlaceholder } from '@/components/route-placeholder';
+import { beyondEarthGallery } from '@/content/galleries/beyond-earth';
 import { essentialsGallery } from '@/content/galleries/essentials';
+import { humanBodyGallery } from '@/content/galleries/human-body';
+import { humanMindGallery } from '@/content/galleries/human-mind';
+import { livingTogetherGallery } from '@/content/galleries/living-together';
 import { planetGallery } from '@/content/galleries/planet';
 import { GALLERY_IDS } from '@/domain/constants';
 import { isGalleryId } from '@/domain/guards';
@@ -14,6 +18,10 @@ export const dynamicParams = false;
 // Reviewed gallery content (D5/D6). A gallery without content yet renders a placeholder.
 const GALLERIES: Partial<Record<GalleryId, Gallery>> = {
   planet: planetGallery,
+  'human-body': humanBodyGallery,
+  'human-mind': humanMindGallery,
+  'beyond-earth': beyondEarthGallery,
+  'living-together': livingTogetherGallery,
   essentials: essentialsGallery,
 };
 
