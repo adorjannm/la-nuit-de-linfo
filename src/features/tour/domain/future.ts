@@ -2,7 +2,7 @@
  * The decision engine: pure and deterministic. Turns the visitor's erasures into their 2046 and
  * compares it with the witnessed 2046, which is fixed content.
  *
- * Rule: yourIndex(topic) = clamp(baseline(topic) + Σ ripple(erased item)[topic], 0, 100).
+ * Rule: yourIndex(topic) = clamp(baseline(topic) + Σ ripplePoints(ripple(erased item)[topic]), 0, 100).
  * Every erased item can move every topic, so a choice in one room shows up in the others.
  */
 import {
@@ -27,6 +27,18 @@ export const COLLAPSE_DROP = 25;
 /** Mean absolute drift (in index points) that reads as 100 % divergence. */
 export const FULL_DIVERGENCE = 30;
 
+/**
+ * Every ripple is damped before it counts. Seven erasures hit each topic from several rooms at
+ * once; undamped, they would flatten every future. The content keeps the curators' raw weights.
+ */
+export const RIPPLE_SCALE = 0.6;
+
+/** The index points a raw ripple weight is worth. A real effect never rounds down to nothing. */
+export function ripplePoints(raw: number, scale: number = RIPPLE_SCALE): number {
+  const scaled = Math.round(raw * scale);
+  return scaled === 0 ? Math.sign(raw) : scaled;
+}
+
 const SEVERITY: Record<MilestoneEffect, number> = { delayed: 1, diminished: 2, lost: 3 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -48,20 +60,20 @@ export function validDeletions(deletions: Deletions, topics: Record<TopicId, Top
   return valid;
 }
 
-function topicFuture(topic: TopicId, erased: Deletions, topics: Record<TopicId, TopicContent>): TopicFuture {
+function topicFuture(topic: TopicId, erased: Deletions, topics: Record<TopicId, TopicContent>, scale: number): TopicFuture {
   const content = topics[topic];
   const erasedIds = new Set(Object.values(erased));
 
   const contributions: RippleContribution[] = [];
   for (const fromTopic of TOPIC_IDS) {
     const item = topics[fromTopic].items.find((candidate) => candidate.id === erased[fromTopic]);
-    const points = item?.ripple[topic];
-    if (!item || points === undefined || points === 0) continue;
+    const raw = item?.ripple[topic];
+    if (!item || raw === undefined || raw === 0) continue;
     contributions.push({
       itemId: item.id,
       itemTitle: item.title,
       fromTopic,
-      points,
+      points: ripplePoints(raw, scale),
       note: item.rippleNotes[topic] ?? '',
     });
   }
@@ -105,10 +117,14 @@ function pickArchetype(report: Pick<FutureReport, 'topics' | 'divergence' | 'wit
 }
 
 /** The whole comparison. Safe with partial or invalid input: unknown item ids are ignored. */
-export function computeFuture(deletions: Deletions, topics: Record<TopicId, TopicContent> = TOPICS): FutureReport {
+export function computeFuture(
+  deletions: Deletions,
+  topics: Record<TopicId, TopicContent> = TOPICS,
+  scale: number = RIPPLE_SCALE,
+): FutureReport {
   const erased = validDeletions(deletions, topics);
   const perTopic = {} as Record<TopicId, TopicFuture>;
-  for (const topic of TOPIC_IDS) perTopic[topic] = topicFuture(topic, erased, topics);
+  for (const topic of TOPIC_IDS) perTopic[topic] = topicFuture(topic, erased, topics, scale);
 
   const futures = TOPIC_IDS.map((topic) => perTopic[topic]);
   const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;

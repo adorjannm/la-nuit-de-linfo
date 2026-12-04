@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ripplePoints } from '../domain/future';
 import { TOPIC_IDS, type TopicContent, type TopicId } from '../contracts';
 import { ALL_ITEMS, TOPICS } from './index';
 
@@ -150,7 +151,7 @@ describe('content: whole museum', () => {
       let worst = TOPICS[topic].future.baseline;
       let best = worst;
       for (const from of TOPIC_IDS) {
-        const effects = TOPICS[from].items.map((item) => item.ripple[topic] ?? 0);
+        const effects = TOPICS[from].items.map((item) => ripplePoints(item.ripple[topic] ?? 0));
         worst += Math.min(...effects);
         best += Math.max(...effects);
       }

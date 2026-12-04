@@ -7,7 +7,7 @@
  */
 import { TOPIC_IDS, type Deletions, type TopicContent, type TopicId } from '../contracts';
 import { TOPICS } from '../content';
-import { validDeletions } from '../domain/future';
+import { RIPPLE_SCALE, ripplePoints, validDeletions } from '../domain/future';
 
 export interface LedgerRow {
   /** Stable id: `base:<topic>` or `ripple:<itemId>:<topic>`; a transcription duplicate gets `#copy`. */
@@ -24,8 +24,8 @@ export interface LedgerRow {
 }
 
 export const AUDIT_RULE_TEXT =
-  'For each topic, the 2046 index is the witnessed baseline plus the points of every erased item that ripples into that topic, kept between 0 and 100. The overall index is the mean of the seven topics, rounded.';
-export const AUDIT_FORMULA = 'index(topic) = clamp(baseline(topic) + Σ ripple(erased item → topic), 0, 100)';
+  'For each topic, the 2046 index is the witnessed baseline plus the points of every erased item that ripples into that topic, kept between 0 and 100. Each ripple weight counts for 60 % of its raw value, rounded, and never less than one point. The overall index is the mean of the seven topics, rounded.';
+export const AUDIT_FORMULA = `index(topic) = clamp(baseline(topic) + Σ round(${RIPPLE_SCALE} × ripple(erased item → topic)), 0, 100)`;
 export const DUPLICATE_RULE_TEXT =
   'A row is counted twice when the same erased item moves the same topic more than once. Each erased item can move each topic only once, so every repeat after the first is flagged.';
 
@@ -47,8 +47,9 @@ export function buildLedger(deletions: Deletions, topics: Record<TopicId, TopicC
     const item = topics[fromTopic].items.find((candidate) => candidate.id === erased[fromTopic]);
     if (!item) continue;
     for (const topic of TOPIC_IDS) {
-      const points = item.ripple[topic];
-      if (points === undefined || points === 0) continue;
+      const raw = item.ripple[topic];
+      if (raw === undefined || raw === 0) continue;
+      const points = ripplePoints(raw);
       rows.push({
         id: `ripple:${item.id}:${topic}`,
         kind: 'ripple',
