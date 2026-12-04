@@ -8,7 +8,9 @@ import { useReducedMotion } from 'motion/react';
 import { useIsHydrated } from '@/state/hydration';
 import { useVisitorStore } from '@/state/visitor-store';
 import { ROOMS } from './rooms';
-import { ROOM_INFO, doorwayBack, isRoomId, neighbourRoom, neighbours, type RoomId } from './rooms/chain';
+import { buttonClasses } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
+import { ROOM_INFO, doorwayBack, isGalleryRoom, isRoomId, neighbourRoom, neighbours, type RoomId } from './rooms/chain';
 import type { Doorway } from './rooms/types';
 import { targetKey, type Target, type WalkthroughView } from './walkthrough-scene';
 import styles from './walkthrough.module.css';
@@ -58,7 +60,7 @@ function RoomsStage({ id, children }: { id: RoomId; children: ReactNode }) {
   const hydrated = useIsHydrated();
   const markRoomEntered = useVisitorStore((s) => s.markRoomEntered);
   useEffect(() => {
-    if (hydrated) markRoomEntered(id);
+    if (hydrated && isGalleryRoom(id)) markRoomEntered(id);
   }, [hydrated, id, markRoomEntered]);
 
   // A new room: coming from a neighbour (through the doorway, a room link or the browser's
@@ -74,6 +76,18 @@ function RoomsStage({ id, children }: { id: RoomId; children: ReactNode }) {
   const atDestination = !animated || arrived === destinationKey;
   const exhibit = destination?.kind === 'exhibit' ? exhibits.find((entry) => entry.id === destination.id) : undefined;
   const currentExhibit = atDestination ? exhibit : undefined;
+
+  // An exhibit with a dialog (the chamber's book) opens it once on each arrival; walking away
+  // closes it, and the exhibit prompt offers a button to open it again.
+  const dialog = currentExhibit?.dialog;
+  const dialogArrival = dialog ? destinationKey : null;
+  const [dialogShownFor, setDialogShownFor] = useState<string | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  if (dialogArrival !== dialogShownFor) {
+    setDialogShownFor(dialogArrival);
+    setDialogOpen(dialogArrival !== null);
+  }
+  const closeDialog = useCallback(() => setDialogOpen(false), []);
 
   function describeLocation() {
     if (!destination) return 'At the entrance';
@@ -108,6 +122,15 @@ function RoomsStage({ id, children }: { id: RoomId; children: ReactNode }) {
     setArrived(null);
     setDestination(target);
   }, []);
+
+  // A room built around one exhibit (the chamber's book): once the visitor stands at the entrance
+  // or just inside the doorway, they walk on to it by themselves. Waits for the scene to load, so
+  // the walk is shown rather than skipped; without WebGL they arrive at once.
+  const autoVisit = room.autoVisit;
+  const entering = destination === null || (destination.kind === 'arrival' && atDestination);
+  useEffect(() => {
+    if (autoVisit && entering && sceneStatus !== 'loading') select({ kind: 'exhibit', id: autoVisit });
+  }, [autoVisit, entering, sceneStatus, select]);
 
   const handleArrive = useCallback((key: string) => {
     setArrived(key);
@@ -182,6 +205,11 @@ function RoomsStage({ id, children }: { id: RoomId; children: ReactNode }) {
               <p className={styles.exhibitPeriod}>Exhibit</p>
               <h2>{currentExhibit.title}</h2>
               <p className={styles.exhibitNote}>{currentExhibit.description}</p>
+              {dialog && (
+                <button type="button" className={buttonClasses('primary', 'mt-3')} onClick={() => setDialogOpen(true)}>
+                  {dialog.openLabel}
+                </button>
+              )}
             </div>
           )}
           <div className={styles.dock}>
@@ -221,6 +249,15 @@ function RoomsStage({ id, children }: { id: RoomId; children: ReactNode }) {
           </div>
         </div>
       </section>
+
+      {dialog && (
+        <Dialog open={dialogOpen} onClose={closeDialog} title={dialog.title} size="wide">
+          <button type="button" className="text-link mb-6 min-h-11 text-sm" onClick={closeDialog} data-autofocus>
+            Close the book
+          </button>
+          <dialog.Content />
+        </Dialog>
+      )}
     </main>
   );
 }

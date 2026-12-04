@@ -16,12 +16,15 @@ export function Dialog({
   onClose,
   title,
   description,
+  size = 'default',
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   description?: ReactNode;
+  /** `wide` fits a form with several columns; it scrolls inside when taller than the screen. */
+  size?: 'default' | 'wide';
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -67,13 +70,20 @@ export function Dialog({
         onClose();
       }}
       onClose={() => {
+        // The close event is dispatched asynchronously: if the dialog was reopened meanwhile (a
+        // remount closes and reopens it, as React's development StrictMode does), it is stale.
+        if (ref.current?.open) return;
         restoreFocus();
         if (open) onClose();
       }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="surface-paper m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[2px] border-t-4 border-brass bg-ivory p-0 text-charcoal shadow-[0_24px_64px_-24px_rgb(0_0_0/0.7)] backdrop:bg-[#0d0c0a]/75 backdrop:backdrop-blur-[2px]"
+      className={`surface-paper m-auto ${
+        size === 'wide'
+          ? 'max-h-[calc(100dvh-2rem)] w-[min(72rem,calc(100vw-2rem))] overflow-y-auto'
+          : 'w-[min(32rem,calc(100vw-2rem))]'
+      } rounded-[2px] border-t-4 border-brass bg-ivory p-0 text-charcoal shadow-[0_24px_64px_-24px_rgb(0_0_0/0.7)] backdrop:bg-[#0d0c0a]/75 backdrop:backdrop-blur-[2px]`}
     >
       <div className="p-6 sm:p-8">
         <h2 id={titleId} className="text-2xl">

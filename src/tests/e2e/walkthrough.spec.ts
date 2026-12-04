@@ -103,7 +103,7 @@ test('the chain runs from the entrance to the Decision Chamber, and unknown room
   await page.goto('/rooms/exploration/');
   const rooms = page.getByRole('navigation', { name: 'Rooms' });
   await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', '/rooms/culture/');
-  await expect(rooms.getByRole('link', { name: /Next room/ })).toHaveAttribute('href', ROUTES.council);
+  await expect(rooms.getByRole('link', { name: /Next room/ })).toHaveAttribute('href', '/rooms/chamber/');
 
   const response = await page.goto('/rooms/essentials/');
   expect(response?.status()).toBe(404);

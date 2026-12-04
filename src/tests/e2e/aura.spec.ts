@@ -80,7 +80,7 @@ test('AURA explains the Hall gate, opens the Decision Chamber at the sixth galle
   // Entering the last unvisited room completes the sixth gallery and opens the chamber.
   await page.goto(roomRoute('planet'));
   await expect(curator.getByRole('heading', { name: 'The Decision Chamber is open' })).toBeVisible();
-  await expect(curator.getByRole('link', { name: 'Open the Decision Chamber' })).toHaveAttribute('href', ROUTES.council);
+  await expect(curator.getByRole('link', { name: 'Open the Decision Chamber' })).toHaveAttribute('href', roomRoute('chamber'));
 
   // Confirm six erasures, then the Hall greets the visitor.
   const done = createInitialVisitorState();

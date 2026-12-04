@@ -3,6 +3,7 @@ import { GALLERY_IDS, ROUTES, STATIONS } from '@/domain/constants';
 import type { CuratorEvent, GalleryProgress } from '@/domain/types';
 import { createInitialVisitorState } from '@/domain/visitor';
 import { TIMELINES } from '@/features/decision/timeline-registry';
+import { roomRoute } from '@/features/walkthrough/rooms/chain';
 import {
   getAutomaticPrompt,
   getCompletionEvent,
@@ -24,7 +25,7 @@ describe('AURA prompting', () => {
     expect(getAutomaticPrompt(exhibit, 'guided', undefined, 0)?.message.title).toMatch(/turning point/i);
     expect(getAutomaticPrompt(
       { type: 'insufficient-credits', galleryId: 'planet' }, 'discreet', undefined, 0,
-    )?.message.action?.href).toBe(ROUTES.council);
+    )?.message.action?.href).toBe(roomRoute('chamber'));
   });
 
   it('waits eight seconds between unsolicited tips and suppresses repeated dialogue', () => {
@@ -65,7 +66,7 @@ describe('AURA prompting', () => {
     expect(help.text).toContain('Erase exactly one moment in each gallery');
     expect(help.text).toContain('You have chosen 1 of 6');
     expect(help.text).not.toMatch(/credit/i);
-    expect(getManualHelp(ROUTES.future, state).action?.href).toBe(ROUTES.council);
+    expect(getManualHelp(ROUTES.future, state).action?.href).toBe(roomRoute('chamber'));
   });
 
   it('answers each archive find in Discreet with its own line and the field notes', () => {
@@ -97,8 +98,8 @@ describe('AURA prompting', () => {
     for (const id of GALLERY_IDS) all.galleries[id] = complete;
     const five = { ...all, galleries: { ...all.galleries, planet: start.galleries.planet } };
     expect(getCompletionEvent(five, all)).toEqual({ type: 'all-complete' });
-    expect(getCuratorMessage({ type: 'all-complete' }).action?.href).toBe(ROUTES.council);
-    expect(getManualHelp(ROUTES.future, all).action?.href).toBe(ROUTES.council);
+    expect(getCuratorMessage({ type: 'all-complete' }).action?.href).toBe(roomRoute('chamber'));
+    expect(getManualHelp(ROUTES.future, all).action?.href).toBe(roomRoute('chamber'));
     all.erasures = Object.fromEntries(GALLERY_IDS.map((id) => [id, TIMELINES[id].items[1].id]));
     all.erasuresConfirmed = true;
     expect(getManualHelp(ROUTES.future, all).action?.href).toBe(ROUTES.letter);

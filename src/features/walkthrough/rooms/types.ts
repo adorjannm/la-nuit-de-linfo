@@ -40,6 +40,18 @@ export interface RoomExhibit {
   stand?: [number, number];
   /** How far from `look` to stand when `stand` is not given. Default 2.2 m; raise it for large pieces. */
   distance?: number;
+  /**
+   * Opened in a modal dialog when the visitor arrives at the exhibit; the exhibit prompt then
+   * offers a button to open it again. For exhibits the visitor uses, not only reads.
+   */
+  dialog?: ExhibitDialog;
+}
+
+export interface ExhibitDialog {
+  title: string;
+  /** Label of the button that reopens the dialog. */
+  openLabel: string;
+  Content: ComponentType;
 }
 
 /** What an artist composes. The room's name, colour and place in the chain live in ./chain.ts. */
@@ -49,6 +61,11 @@ export interface RoomDefinition {
   doors?: Partial<Record<Doorway, DoorPlacement>>;
   /** Exhibits with text. Each is listed for keyboard and screen-reader visitors, even without WebGL. */
   exhibits?: RoomExhibit[];
+  /**
+   * The `id` of an exhibit the visitor walks to by themselves on entering the room (from the
+   * entrance view or through a doorway), without a click. For a room built around one exhibit.
+   */
+  autoVisit?: string;
   /** Anything in the room: any React Three Fiber JSX, anywhere, at any scale. */
   Contents?: ComponentType;
 }
