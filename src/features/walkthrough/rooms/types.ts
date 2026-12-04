@@ -45,7 +45,7 @@ export interface RoomExhibit {
 /** What an artist composes. The room's name, colour and place in the chain live in ./chain.ts. */
 export interface RoomDefinition {
   size: RoomSize;
-  /** Doorways default to the next room on the left wall and the previous room on the right wall. */
+  /** Doorways default to the next room on the right wall and the previous room on the left wall. */
   doors?: Partial<Record<Doorway, DoorPlacement>>;
   /** Exhibits with text. Each is listed for keyboard and screen-reader visitors, even without WebGL. */
   exhibits?: RoomExhibit[];
@@ -54,6 +54,6 @@ export interface RoomDefinition {
 }
 
 export const DEFAULT_DOORS: Record<Doorway, DoorPlacement> = {
-  next: { wall: 'left' },
-  previous: { wall: 'right' },
+  next: { wall: 'right' },
+  previous: { wall: 'left' },
 };

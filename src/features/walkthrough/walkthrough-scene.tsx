@@ -2,9 +2,23 @@
 
 import { Html, OrbitControls, useCursor } from '@react-three/drei';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  Component,
+  memo,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from 'react';
 import {
   ACESFilmicToneMapping,
+  CatmullRomCurve3,
   MathUtils,
   Matrix4,
   MeshStandardMaterial,
@@ -19,25 +33,38 @@ import { RoomSceneContext, roomMaterials, type RoomScene, type SceneQuality } fr
 import {
   DRAG_THRESHOLD,
   EYE_HEIGHT,
+  applyPlacement,
+  arrivalStop,
   doorStop,
+  doorwayPath,
   entrance,
   exhibitStop,
   floorStop,
+  invertPlacement,
+  joinRooms,
   orbitLimits,
   roomDoors,
   type DoorFrame,
   type OrbitLimits,
+  type Placement,
   type Point,
   type Stop,
 } from './room-geometry';
-import { RoomShell, doorTransform } from './room-shell';
-import type { Doorway, RoomDefinition, Vec3 } from './rooms/types';
+import { RoomShell, SpareLights, doorTransform, type DoorwayState } from './room-shell';
+import { ROOMS } from './rooms';
+import { ROOM_INFO, neighbourRoom, neighbours, type RoomId } from './rooms/chain';
+import type { Doorway, Vec3 } from './rooms/types';
+import { SceneLighting, roomBounds, type SceneBounds } from './scene-lighting';
 
-/** Where the visitor can walk: a point on the floor, an exhibit, or a doorway to a neighbouring room. */
+/**
+ * Where the visitor can go: a point on the floor, an exhibit, a doorway, or (after coming through
+ * a doorway from a neighbouring room) the spot just inside that doorway.
+ */
 export type Target =
   | { kind: 'floor'; id: number; point: Point }
   | { kind: 'exhibit'; id: string }
-  | { kind: 'door'; id: Doorway };
+  | { kind: 'door'; id: Doorway }
+  | { kind: 'arrival'; id: string; door: Doorway };
 
 export function targetKey(target: Target) {
   return `${target.kind}:${target.id}`;
@@ -55,16 +82,13 @@ const HORIZONTAL_FOV = 72;
 const MAX_DPR = 1.75;
 // Software renderers rasterise on the CPU: fewer pixels and no MSAA keep them responsive.
 const LITE_DPR = 0.75;
+const IDENTITY: Placement = { position: [0, 0, 0], rotationY: 0 };
 
 export type WalkthroughView = 'third-person' | 'transitioning' | 'first-person';
 
 export interface WalkthroughSceneProps {
-  room: RoomDefinition;
-  /** This room's accent, and those of the rooms beyond each doorway. */
-  accent: string;
-  doorAccents: Record<Doorway, string>;
-  /** Names of the rooms beyond each doorway, signed above the doors. */
-  doorLabels: Record<Doorway, string>;
+  /** The room the page shows. During a doorway walk the next room is drawn joined to it. */
+  roomId: RoomId;
   destination: Target | null;
   /** Key of the target the visitor has reached, if any. */
   arrived: string | null;
@@ -197,18 +221,34 @@ const avatarFinish = {
   hair: new MeshStandardMaterial({ color: '#352c23', roughness: 0.9 }),
 };
 
+/** A walk: the points it passes through, where it ends, and how the camera behaves on the way. */
+interface Trip {
+  points: Point[];
+  stop: Stop;
+  /** Look along the path (a doorway walk) rather than turning toward the stop throughout. */
+  follow: boolean;
+  /** Arrive at once, without walking. */
+  instant: boolean;
+}
+
+interface ExplorerHandle {
+  /** Moves the visitor and camera by `placement`, leaving what is on screen unchanged. */
+  rebase: (placement: Placement) => void;
+}
+
 interface ExplorerProps {
   destination: Target | null;
-  resolveStop: (target: Target, from: Point) => Stop;
+  resolveTrip: (target: Target, from: Point) => Trip;
   start: Point;
-  orbitTarget: Vec3;
+  cameraPose: { position: Vec3; target: Vec3 };
   orbit: OrbitLimits;
   reducedMotion: boolean;
   onArrive: (key: string) => void;
   onViewChange: (view: WalkthroughView) => void;
+  handle: Ref<ExplorerHandle>;
 }
 
-function Explorer({ destination, resolveStop, start, orbitTarget, orbit, reducedMotion, onArrive, onViewChange }: ExplorerProps) {
+function Explorer({ destination, resolveTrip, start, cameraPose, orbit, reducedMotion, onArrive, onViewChange, handle }: ExplorerProps) {
   const avatar = useRef<Group>(null);
   const body = useRef<Group>(null);
   const leftLeg = useRef<Group>(null);
@@ -219,24 +259,68 @@ function Explorer({ destination, resolveStop, start, orbitTarget, orbit, reduced
   const destinationKey = destination ? targetKey(destination) : null;
   const travel = useRef({
     key: null as string | null,
-    stop: null as Stop | null,
+    trip: null as Trip | null,
+    curve: null as CatmullRomCurve3 | null,
     startedAt: 0,
     elapsed: 0,
     duration: 1,
-    start: new Vector3(),
-    cameraStart: new Vector3(),
-    cameraEnd: new Vector3(),
+    firstTrip: false,
+    cameraOffset: new Vector3(),
     rotationStart: new Quaternion(),
     rotationEnd: new Quaternion(),
-    lookTarget: new Vector3(),
+    point: new Vector3(),
+    tangent: new Vector3(),
+    eye: new Vector3(),
+    ahead: new Vector3(),
     lookMatrix: new Matrix4(),
-    eyePosition: new Vector3(),
+    along: new Quaternion(),
+    blend: new Quaternion(),
+    turn: new Quaternion(),
   });
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
+  const atEntrance = destination === null;
 
   useEffect(() => invalidate(), [destinationKey, reducedMotion, invalidate]);
+
+  // At the entrance: the visitor stands at the start, seen from the establishing camera. Runs on
+  // mount, and whenever the visitor is sent back to the entrance of a (possibly different) room.
+  useLayoutEffect(() => {
+    if (!atEntrance) return;
+    const player = avatar.current;
+    if (player) {
+      player.position.set(start[0], 0, start[1]);
+      player.rotation.set(0, Math.PI, 0);
+      player.visible = true;
+    }
+    camera.position.set(...cameraPose.position);
+    camera.lookAt(...cameraPose.target);
+    firstPerson.current = false;
+    travel.current.key = null;
+    travel.current.trip = null;
+    onViewChange('third-person');
+    invalidate();
+  }, [atEntrance, start, cameraPose, camera, invalidate, onViewChange]);
+
+  useImperativeHandle(handle, () => ({
+    rebase(placement) {
+      const walk = travel.current;
+      const player = avatar.current;
+      if (player) {
+        const [x, z] = applyPlacement(placement, [player.position.x, player.position.z]);
+        player.position.set(x, 0, z);
+        player.rotation.y += placement.rotationY;
+      }
+      const [x, z] = applyPlacement(placement, [camera.position.x, camera.position.z]);
+      camera.position.set(x, camera.position.y, z);
+      camera.quaternion.premultiply(walk.turn.setFromAxisAngle(UP, placement.rotationY));
+      // A finished walk stays finished; its stored path belonged to the old frame.
+      walk.elapsed = walk.duration;
+      walk.curve = null;
+      invalidate();
+    },
+  }), [camera, invalidate]);
 
   // First-person look: once the visitor has left the entrance, dragging turns their head.
   useEffect(() => {
@@ -311,39 +395,48 @@ function Explorer({ destination, resolveStop, start, orbitTarget, orbit, reduced
     // Travel runs on wall-clock time from the trip's first frame. Demand rendering may have been
     // idle before it, and a slow device takes bigger steps but still arrives on time.
     const now = performance.now();
-    if (walk.key !== destinationKey || !walk.stop) {
-      const stop = resolveStop(destination, [player.position.x, player.position.z]);
+    if (walk.key !== destinationKey) {
+      const trip = resolveTrip(destination, [player.position.x, player.position.z]);
       walk.key = destinationKey;
-      walk.stop = stop;
-      walk.start.copy(player.position);
+      walk.trip = trip;
       walk.startedAt = now;
       walk.elapsed = 0;
-      const distance = Math.hypot(stop.x - walk.start.x, stop.z - walk.start.z);
-      walk.duration = MathUtils.clamp(distance / WALK_SPEED, 0.6, 4.5);
+      walk.firstTrip = !firstPerson.current;
+      const points = trip.points.map(([x, z]) => new Vector3(x, 0, z));
+      const curve = points.length > 1 ? new CatmullRomCurve3(points, false, 'centripetal') : null;
+      const length = curve ? curve.getLength() : 0;
+      walk.curve = length > 0.01 ? curve : null;
+      walk.duration = trip.instant || !walk.curve ? 0.001 : MathUtils.clamp(length / WALK_SPEED, 0.6, 7);
       // The first trip also flies the camera from the entrance down to eye level: give it time.
-      if (!firstPerson.current) walk.duration = Math.max(walk.duration, FIRST_PERSON_SECONDS);
-      walk.cameraStart.copy(camera.position);
+      if (walk.firstTrip && !trip.instant) walk.duration = Math.max(walk.duration, FIRST_PERSON_SECONDS);
+      walk.cameraOffset.copy(camera.position).sub(walk.eye.set(player.position.x, EYE_HEIGHT, player.position.z));
       walk.rotationStart.copy(camera.quaternion);
-      walk.cameraEnd.set(stop.x, EYE_HEIGHT, stop.z);
-      walk.lookTarget.set(...stop.look);
-      walk.lookMatrix.lookAt(walk.cameraEnd, walk.lookTarget, UP);
+      walk.ahead.set(...trip.stop.look);
+      walk.lookMatrix.lookAt(walk.eye.set(trip.stop.x, EYE_HEIGHT, trip.stop.z), walk.ahead, UP);
       walk.rotationEnd.setFromRotationMatrix(walk.lookMatrix);
-      if (!firstPerson.current && !reducedMotion) onViewChange('transitioning');
+      // Already standing there (the rebase put the visitor in place): keep the view as it is.
+      if (trip.instant && Math.hypot(trip.stop.x - player.position.x, trip.stop.z - player.position.z) < 0.01) {
+        walk.rotationEnd.copy(camera.quaternion);
+        walk.cameraOffset.set(0, camera.position.y - EYE_HEIGHT, 0);
+      }
+      if (walk.firstTrip && !reducedMotion && !trip.instant) onViewChange('transitioning');
     }
-    if (walk.elapsed >= walk.duration) return;
+    if (walk.elapsed >= walk.duration || !walk.trip) return;
 
-    const stop = walk.stop;
+    const { stop, follow } = walk.trip;
     walk.elapsed = reducedMotion ? walk.duration : Math.min(walk.duration, (now - walk.startedAt) / 1000);
     const progress = walk.elapsed / walk.duration;
     const eased = MathUtils.smoothstep(progress, 0, 1);
-    const nextX = MathUtils.lerp(walk.start.x, stop.x, eased);
-    const nextZ = MathUtils.lerp(walk.start.z, stop.z, eased);
-    player.position.set(nextX, 0, nextZ);
+    const at = walk.curve ? walk.curve.getPointAt(eased, walk.point) : walk.point.set(stop.x, 0, stop.z);
+    player.position.set(at.x, 0, at.z);
 
-    // Walk facing the direction of travel, then turn to face what the stop looks at.
-    const moved = Math.hypot(stop.x - walk.start.x, stop.z - walk.start.z) > 1e-3;
+    // Walk facing along the path, then turn to face what the stop looks at.
     const facing = Math.atan2(stop.look[0] - stop.x, stop.look[2] - stop.z);
-    const heading = moved ? Math.atan2(stop.x - walk.start.x, stop.z - walk.start.z) : facing;
+    let heading = facing;
+    if (walk.curve) {
+      walk.curve.getTangentAt(Math.min(eased, 0.999), walk.tangent);
+      heading = Math.atan2(walk.tangent.x, walk.tangent.z);
+    }
     const turn = Math.atan2(Math.sin(facing - heading), Math.cos(facing - heading));
     player.rotation.y = heading + turn * MathUtils.smoothstep(progress, 0.76, 1);
 
@@ -359,12 +452,26 @@ function Explorer({ destination, resolveStop, start, orbitTarget, orbit, reduced
     rightArm.current.rotation.x = stride * 0.75;
     body.current.position.y = bob * 0.045;
 
-    camera.position.lerpVectors(walk.cameraStart, walk.cameraEnd, eased);
+    // The camera rides at eye height. Its starting offset (the entrance view on the first trip)
+    // fades out early in the walk, so the descent and the walk are one movement.
+    const settle = walk.firstTrip ? Math.min(1, FIRST_PERSON_SECONDS / walk.duration) : 0.3;
+    walk.eye.set(at.x, EYE_HEIGHT, at.z);
+    camera.position.copy(walk.eye).addScaledVector(walk.cameraOffset, 1 - MathUtils.smoothstep(progress, 0, settle));
     // In first person the avatar is hidden, so the step shows as a slight head bob instead.
     if (firstPerson.current) camera.position.y += bob * 0.03;
-    camera.quaternion.slerpQuaternions(walk.rotationStart, walk.rotationEnd, eased);
+
+    if (follow && walk.curve) {
+      // Look where the path goes, level, then settle on the stop's view at the end.
+      walk.ahead.set(walk.tangent.x, 0, walk.tangent.z).normalize().add(walk.eye);
+      walk.lookMatrix.lookAt(walk.eye, walk.ahead, UP);
+      walk.along.setFromRotationMatrix(walk.lookMatrix);
+      walk.blend.slerpQuaternions(walk.rotationStart, walk.along, MathUtils.smoothstep(progress, 0, Math.max(settle, 0.25)));
+      camera.quaternion.slerpQuaternions(walk.blend, walk.rotationEnd, MathUtils.smoothstep(progress, 0.85, 1));
+    } else {
+      camera.quaternion.slerpQuaternions(walk.rotationStart, walk.rotationEnd, eased);
+    }
     // Hide the mesh before the camera reaches the character's head.
-    player.visible &&= camera.position.distanceToSquared(walk.eyePosition.set(nextX, EYE_HEIGHT, nextZ)) > 1;
+    player.visible &&= camera.position.distanceToSquared(walk.eye) > 1;
     gl.shadowMap.needsUpdate = true;
 
     if (progress < 1) {
@@ -373,6 +480,7 @@ function Explorer({ destination, resolveStop, start, orbitTarget, orbit, reduced
     }
     if (!firstPerson.current) {
       firstPerson.current = true;
+      player.visible = false;
       onViewChange('first-person');
     }
     onArrive(destinationKey);
@@ -380,9 +488,9 @@ function Explorer({ destination, resolveStop, start, orbitTarget, orbit, reduced
 
   return (
     <>
-      {destination === null && (
+      {atEntrance && (
         <OrbitControls
-          target={orbitTarget}
+          target={cameraPose.target}
           enableDamping={!reducedMotion}
           enablePan={false}
           enableZoom={false}
@@ -478,29 +586,31 @@ function DoorTarget({ doorway, frame, label, onSelect }: {
       >
         <boxGeometry args={[0.8, frame.height, frame.width + 0.3]} />
       </mesh>
-      {/* The HUD repeats the name for assistive technology. */}
-      <Html center position={[0.1, frame.height - 0.85, 0]} zIndexRange={[7, 1]} style={{
-        ...labelStyle,
-        display: landscape ? 'block' : 'none',
-        color: '#f3ead6',
-        background: hovered ? 'rgb(32 48 39 / 0.95)' : 'rgb(17 26 21 / 0.82)',
-        border: '1px solid rgb(205 176 131 / 0.5)',
-      }}>
-        <span aria-hidden="true">{label}</span>
-      </Html>
+      {/* The HUD repeats the name for assistive technology. Html hides the sign behind the camera itself. */}
+      {landscape && (
+        <Html center position={[0.1, frame.height - 0.85, 0]} zIndexRange={[7, 1]} style={{
+          ...labelStyle,
+          color: '#f3ead6',
+          background: hovered ? 'rgb(32 48 39 / 0.95)' : 'rgb(17 26 21 / 0.82)',
+          border: '1px solid rgb(205 176 131 / 0.5)',
+        }}>
+          <span aria-hidden="true">{label}</span>
+        </Html>
+      )}
     </group>
   );
 }
+
+// One raycaster for floor clicks; it is only used synchronously inside a click handler.
+const floorRay = new Raycaster();
 
 /**
  * The floor: a click walks there, unless something in the room's contents stands in front of
  * the floor under the pointer. Contents without handlers are not in R3F's hit list, so check them.
  */
-// One raycaster for floor clicks; it is only used synchronously inside a click handler.
-const floorRay = new Raycaster();
-
-function WalkableFloor({ room, contents, onSelect }: {
-  room: RoomDefinition;
+function WalkableFloor({ width, depth, contents, onSelect }: {
+  width: number;
+  depth: number;
   contents: RefObject<Group | null>;
   onSelect: (target: Target) => void;
 }) {
@@ -523,7 +633,7 @@ function WalkableFloor({ room, contents, onSelect }: {
 
   return (
     <mesh position={[0, 0.002, 0]} rotation-x={-Math.PI / 2} visible={false} onClick={walk}>
-      <planeGeometry args={[room.size.width, room.size.depth]} />
+      <planeGeometry args={[width, depth]} />
     </mesh>
   );
 }
@@ -538,57 +648,200 @@ function ArrivalRing({ stop }: { stop: Stop }) {
 }
 
 const DOORWAYS: Doorway[] = ['previous', 'next'];
+const ignoreExhibit = () => {};
+type JoinedDoorway = { doorway: Doorway; state: Exclude<DoorwayState, 'closed'> };
 
-export default function WalkthroughScene({
-  room,
-  accent,
-  doorAccents,
-  doorLabels,
+interface RoomInstanceProps {
+  id: RoomId;
+  placement: Placement;
+  /** The room the visitor is in: only it takes clicks and shows doorway signs. */
+  primary: boolean;
+  joined: JoinedDoorway | null;
+  quality: SceneQuality;
+  reducedMotion: boolean;
+  onSelect: (target: Target) => void;
+}
+
+/**
+ * One room placed in the scene: its shell, its contents and, for the current room, its controls.
+ * Memoised: walking changes the destination often; a room changes only when joined or rebased.
+ */
+const RoomInstance = memo(function RoomInstance({ id, placement, primary, joined, quality, reducedMotion, onSelect }: RoomInstanceProps) {
+  const room = ROOMS[id];
+  const accent = ROOM_INFO[id].accent;
+  const doorways = useMemo(() => neighbours(id), [id]);
+  const doorAccents = useMemo(() => ({ previous: doorways.previous.accent, next: doorways.next.accent }), [doorways]);
+  const surfaces = useMemo(() => roomMaterials(quality === 'lite', accent), [quality, accent]);
+  const doors = useMemo(() => roomDoors(room), [room]);
+  const contents = useRef<Group>(null);
+  const scene = useMemo<RoomScene>(() => ({
+    size: room.size,
+    quality,
+    reducedMotion,
+    surfaces,
+    exhibitIds: new Set((room.exhibits ?? []).map((exhibit) => exhibit.id)),
+    selectExhibit: primary ? (exhibit) => onSelect({ kind: 'exhibit', id: exhibit }) : ignoreExhibit,
+  }), [room, quality, reducedMotion, surfaces, primary, onSelect]);
+  const Contents = room.Contents;
+
+  return (
+    <group position={placement.position} rotation-y={placement.rotationY}>
+      <RoomShell quality={quality} size={room.size} surfaces={surfaces} doors={doors} doorAccents={doorAccents} joined={joined} />
+      <RoomSceneContext.Provider value={scene}>
+        <group ref={contents}>
+          {Contents && (
+            <ContentsBoundary>
+              <Contents />
+            </ContentsBoundary>
+          )}
+        </group>
+      </RoomSceneContext.Provider>
+      {primary && (
+        <>
+          <WalkableFloor width={room.size.width} depth={room.size.depth} contents={contents} onSelect={onSelect} />
+          {DOORWAYS.map((doorway) => (
+            <DoorTarget key={doorway} doorway={doorway} frame={doors[doorway]} label={doorways[doorway].name} onSelect={onSelect} />
+          ))}
+        </>
+      )}
+    </group>
+  );
+});
+
+interface Join {
+  id: RoomId;
+  /** The doorway of the current room the visitor walks through, and the one they arrive by. */
+  from: Doorway;
+  into: Doorway;
+  frame: DoorFrame;
+  placement: Placement;
+}
+
+/** Everything inside the canvas. Lives as long as the rooms layout, across room changes. */
+function RoomsScene({
+  roomId,
   destination,
   arrived,
   reducedMotion,
   onSelect,
   onArrive,
   onViewChange,
-  onAvailabilityChange,
-}: WalkthroughSceneProps) {
-  const [probe] = useState(probeWebGL);
-  const quality = probe.quality;
-  const full = quality === 'full';
-  const contents = useRef<Group>(null);
-  const surfaces = useMemo(() => roomMaterials(!full, accent), [full, accent]);
+  quality,
+}: Omit<WalkthroughSceneProps, 'onAvailabilityChange'> & { quality: SceneQuality }) {
+  const room = ROOMS[roomId];
   const doors = useMemo(() => roomDoors(room), [room]);
   const start = useMemo(() => entrance(room.size), [room.size]);
+  const cameraPose = useMemo(() => ({ position: start.camera, target: start.target }), [start]);
   const orbit = useMemo(() => orbitLimits(room.size, start), [room.size, start]);
-  const exhibits = useMemo(() => new Map((room.exhibits ?? []).map((exhibit) => [exhibit.id, exhibit])), [room.exhibits]);
-  const accents = useMemo(() => ({ previous: doorAccents.previous, next: doorAccents.next }), [doorAccents.previous, doorAccents.next]);
+  const explorer = useRef<ExplorerHandle>(null);
+  const invalidate = useThree((state) => state.invalidate);
 
-  const resolveStop = useCallback((target: Target, from: Point): Stop => {
-    if (target.kind === 'door') return doorStop(doors[target.id]);
-    if (target.kind === 'floor') return floorStop(room.size, from, target.point);
-    const exhibit = exhibits.get(target.id);
-    return exhibit ? exhibitStop(room.size, exhibit) : floorStop(room.size, from, from);
-  }, [doors, exhibits, room.size]);
+  // During a walk through a doorway to a neighbouring room, that room is drawn joined to this one.
+  const doorway = destination?.kind === 'door' ? destination.id : null;
+  const join = useMemo<Join | null>(() => {
+    if (!doorway) return null;
+    const id = neighbourRoom(roomId, doorway);
+    if (!id) return null;
+    const into: Doorway = doorway === 'next' ? 'previous' : 'next';
+    const frame = roomDoors(ROOMS[id])[into];
+    return { id, from: doorway, into, frame, placement: joinRooms(doors[doorway], frame) };
+  }, [doorway, roomId, doors]);
 
-  const scene = useMemo<RoomScene>(() => ({
-    size: room.size,
-    quality,
-    reducedMotion,
-    surfaces,
-    exhibitIds: new Set(exhibits.keys()),
-    selectExhibit: (id) => onSelect({ kind: 'exhibit', id }),
-  }), [room.size, quality, reducedMotion, surfaces, exhibits, onSelect]);
+  const resolveTrip = useCallback((target: Target, from: Point): Trip => {
+    const straight = (stop: Stop): Trip => ({ points: [from, [stop.x, stop.z]], stop, follow: false, instant: false });
+    switch (target.kind) {
+      case 'arrival': {
+        const stop = arrivalStop(doors[target.door]);
+        return { points: [[stop.x, stop.z]], stop, follow: false, instant: true };
+      }
+      case 'door': {
+        if (join && join.from === target.id) {
+          const arrival = arrivalStop(join.frame);
+          const [x, z] = applyPlacement(join.placement, [arrival.x, arrival.z]);
+          const [lookX, lookZ] = applyPlacement(join.placement, [arrival.look[0], arrival.look[2]]);
+          return {
+            points: doorwayPath(from, doors[target.id], join.placement, join.frame),
+            stop: { x, z, look: [lookX, arrival.look[1], lookZ] },
+            follow: true,
+            instant: false,
+          };
+        }
+        return straight(doorStop(doors[target.id]));
+      }
+      case 'floor':
+        return straight(floorStop(room.size, from, target.point));
+      case 'exhibit': {
+        const exhibit = room.exhibits?.find((entry) => entry.id === target.id);
+        return straight(exhibit ? exhibitStop(room.size, exhibit) : floorStop(room.size, from, from));
+      }
+    }
+  }, [doors, join, room]);
 
+  // Arriving in the joined room: it becomes the room at the origin. Move the visitor and camera by
+  // the inverse of its placement in the same commit, so nothing on screen moves. Declared before
+  // the effect that records the join, so it still sees the join when both change together.
+  const lastJoin = useRef<Join | null>(null);
+  useLayoutEffect(() => {
+    const previous = lastJoin.current;
+    if (previous && previous.id === roomId) explorer.current?.rebase(invertPlacement(previous.placement));
+    lastJoin.current = null;
+    invalidate();
+  }, [roomId, invalidate]);
+  useLayoutEffect(() => {
+    lastJoin.current = join;
+  }, [join]);
+
+  const bounds = useMemo<SceneBounds>(() => {
+    const own = roomBounds(room.size);
+    if (!join) return own;
+    const { width, depth } = ROOMS[join.id].size;
+    const corners = ([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(([sx, sz]) =>
+      applyPlacement(join.placement, [(sx * width) / 2, (sz * depth) / 2]));
+    return {
+      minX: Math.min(own.minX, ...corners.map(([x]) => x)),
+      maxX: Math.max(own.maxX, ...corners.map(([x]) => x)),
+      minZ: Math.min(own.minZ, ...corners.map(([, z]) => z)),
+      maxZ: Math.max(own.maxZ, ...corners.map(([, z]) => z)),
+    };
+  }, [room.size, join]);
+
+  const joinedHere = useMemo<JoinedDoorway | null>(() => (join ? { doorway: join.from, state: 'open' } : null), [join]);
+  const joinedThere = useMemo<JoinedDoorway | null>(() => (join ? { doorway: join.into, state: 'open-without-passage' } : null), [join]);
   const arrivedExhibit = destination?.kind === 'exhibit' && arrived === targetKey(destination)
-    ? exhibits.get(destination.id)
+    ? room.exhibits?.find((exhibit) => exhibit.id === destination.id)
     : undefined;
-  const Contents = room.Contents;
-  const camera = useMemo(() => ({
-    position: start.camera,
-    fov: 46,
-    near: 0.1,
-    far: Math.max(60, Math.max(room.size.width, room.size.depth) * 4),
-  }), [start.camera, room.size]);
+
+  return (
+    <>
+      <SceneLighting quality={quality} size={room.size} bounds={bounds} />
+      {/* Keyed by room, so the joined room keeps its meshes when it becomes the current one. */}
+      <RoomInstance key={roomId} id={roomId} placement={IDENTITY} primary joined={joinedHere} quality={quality} reducedMotion={reducedMotion} onSelect={onSelect} />
+      {join && (
+        <RoomInstance key={join.id} id={join.id} placement={join.placement} primary={false} joined={joinedThere} quality={quality} reducedMotion={reducedMotion} onSelect={onSelect} />
+      )}
+      {/* Keeps the light count constant, so joining a room never recompiles the shaders mid-walk. */}
+      {!join && quality === 'full' && <SpareLights />}
+      {arrivedExhibit && <ArrivalRing stop={exhibitStop(room.size, arrivedExhibit)} />}
+      <Explorer
+        handle={explorer}
+        destination={destination}
+        resolveTrip={resolveTrip}
+        start={start.visitor}
+        cameraPose={cameraPose}
+        orbit={orbit}
+        reducedMotion={reducedMotion}
+        onArrive={onArrive}
+        onViewChange={onViewChange}
+      />
+    </>
+  );
+}
+
+export default function WalkthroughScene({ onAvailabilityChange, ...scene }: WalkthroughSceneProps) {
+  const [probe] = useState(probeWebGL);
+  // Fixed at creation: later rooms place the camera themselves, and R3F re-applies changed options.
+  const [camera] = useState(() => ({ position: entrance(ROOMS[scene.roomId].size).camera, fov: 46, near: 0.1, far: 200 }));
+  const full = probe.quality === 'full';
 
   if (!probe.available) return <Unavailable onAvailabilityChange={onAvailabilityChange} />;
 
@@ -597,7 +850,7 @@ export default function WalkthroughScene({
       <Canvas
         aria-hidden="true"
         data-testid="walkthrough-canvas"
-        data-quality={quality}
+        data-quality={probe.quality}
         camera={camera}
         dpr={full ? [1, MAX_DPR] : LITE_DPR}
         frameloop="demand"
@@ -608,31 +861,7 @@ export default function WalkthroughScene({
       >
         <Availability onAvailabilityChange={onAvailabilityChange} />
         <ResponsiveCamera />
-        <RoomShell quality={quality} size={room.size} surfaces={surfaces} doors={doors} doorAccents={accents} />
-        <RoomSceneContext.Provider value={scene}>
-          <group ref={contents}>
-            {Contents && (
-              <ContentsBoundary>
-                <Contents />
-              </ContentsBoundary>
-            )}
-          </group>
-        </RoomSceneContext.Provider>
-        <WalkableFloor room={room} contents={contents} onSelect={onSelect} />
-        {DOORWAYS.map((doorway) => (
-          <DoorTarget key={doorway} doorway={doorway} frame={doors[doorway]} label={doorLabels[doorway]} onSelect={onSelect} />
-        ))}
-        {arrivedExhibit && <ArrivalRing stop={exhibitStop(room.size, arrivedExhibit)} />}
-        <Explorer
-          destination={destination}
-          resolveStop={resolveStop}
-          start={start.visitor}
-          orbitTarget={start.target}
-          orbit={orbit}
-          reducedMotion={reducedMotion}
-          onArrive={onArrive}
-          onViewChange={onViewChange}
-        />
+        <RoomsScene {...scene} quality={probe.quality} />
       </Canvas>
     </SceneBoundary>
   );

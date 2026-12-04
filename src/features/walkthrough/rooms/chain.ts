@@ -1,5 +1,6 @@
 import { EXPLORATION_REFLECTION } from '@/content/exhibits/exploration';
 import { ROUTES } from '@/domain/constants';
+import { healthRoomIntro } from '@/content/exhibits/health';
 import type { Doorway } from './types';
 
 /*
@@ -22,7 +23,7 @@ const PREPARING = 'This room is being prepared. Walk around, then continue throu
 export const ROOM_INFO: Record<RoomId, RoomInfo> = {
   planet: { title: 'Planet', description: PREPARING, accent: '#6fa883' },
   society: { title: 'Society', description: PREPARING, accent: '#c48b5c' },
-  health: { title: 'Health', description: PREPARING, accent: '#7fb6c4' },
+  health: { title: 'Health', description: healthRoomIntro, accent: '#7fb6c4' },
   technology: { title: 'Technology', description: PREPARING, accent: '#8f9bd6' },
   culture: { title: 'Culture', description: PREPARING, accent: '#c97a9a' },
   exploration: { title: 'Exploration', description: `The Final Frontier, from the ocean depths to the Moon. ${EXPLORATION_REFLECTION}`, accent: '#d4b062' },
@@ -49,6 +50,19 @@ const HALL: Neighbour = { href: ROUTES.future, name: 'Hall of Tomorrow', accent:
 function neighbour(id: RoomId): Neighbour {
   const { title, accent } = ROOM_INFO[id];
   return { href: roomRoute(id), name: title, accent };
+}
+
+/** The walkable room beyond a doorway, or null where the chain ends (the Atrium, the Hall). */
+export function neighbourRoom(id: RoomId, doorway: Doorway): RoomId | null {
+  const index = ROOM_IDS.indexOf(id) + (doorway === 'next' ? 1 : -1);
+  return ROOM_IDS[index] ?? null;
+}
+
+/** In room `to`, the doorway that leads back to room `from`, if the two are neighbours. */
+export function doorwayBack(from: RoomId, to: RoomId): Doorway | null {
+  if (neighbourRoom(to, 'previous') === from) return 'previous';
+  if (neighbourRoom(to, 'next') === from) return 'next';
+  return null;
 }
 
 /** The rooms beyond each doorway: the first room opens back onto the Atrium, the last onto the Hall. */
