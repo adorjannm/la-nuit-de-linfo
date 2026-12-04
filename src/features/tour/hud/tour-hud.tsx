@@ -200,7 +200,10 @@ function Places({ room }: { room: RoomId }) {
                     aria-current={current ? 'location' : undefined}
                     aria-disabled={info.sealed ? true : undefined}
                     onClick={() => {
-                      if (!info.sealed) requestMove({ room, waypoint: waypoint.id });
+                      if (info.sealed) return;
+                      requestMove({ room, waypoint: waypoint.id });
+                      // On a phone the open list covers the panel of the place just chosen: fold it.
+                      if (!wide) setOpen(false);
                     }}
                   >
                     <span>{info.name}</span>
