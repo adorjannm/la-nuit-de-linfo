@@ -9,6 +9,7 @@ import {
   stage,
   walkThroughDoor,
   walkTo,
+  placesList,
 } from "./tour-helpers";
 
 // The whole visit, the way a keyboard or screen-reader user does it: through the HUD only.
@@ -67,11 +68,12 @@ test("the whole visit: seven gates, the Hall, the shop, farewell and restart", a
   await form.getByRole("button", { name: "Sign the guestbook" }).click();
   const guestbook = page.getByTestId("review-dialog");
   await expect(guestbook).toContainText("Thank you");
-  // Escape would be the keyboard path, but focus is lost after signing (see tour-resilience fixme).
+  // Escape works here too (tour-resilience covers it); this path uses the visible button.
   await guestbook.getByRole("button", { name: "Close" }).click();
   await expect(guestbook).toBeHidden();
 
-  const list = page.getByTestId("places-list");
+  // On a phone the list folds once a place is chosen: open it again, as a visitor would.
+  const list = await placesList(page);
   await list.getByTestId("place-exit").click();
   const farewell = page.getByTestId("farewell-dialog");
   await expect(farewell).toBeVisible();
