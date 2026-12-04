@@ -170,7 +170,7 @@ Import the repo, framework preset **Next.js**, build command `npm run build`, ou
 
 ## Docker (GHCR)
 
-The `Dockerfile` exports the site and serves `out/` from an unprivileged nginx on port 8080 (config in `docker/nginx.conf`). `.github/workflows/docker.yml` pushes it to `ghcr.io/adorjannm/la-nuit-de-linfo` on every push to `main` (`:latest`, `:main`, `:sha-…`), to `last_minute_emergency` (`:last_minute_emergency`) and on `v*` tags; pull requests that touch the image only build and smoke-test it.
+The `Dockerfile` exports the site and serves `out/` from an unprivileged nginx on port 8080 (config in `docker/nginx.conf`). `.github/workflows/docker.yml` pushes it to `ghcr.io/adorjannm/la-nuit-de-linfo` on every push to `main` (`:latest`, `:main`, `:sha-…`), to `last_minute_emergency` (`:last_minute_emergency`) and on `v*` tags; pull requests that touch the image only build and smoke-test it (`/`, `/about` and the 404).
 
 ```sh
 docker build -t museum-2046 .                                  # local build
