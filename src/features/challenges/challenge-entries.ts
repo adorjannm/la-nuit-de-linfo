@@ -109,9 +109,7 @@ const ctrlAltLab: ChallengeEntry = {
 };
 
 // Bug dans la matrice: anomalies hidden in the museum (D6, #41). No spoilers on this page: the
-// write-up is for the jury to read after judging. Once merged, `demos` gets ROUTES.archive
-// ("The traveler’s field notes"), `evidenceUrl` gets mainBlobUrl('README.md#bug-dans-la-matrice')
-// and `status` becomes 'ready'.
+// write-up linked here is for the jury to read after judging.
 const bugDansLaMatrice: ChallengeEntry = {
   id: 'bug-dans-la-matrice',
   officialName: 'Bug dans la matrice',
@@ -119,14 +117,12 @@ const bugDansLaMatrice: ChallengeEntry = {
   briefUrl: 'https://www.nuitdelinfo.com/defis/01a1d3ab-7a58-72c4-8e3b-b460b18865f6',
   feature: 'Anomalies for visitors to find in the museum',
   demonstrates:
-    'Small inconsistencies to be woven into the museum, with clues that reward careful ' +
-    'observation. No spoilers here.',
-  demos: [],
-  evidenceUrl: null,
-  status: 'in-progress',
-  statusNote:
-    'Not in the museum yet. When it is, this entry will link where to start and our write-up ' +
-    'for the jury.',
+    'Four small inconsistencies are woven into the museum itself. The traveler’s field notes ' +
+    'give a clue for each one and record what you find. No spoilers here: explore the museum ' +
+    'to find them.',
+  demos: [{ href: ROUTES.archive, label: 'The traveler’s field notes' }],
+  evidenceUrl: mainBlobUrl('README.md#bug-dans-la-matrice'),
+  status: 'ready',
 };
 
 // GreenSkill: a Claude skill in `.claude/skills/greenskill-analyser/`, not part of the website
