@@ -105,3 +105,25 @@ Decisions are stored only in this browser (`localStorage` key `museum2046:visito
 
 - **Reset:** the global "reset visit" also clears the audit trail, which returns the gallery record to *Unreviewed*. A separate sandbox reset has been requested from D1 (see #7). Until it exists, the inspector has no reset button of its own, so it cannot wipe museum progress by accident.
 - The record is the only place in the museum that displays this figure; the other galleries do not show it.
+
+## In the 3D tour: the audit desk in the Hall of Tomorrow
+
+The tour (`/`) displays one result of its own: the visitor's **2046 index**, per topic and overall, on the Hall's steles. The audit desk checks exactly that number.
+
+**Code:** `src/features/tour/audit/ledger.ts` (the ledger, the inconsistent copy, duplicate detection and correction; tested in `ledger.test.ts` against `computeFuture` for 200+ erasure sets), `audit-log.ts` (append-only log in `localStorage` under `museum2046:tour-audit:v1`), `audit-desk.tsx` (the UI), `src/features/tour/hud/audit-overlay.tsx` (the `'audit'` overlay). Preview: `/lab/audit` (`?demo=1` erases the first item of every room).
+
+| The brief asks for | Where it is on the desk |
+|---|---|
+| Inspect the source data or rule | **1. The result** (overall and per topic, witnessed cyan, yours amber) and **2. Where it comes from**: the rule in words, the formula `index(topic) = clamp(baseline + Σ ripple, 0, 100)`, and the source rows as a table (room, erased item, topic, points, note) |
+| Replay inconsistent data and compare | **3. Replay the inconsistent copy**: a hurriedly transcribed copy of the visitor's ledger repeats its largest ripple row. The rule "same erased item, same topic, counted more than once" flags it (outlined and labelled *Counted twice*, not colour alone). Original (copy) and estimated-after-correction sit side by side with the difference in points, per topic and overall, computed from the rows |
+| Accept or leave pending, with a kept reason | **4. Decide**: accept the correction or leave pending review, reason required. Every decision is appended to the **Decision log** (id, ISO time, topic, both values, decision, reason), newest first, and survives a reload. A pending entry is resolved by a later entry that names it; nothing is edited or deleted |
+
+The Hall always uses the real ledger, never the copy, so a decision never changes the Hall's numbers; the desk says so. With no erasure yet, the desk uses a demonstration set and says so.
+
+### Demo script (keyboard only, about one minute)
+
+1. Open `/lab/audit?demo=1` (or the audit overlay in the Hall). Tab to **Topic**: the result reads "Your 2046: N · witnessed: M".
+2. Read *Where it comes from*: the formula and the rows; the sum of the rows equals the index.
+3. *Replay*: the flagged row is outlined and labelled *Counted twice*; compare original, corrected and the difference.
+4. Select *Accept the correction*, type a reason, press **Record the decision**. Reload: the log entry is still there.
+5. Select *Leave pending review*, type a reason, record. Later, pick the pending entry under **Resolves** and record an acceptance: both entries stay in the log.
