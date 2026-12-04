@@ -75,7 +75,7 @@ export const sports: TopicContent = {
       title: 'The Refugee Olympic Team',
       tagline: 'Rio, 2016: ten athletes, one flag, no country to carry.',
       story:
-        'At the opening ceremony in Rio de Janeiro in August 2016, ten athletes walked in under the Olympic flag as the first Refugee Olympic Team. They came from South Sudan, Syria, the Democratic Republic of the Congo and Ethiopia, and they had fled war and violence. The International Olympic Committee created the team so they could compete without a national team to represent them. There were runners, swimmers and judoka among them. The team has returned at every Games since, and it gives a number a face: people who are displaced are also people with talent, training and a lane to race in.',
+        'At the opening ceremony in Rio de Janeiro in August 2016, ten athletes walked in under the Olympic flag as the first Refugee Olympic Team. They came from South Sudan, Syria, the Democratic Republic of the Congo and Ethiopia, and they had fled war and violence. The International Olympic Committee created the team so they could compete without a national team to represent them. There were runners, swimmers and judoka among them. The team has returned at every Summer Games since, and it gives a number a face: people who are displaced are also people with talent, training and a lane to race in.',
       facts: [
         { label: 'Athletes in Rio 2016', value: '10' },
         { label: 'Countries of origin', value: '4' },
@@ -104,7 +104,7 @@ export const sports: TopicContent = {
       title: 'Paris: as many women as men',
       tagline: 'Paris, 2024: the first Games with equal places for women and men.',
       story:
-        "The Paris Games ran from 26 July to 11 August 2024, and for the first time the International Olympic Committee gave women and men the same number of athlete places: 5,250 each. Women had first competed at the Olympics in Paris in 1900, as a few guests at a men's event. A century and a quarter later the start list was balanced. The opening ceremony took place on the Seine rather than in a stadium, and the Games looked more like the people watching them. The start list is equal. Much of what surrounds it is still catching up.",
+        "The Paris Games ran from 26 July to 11 August 2024, and for the first time the International Olympic Committee gave women and men the same number of athlete places: 5,250 each. Women had first competed at the Olympics in Paris in 1900, when 22 of the 997 athletes were women. A century and a quarter later the start list was balanced. The opening ceremony took place on the Seine rather than in a stadium, and the Games looked more like the people watching them. The start list is equal. Much of what surrounds it is still catching up.",
       facts: [
         { label: "Women's athlete places", value: '5,250' },
         { label: "Men's athlete places", value: '5,250' },
