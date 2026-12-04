@@ -51,6 +51,19 @@ function neighbour(id: RoomId): Neighbour {
   return { href: roomRoute(id), name: title, accent };
 }
 
+/** The walkable room beyond a doorway, or null where the chain ends (the Atrium, the Hall). */
+export function neighbourRoom(id: RoomId, doorway: Doorway): RoomId | null {
+  const index = ROOM_IDS.indexOf(id) + (doorway === 'next' ? 1 : -1);
+  return ROOM_IDS[index] ?? null;
+}
+
+/** In room `to`, the doorway that leads back to room `from`, if the two are neighbours. */
+export function doorwayBack(from: RoomId, to: RoomId): Doorway | null {
+  if (neighbourRoom(to, 'previous') === from) return 'previous';
+  if (neighbourRoom(to, 'next') === from) return 'next';
+  return null;
+}
+
 /** The rooms beyond each doorway: the first room opens back onto the Atrium, the last onto the Hall. */
 export function neighbours(id: RoomId): Record<Doorway, Neighbour> {
   const index = ROOM_IDS.indexOf(id);

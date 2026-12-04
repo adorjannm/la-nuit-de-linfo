@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useReducedMotion } from 'motion/react';
 import { ROOMS } from './rooms';
-import { ROOM_INFO, neighbours, type RoomId } from './rooms/chain';
+import { ROOM_INFO, doorwayBack, isRoomId, neighbourRoom, neighbours, type RoomId } from './rooms/chain';
 import type { Doorway } from './rooms/types';
 import { targetKey, type Target, type WalkthroughView } from './walkthrough-scene';
 import styles from './walkthrough.module.css';
@@ -19,8 +19,26 @@ const viewLabels: Record<WalkthroughView, string> = {
   'first-person': 'First-person view',
 };
 
-/** One walkable room: the 3D stage, with the room's title over it and its controls below. */
-export function RoomWalkthrough({ id }: { id: RoomId }) {
+/** Where the visitor stands on entering `room` from `from`: inside the doorway back, or at the entrance. */
+function arrivalFrom(from: RoomId, room: RoomId): Target | null {
+  const door = doorwayBack(from, room);
+  return door ? { kind: 'arrival', id: `${from}:${door}`, door } : null;
+}
+
+/**
+ * The walkable rooms, as one experience that outlives the pages: it sits in the rooms layout, so
+ * the 3D scene, the visitor and their view carry on from one room to the next. Each page only
+ * contributes its intro (`children`) and metadata.
+ */
+export function RoomsExperience({ children }: { children: ReactNode }) {
+  const params = useParams<{ room?: string }>();
+  const id = params.room && isRoomId(params.room) ? params.room : null;
+  // Outside the chain (a 404 under /rooms/), the page is shown on its own.
+  if (!id) return children;
+  return <RoomsStage id={id}>{children}</RoomsStage>;
+}
+
+function RoomsStage({ id, children }: { id: RoomId; children: ReactNode }) {
   const room = ROOMS[id];
   const info = ROOM_INFO[id];
   const doors = useMemo(() => neighbours(id), [id]);
@@ -32,24 +50,50 @@ export function RoomWalkthrough({ id }: { id: RoomId }) {
   const [view, setView] = useState<WalkthroughView>('third-person');
   const reducedMotion = useReducedMotion() === true;
   const animated = sceneStatus === 'ready' && !reducedMotion;
+
+  // A new room: coming from a neighbour (through the doorway, a room link or the browser's
+  // history), the visitor stands inside the doorway they came through; otherwise at the entrance.
+  const [shownRoom, setShownRoom] = useState(id);
+  if (shownRoom !== id) {
+    setShownRoom(id);
+    setDestination(arrivalFrom(shownRoom, id));
+    setArrived(null);
+  }
+
   const destinationKey = destination ? targetKey(destination) : null;
   const atDestination = !animated || arrived === destinationKey;
   const exhibit = destination?.kind === 'exhibit' ? exhibits.find((entry) => entry.id === destination.id) : undefined;
   const currentExhibit = atDestination ? exhibit : undefined;
 
-  const location = !destination
-    ? 'At the entrance'
-    : destination.kind === 'door'
-      ? `Walking to ${doors[destination.id].name}`
-      : exhibit
-        ? atDestination ? `At ${exhibit.title}` : `Walking to ${exhibit.title}`
-        : atDestination ? 'Exploring the room' : 'Walking';
+  function describeLocation() {
+    if (!destination) return 'At the entrance';
+    switch (destination.kind) {
+      case 'arrival':
+        return `Arrived from ${ROOM_INFO[destination.id.split(':')[0] as RoomId].title}`;
+      case 'door':
+        return atDestination ? `Entering ${doors[destination.id].name}` : `Walking to ${doors[destination.id].name}`;
+      case 'exhibit':
+        if (exhibit) return atDestination ? `At ${exhibit.title}` : `Walking to ${exhibit.title}`;
+        return atDestination ? 'Exploring the room' : 'Walking';
+      case 'floor':
+        return atDestination ? 'Exploring the room' : 'Walking';
+    }
+  }
 
-  // Stable, so the scene's context and memoised shell never re-render on a walk.
+  // Stable, so the scene's memoised rooms never re-render on a walk. Once the visitor has walked
+  // through a doorway and the next page is on its way, further choices wait for it.
   const selected = useRef<string | null>(null);
+  const leaving = useRef(false);
+  useLayoutEffect(() => {
+    selected.current = destinationKey;
+  }, [destinationKey]);
+  useLayoutEffect(() => {
+    leaving.current = false;
+  }, [id]);
+
   const select = useCallback((target: Target) => {
     const key = targetKey(target);
-    if (selected.current === key) return;
+    if (leaving.current || selected.current === key) return;
     selected.current = key;
     setArrived(null);
     setDestination(target);
@@ -57,8 +101,14 @@ export function RoomWalkthrough({ id }: { id: RoomId }) {
 
   const handleArrive = useCallback((key: string) => {
     setArrived(key);
-    if (key.startsWith('door:')) router.push(doors[key.slice(5) as Doorway].href);
-  }, [doors, router]);
+    if (!key.startsWith('door:')) return;
+    const doorway = key.slice(5) as Doorway;
+    leaving.current = true;
+    // Into a neighbouring room the scene carries on, so keep the scroll position; the Atrium and
+    // the Hall are other pages.
+    if (neighbourRoom(id, doorway)) router.push(doors[doorway].href, { scroll: false });
+    else router.push(doors[doorway].href);
+  }, [doors, id, router]);
 
   // With the scene animating, a room link walks the visitor through the doorway before the page changes.
   function walkThroughDoor(event: MouseEvent<HTMLAnchorElement>, doorway: Doorway) {
@@ -71,25 +121,16 @@ export function RoomWalkthrough({ id }: { id: RoomId }) {
     setSceneStatus(available ? 'ready' : 'unavailable');
   }, []);
 
-  const doorAccents = useMemo(() => ({ previous: doors.previous.accent, next: doors.next.accent }), [doors]);
-  const doorLabels = useMemo(() => ({ previous: doors.previous.name, next: doors.next.name }), [doors]);
-
   return (
     <main id="main" className={`surface-room ${styles.page}`} data-room={id}>
-      <header className={styles.intro}>
-        <h1>{info.title}</h1>
-        <p>{info.description}</p>
-      </header>
+      {children}
 
       {/* On wide screens the stage and the HUD share one grid cell; on narrow ones the HUD follows the stage. */}
       <section id="walkthrough" className={styles.walkthrough} aria-label={`${info.title} room`}>
         <div className={styles.stage} data-testid="walkthrough-stage" data-view={sceneStatus === 'ready' ? view : undefined}>
           <div className={styles.canvas} aria-hidden="true">
             <WalkthroughScene
-              room={room}
-              accent={info.accent}
-              doorAccents={doorAccents}
-              doorLabels={doorLabels}
+              roomId={id}
               destination={destination}
               arrived={atDestination ? destinationKey : null}
               onSelect={select}
@@ -135,15 +176,15 @@ export function RoomWalkthrough({ id }: { id: RoomId }) {
           )}
           <div className={styles.dock}>
             <nav className={styles.rooms} aria-label="Rooms">
-              {/* Default doorways: next on the left wall, previous on the right. */}
-              <Link href={doors.next.href} className={styles.roomLink} onClick={(event) => walkThroughDoor(event, 'next')}>
-                <span className={styles.roomDirection}>Next room</span>
-                {doors.next.name}
-              </Link>
-              <p className={styles.location} role="status">{location}</p>
-              <Link href={doors.previous.href} className={`${styles.roomLink} ${styles.roomEnd}`} onClick={(event) => walkThroughDoor(event, 'previous')}>
+              {/* Default doorways: previous on the left wall, next on the right. */}
+              <Link href={doors.previous.href} scroll={!neighbourRoom(id, 'previous')} className={styles.roomLink} onClick={(event) => walkThroughDoor(event, 'previous')}>
                 <span className={styles.roomDirection}>Previous room</span>
                 {doors.previous.name}
+              </Link>
+              <p className={styles.location} role="status">{describeLocation()}</p>
+              <Link href={doors.next.href} scroll={!neighbourRoom(id, 'next')} className={`${styles.roomLink} ${styles.roomEnd}`} onClick={(event) => walkThroughDoor(event, 'next')}>
+                <span className={styles.roomDirection}>Next room</span>
+                {doors.next.name}
               </Link>
             </nav>
             <div role="group" aria-label="Exhibits">
