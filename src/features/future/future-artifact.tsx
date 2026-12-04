@@ -1,5 +1,3 @@
-import Link from 'next/link';
-import { galleryRoute } from '@/domain/constants';
 import { getAlternativeFutures } from '@/domain/decisions';
 import type { Outcome } from '@/domain/types';
 import { galleryTitle, HALL_GALLERIES, strategyLabel, TIER_LABELS, TIER_LEVEL } from './gallery-registry';
@@ -114,13 +112,6 @@ export function FutureArtifact({ outcome }: { outcome: Outcome }) {
             </p>
           </details>
         ) : null}
-
-        <Link
-          href={galleryRoute(galleryId)}
-          className="text-link mt-auto pt-2 text-sm font-medium"
-        >
-          Revisit {galleryTitle(galleryId)}
-        </Link>
       </div>
     </article>
   );

@@ -2,8 +2,10 @@
 
 > **Spoilers.** These steps give away every anomaly. The full write-up (project, anomaly count, description, location and narrative intent of each) is in the README section [Bug dans la matrice](../../README.md#bug-dans-la-matrice).
 
+> **Being re-homed (#74).** The 2D atrium and gallery pages were removed when the museum became a walk from the entrance through the rooms. Three of the four faults (the plaque, the archive clock and the floor plan) lived on those pages and are not placed yet: their cards in `/archive/` point at the Planet room meanwhile, and their browser tests are marked `fixme`. The Council ledger (step 5) and typed answers (step 8) work today. `TODO(integration)`: place the three faults in the rooms, then restore steps 2–4.
+
 **Where:**
-- The anomalies are in `/museum/planet/`, `/museum/` and `/council/`.
+- The anomalies were in the Planet gallery, the atrium and `/council/`. Only the Council one is reachable today.
 - The investigation page is `/archive/`. It is linked as *Field notes* in the footer of every page and from the challenges page entry. Each find's confirmation line links to it too, except on the floor plan.
 
 **Code:**
@@ -28,10 +30,10 @@ The museum's archive came back from 2046, and it did not travel well. Four detai
    - The plan has no room for a sentence, so the confirmation is read to screen readers only.
    - AURA comments on each find in Discreet (the default) and Guided modes, here with *Someone was here before you* and a link, *Open your field notes*.
    - AURA waits 8 seconds between unprompted lines, so a find made right after another of its lines gets no comment.
-5. **Ledger.** Open *Council* in the header. Under the *Credits spent* meter it says *Ledger certified · 3 December 2047*. Select it. The credits do not change.
+5. **Ledger.** Open `/council/` (also linked from the sealed Hall as *Open the Council*). Under the *Credits spent* meter it says *Ledger certified · 3 December 2047*. Select it. The credits do not change.
 6. Return to `/archive/`. It reads *4 of 4 fragments restored*, every card shows what was wrong, and the closing note *A note in your own hand* appears.
 7. Reload the page. Every find is still there.
-8. **Typed answers.** Start again with a fresh visit: open a private window, or use *Start a new visit* → *Clear progress* on the entrance page. That button appears once a visit has started.
+8. **Typed answers.** Start again with a fresh visit: open a private window, or clear this site's data in the browser.
    1. In `/archive/`, type *Hall of Tomorrow* in card 4. It is refused with a message, because naming the room is not enough.
    2. Type *vous étiez ici* instead. The card is restored and its text receives focus.
    3. Other accepted answers include *dix-huit cent quarante-six*, *it runs backwards* and *2047*.

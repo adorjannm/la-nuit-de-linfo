@@ -1,7 +1,8 @@
 import { CircleCheck } from 'lucide-react';
 import Link from 'next/link';
 import { isGalleryComplete } from '@/domain/completion';
-import { GALLERY_IDS, galleryRoute, ROUTES, STATIONS } from '@/domain/constants';
+import { GALLERY_IDS, ROUTES, STATIONS } from '@/domain/constants';
+import { FIRST_ROOM_HREF } from '@/features/walkthrough/rooms/chain';
 import type { GalleryId, GalleryProgress } from '@/domain/types';
 import { galleryTitle, strategyLabel } from './gallery-registry';
 
@@ -130,22 +131,15 @@ export function HallLocked({
                   <CircleCheck aria-hidden="true" className="size-4" />
                   Complete
                 </span>
-              ) : (
-                <Link
-                  href={galleryRoute(id)}
-                  className="inline-flex min-h-11 shrink-0 items-center rounded-[2px] border border-rule-strong px-4 text-sm font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-accent-ink"
-                >
-                  Visit<span className="sr-only"> {galleryTitle(id)}</span>
-                </Link>
-              )}
+              ) : null}
             </li>
           );
         })}
       </ul>
 
       <nav aria-label="Hall" className="mt-8 flex flex-wrap justify-center gap-6">
-        <Link href={ROUTES.museum} className="text-link">
-          Back to the atrium
+        <Link href={FIRST_ROOM_HREF} className="text-link">
+          Walk the rooms
         </Link>
         <Link href={ROUTES.council} className="text-link">
           Open the Council

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BUDGET_TOTAL, galleryRoute, ROUTES } from '@/domain/constants';
+import { BUDGET_TOTAL, ROUTES } from '@/domain/constants';
 import type { Outcome } from '@/domain/types';
 import { galleryTitle, strategyLabel, TIER_LABELS } from './gallery-registry';
 
@@ -40,12 +40,7 @@ export function ChoicesSummary({ outcomes, spent }: { outcomes: Outcome[]; spent
             {outcomes.map((outcome) => (
               <tr key={outcome.galleryId} className="border-b border-stone">
                 <th scope="row" className="py-2 pr-4 font-serif text-base font-normal">
-                  <Link
-                    href={galleryRoute(outcome.galleryId)}
-                    className="underline-offset-4 hover:underline"
-                  >
-                    {galleryTitle(outcome.galleryId)}
-                  </Link>
+                  {galleryTitle(outcome.galleryId)}
                 </th>
                 <td className="py-2 pr-4">
                   {outcome.scenario.strategyId.toUpperCase()} ·{' '}
