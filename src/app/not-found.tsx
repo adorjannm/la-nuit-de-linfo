@@ -10,8 +10,8 @@ export default function NotFound() {
           The page you asked for is not part of the museum.
         </p>
         <p className="mt-8">
-          <Link href={ROUTES.museum} className="text-link text-lg">
-            Return to the atrium
+          <Link href={ROUTES.entrance} className="text-link text-lg">
+            Return to the entrance
           </Link>
         </p>
       </div>

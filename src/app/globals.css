@@ -10,7 +10,7 @@
  * Surfaces. Components use the semantic colours (`text-ink`, `bg-surface`, `border-rule`,
  * `bg-accent`...), which every surface class redefines:
  *   (default)       paper: ivory reading pages, sources, privacy, the letter.
- *   .surface-night  stone hall in shadow: entrance, atrium, Council, sealed Hall.
+ *   .surface-night  stone hall in shadow: entrance, Council, sealed Hall.
  *   .surface-room   a gallery wall; colours come from [data-gallery] below.
  *   .surface-hall   the Hall of Tomorrow: ivory and gold.
  *   .surface-paper  back to paper inside a dark surface (dialogs, exhibit cards).

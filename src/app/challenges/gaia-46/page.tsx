@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ROUTES, galleryRoute } from '@/domain/constants';
+import { ROUTES } from '@/domain/constants';
 import { GaiaIdentity } from '@/features/challenges/gaia/gaia-identity';
 import { GaiaMonitor } from '@/features/challenges/gaia/gaia-monitor';
-import { SENSOR_ENTRY_ID } from '@/features/challenges/gaia/planet-entry';
 
 export const metadata: Metadata = { title: 'GAIA-46 — Simulated city sensor' };
 
@@ -27,13 +26,10 @@ export default function Page() {
       <nav aria-label="Related" className="mt-16">
         <ul className="flex flex-wrap gap-4 underline underline-offset-4">
           <li>
-            <Link href={`${galleryRoute('planet')}#${SENSOR_ENTRY_ID}`}>Back to the sensor in The Planet</Link>
-          </li>
-          <li>
             <Link href={ROUTES.challenges}>All challenges</Link>
           </li>
           <li>
-            <Link href={ROUTES.museum}>Back to the museum</Link>
+            <Link href={ROUTES.entrance}>Back to the entrance</Link>
           </li>
         </ul>
       </nav>

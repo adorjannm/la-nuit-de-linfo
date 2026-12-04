@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { GALLERY_IDS, ROUTES, galleryRoute } from '@/domain/constants';
+import { ROUTES } from '@/domain/constants';
+import { ROOM_IDS, roomRoute } from '@/features/walkthrough/rooms/chain';
 import { CHALLENGE_ENTRIES, CHALLENGE_IDS, REPOSITORY_URL, mainBlobUrl } from './challenge-entries';
 import { ARCHIVE_INTAKE_HREF } from './evidence/intake-record';
 
@@ -17,12 +18,12 @@ const SITE_PATH = /^\/(?:[a-z0-9-]+\/)*(?:#[a-z0-9-]+)?$/;
 
 /**
  * Whether a site path (fragment ignored) is an exported page: a static `page.tsx`, or one of the
- * galleries that the dynamic `museum/[gallery]` route exports.
+ * rooms that the dynamic `rooms/[room]` route exports.
  */
 function isSitePage(href: string): boolean {
   const [pathname] = href.split('#');
   if (existsSync(join(ROOT, 'src/app', pathname, 'page.tsx'))) return true;
-  return GALLERY_IDS.some((id) => galleryRoute(id) === pathname);
+  return ROOM_IDS.some((id) => roomRoute(id) === pathname);
 }
 
 /** GitHub's heading anchor: lowercase, punctuation dropped, each space turned into a hyphen. */
@@ -108,9 +109,12 @@ describe('CHALLENGE_ENTRIES', () => {
     expect(inspector?.label).toContain('Data Detective');
   });
 
-  it('starts Data Detective at the figure in The Planet, then opens the inspector', () => {
+  // TODO(integration): restore [ARCHIVE_INTAKE_HREF, ROUTES.dataDetective] once the intake record
+  // is placed in the Planet room.
+  it('links only the inspector while the figure moves into the Planet room', () => {
     const entry = CHALLENGE_ENTRIES.find(({ id }) => id === 'data-detective');
-    expect(entry?.demos.map(({ href }) => href)).toEqual([ARCHIVE_INTAKE_HREF, ROUTES.dataDetective]);
+    expect(entry?.demos.map(({ href }) => href)).toEqual([ROUTES.dataDetective]);
+    expect(entry?.demos.map(({ href }) => href)).not.toContain(ARCHIVE_INTAKE_HREF);
   });
 });
 
@@ -144,12 +148,13 @@ describe('dead-link guards', () => {
     expect(anchorsOf(markdown)).toEqual(['museum-2046', 'jury-entry-points']);
   });
 
-  it('accept static pages and exported galleries, with or without a fragment', () => {
+  it('accept static pages and exported rooms, with or without a fragment', () => {
     expect(isSitePage(ROUTES.entrance)).toBe(true);
     expect(isSitePage(ROUTES.dataDetective)).toBe(true);
-    expect(isSitePage(`${galleryRoute('planet')}#archive-intake`)).toBe(true);
-    expect(`${galleryRoute('planet')}#archive-intake`).toMatch(SITE_PATH);
-    expect(isSitePage('/museum/mars/')).toBe(false);
+    expect(isSitePage(`${roomRoute('planet')}#archive-intake`)).toBe(true);
+    expect(`${roomRoute('planet')}#archive-intake`).toMatch(SITE_PATH);
+    expect(isSitePage('/rooms/mars/')).toBe(false);
+    expect(isSitePage('/museum/planet/')).toBe(false);
     expect(isSitePage('/no-such-page/')).toBe(false);
     expect('/challenges').not.toMatch(SITE_PATH);
   });

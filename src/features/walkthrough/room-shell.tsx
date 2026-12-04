@@ -1,10 +1,9 @@
-import { Environment, Lightformer } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useMemo, useRef } from 'react';
 import { AdditiveBlending, Color, MeshBasicMaterial, type Group } from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import type { RoomSurfaces, SceneQuality } from './room-context';
-import { WALL_THICKNESS, type DoorFrame } from './room-geometry';
+import { PASSAGE_LENGTH, WALL_THICKNESS, type DoorFrame } from './room-geometry';
 import { Block } from './room-kit';
 import { doorwayGlowTexture } from './room-textures';
 import type { Doorway, RoomSize, Vec3, Wall } from './rooms/types';
@@ -92,9 +91,22 @@ export function doorTransform(frame: DoorFrame): { position: Vec3; rotationY: nu
   return { position: [frame.x, 0, frame.z], rotationY: Math.atan2(-frame.out[1], frame.out[0]) };
 }
 
-function DoorwayArt({ frame, surfaces, glow, light }: { frame: DoorFrame; surfaces: RoomSurfaces; glow: MeshBasicMaterial; light: boolean }) {
+/**
+ * What a doorway shows behind it. A doorway joined to a neighbouring room during a walk opens
+ * onto that room: no glow wall and no passage light. The joined room also leaves the passage to
+ * its neighbour, whose identical copy already fills the gap, so the two do not flicker.
+ */
+export type DoorwayState = 'closed' | 'open' | 'open-without-passage';
+
+function DoorwayArt({ frame, surfaces, glow, state }: {
+  frame: DoorFrame;
+  surfaces: RoomSurfaces;
+  glow: MeshBasicMaterial;
+  state: DoorwayState;
+}) {
   const { position, rotationY } = doorTransform(frame);
   const { width: W, height: h } = frame;
+  const L = PASSAGE_LENGTH;
   return (
     <group position={position} rotation-y={rotationY}>
       {/* Stone jambs and lintel, a brass threshold. */}
@@ -105,24 +117,29 @@ function DoorwayArt({ frame, surfaces, glow, light }: { frame: DoorFrame; surfac
       <Block position={[T / 2, 0.012, 0]} size={[T + 0.1, 0.024, W]} material={surfaces.brass} />
 
       {/* The passage beyond: a short dark corridor ending in the next room's light. */}
-      <group position={[T + 1.05, 0, 0]}>
-        <Block position={[0, -0.05, 0]} size={[2.1, 0.1, W + 0.4]} material={surfaces.floor} />
-        <Block position={[0, h + 0.05, 0]} size={[2.1, 0.1, W + 0.4]} finish="ceiling" shadows={false} />
-        {[-1, 1].map((end) => (
-          <Block key={end} position={[0, h / 2, end * (W / 2 + 0.1)]} size={[2.1, h, 0.2]} finish="wallShadow" />
-        ))}
-        <mesh position={[0.98, h / 2, 0]} rotation-y={-Math.PI / 2} material={glow}>
-          <planeGeometry args={[W + 0.2, h]} />
-        </mesh>
-        <Block position={[1.02, h / 2, 0]} size={[0.04, h, W + 0.2]} finish="wallShadow" shadows={false} />
-      </group>
-      {light && <pointLight position={[0.6, 1.7, 0]} color={glow.color} intensity={5} distance={4.5} decay={2} />}
+      {state !== 'open-without-passage' && (
+        <group position={[T + L / 2, 0, 0]}>
+          <Block position={[0, -0.05, 0]} size={[L, 0.1, W + 0.4]} material={surfaces.floor} />
+          <Block position={[0, h + 0.05, 0]} size={[L, 0.1, W + 0.4]} finish="ceiling" shadows={false} />
+          {[-1, 1].map((end) => (
+            <Block key={end} position={[0, h / 2, end * (W / 2 + 0.1)]} size={[L, h, 0.2]} finish="wallShadow" />
+          ))}
+          {state === 'closed' && (
+            <>
+              <mesh position={[L / 2 - 0.07, h / 2, 0]} rotation-y={-Math.PI / 2} material={glow}>
+                <planeGeometry args={[W + 0.2, h]} />
+              </mesh>
+              <Block position={[L / 2 - 0.03, h / 2, 0]} size={[0.04, h, W + 0.2]} finish="wallShadow" shadows={false} />
+            </>
+          )}
+        </group>
+      )}
     </group>
   );
 }
 
 /** Lamp strips run front to back across the ceiling, about one every 4.5 m of width. */
-function lampXs(size: RoomSize) {
+export function lampXs(size: RoomSize) {
   const count = Math.max(2, Math.round(size.width / 4.5));
   return Array.from({ length: count }, (_, index) => -size.width / 2 + (size.width * (index + 0.5)) / count);
 }
@@ -152,25 +169,73 @@ function Ceiling({ size }: { size: RoomSize }) {
 }
 
 /*
- * A procedural environment filmed once into a cube map: the lamp strips and soft wall panels.
- * It gives brass and the floor something to reflect without downloading an HDR.
+ * Every room carries the same light rig: one area light across its lamp strips, three under its
+ * coves and a light in each doorway passage. The count never changes: three.js recompiles every
+ * shader when the number of lights changes, and that stall would freeze a doorway walk. A doorway
+ * open onto a joined room dims its light instead of removing it, and SpareLights stand in for the
+ * joined room's rig when there is none.
  */
-// Memoised: drei re-films the cube map and regenerates its PMREM whenever these children re-render.
-const RoomEnvironment = memo(function RoomEnvironment({ size }: { size: RoomSize }) {
-  const { width, depth, height } = size;
+const DARK = 0;
+
+interface Rig {
+  lamp: { x: number; y: number; width: number; length: number; intensity: number };
+  coves: { position: Vec3; width: number; height: number; intensity: number }[];
+  doorways: { position: Vec3; color: Color | string; intensity: number }[];
+}
+
+function RigLights({ lamp, coves, doorways }: Rig) {
   return (
-    <Environment frames={1} resolution={128} environmentIntensity={0.5}>
-      <color attach="background" args={['#0e1813']} />
-      {lampXs(size).map((x) => (
-        <Lightformer key={x} form="rect" intensity={3} color="#ffe1a8" position={[x, height + 0.1, 0]} rotation-x={Math.PI / 2} scale={[0.5, depth - 3, 1]} />
+    <>
+      {/* A rect light shines along its local -z: these face down. */}
+      <rectAreaLight position={[lamp.x, lamp.y, 0]} rotation-x={-Math.PI / 2} width={lamp.width} height={lamp.length} color="#ffe6c4" intensity={lamp.intensity} />
+      {coves.map(({ position, width, height, intensity }, index) => (
+        <rectAreaLight key={index} position={position} rotation-x={-Math.PI / 2} width={width} height={height} color="#ffd9a6" intensity={intensity} />
       ))}
-      <Lightformer form="rect" intensity={0.9} color="#d9e8dc" position={[0, height / 2, depth / 2 + 1]} rotation-y={Math.PI} scale={[width, 3, 1]} />
-      <Lightformer form="rect" intensity={0.9} color="#d9e8dc" position={[0, height / 2, -depth / 2 - 1]} scale={[width, 3, 1]} />
-      <Lightformer form="rect" intensity={0.6} color="#c79c5d" position={[-width / 2 - 1, 1.6, 0]} rotation-y={Math.PI / 2} scale={[depth, 1.4, 1]} />
-      <Lightformer form="rect" intensity={0.6} color="#c79c5d" position={[width / 2 + 1, 1.6, 0]} rotation-y={-Math.PI / 2} scale={[depth, 1.4, 1]} />
-    </Environment>
+      {doorways.map(({ position, color, intensity }, index) => (
+        <pointLight key={index} position={position} color={color} intensity={intensity} distance={4.5} decay={2} />
+      ))}
+    </>
   );
-});
+}
+
+const SPARE: Rig = {
+  lamp: { x: 0, y: -10, width: 0.1, length: 0.1, intensity: DARK },
+  coves: [0, 1, 2].map(() => ({ position: [0, -10, 0] as Vec3, width: 0.1, height: 0.1, intensity: DARK })),
+  doorways: [0, 1].map(() => ({ position: [0, -10, 0] as Vec3, color: '#000000', intensity: DARK })),
+};
+
+/** A dark rig, so the scene's light count stays the same with or without a joined room. */
+export function SpareLights() {
+  return <RigLights {...SPARE} />;
+}
+
+function RoomLights({ size, doorways, glows, joined }: {
+  size: RoomSize;
+  doorways: { doorway: Doorway; frame: DoorFrame }[];
+  glows: Record<Doorway, MeshBasicMaterial>;
+  joined: RoomShellProps['joined'];
+}) {
+  const { width, depth, height } = size;
+  // One panel spanning the lamp strips, as bright in total as one light per strip.
+  const strips = lampXs(size);
+  const span = strips[strips.length - 1] - strips[0] + 0.3;
+  return (
+    <RigLights
+      lamp={{ x: 0, y: height - 0.08, width: span, length: Math.max(depth - 3, 2), intensity: (3 * 0.3 * strips.length) / span }}
+      coves={[
+        { position: [-(width / 2 - 0.4), height - 0.2, 0], width: 0.5, height: depth - 1, intensity: 2.4 },
+        { position: [width / 2 - 0.4, height - 0.2, 0], width: 0.5, height: depth - 1, intensity: 2.4 },
+        { position: [0, height - 0.2, -depth / 2 + 0.4], width: width - 1, height: 0.5, intensity: 2.4 },
+      ]}
+      doorways={doorways.map(({ doorway, frame }) => ({
+        // 0.6 m out through the doorway, in its passage.
+        position: [frame.x + frame.out[0] * 0.6, 1.7, frame.z + frame.out[1] * 0.6],
+        color: glows[doorway].color,
+        intensity: joined?.doorway === doorway ? DARK : 5,
+      }))}
+    />
+  );
+}
 
 // Area lights need their lookup tables once per page; the room module only ever loads in the browser.
 if (typeof window !== 'undefined') RectAreaLightUniformsLib.init();
@@ -182,67 +247,35 @@ export interface RoomShellProps {
   doors: Record<Doorway, DoorFrame>;
   /** Accents of the rooms beyond each doorway, for the light in its passage. */
   doorAccents: Record<Doorway, string>;
+  /** A doorway joined to a neighbouring room during a walk, and how it opens. */
+  joined?: { doorway: Doorway; state: Exclude<DoorwayState, 'closed'> } | null;
 }
 
 /**
- * `full` adds area lights under the lamp strips and coves and a light in each doorway. `lite` is
- * for software renderers: the same room lit by the environment, hemisphere and key light only.
+ * The room's own geometry and lights: `full` adds its light rig (area lights under the lamp strips
+ * and coves, a light in each doorway passage); `lite` is for software renderers. Lights that act on the whole scene
+ * (environment, hemisphere, key light, fog) live in SceneLighting, so two joined rooms share them.
  */
 // Memoised: the shell is static, so walking must not reconcile its meshes.
-export const RoomShell = memo(function RoomShell({ quality, size, surfaces, doors, doorAccents }: RoomShellProps) {
+export const RoomShell = memo(function RoomShell({ quality, size, surfaces, doors, doorAccents, joined = null }: RoomShellProps) {
   const full = quality === 'full';
   const glows = useMemo(
     () => ({ previous: veil(doorAccents.previous), next: veil(doorAccents.next) }),
     [doorAccents.previous, doorAccents.next],
   );
-  const { width, depth, height } = size;
-  const reach = Math.max(width, depth) / 2 + 1.5;
-  const fogNear = Math.max(width, depth) * 1.2;
+  const { width, depth } = size;
   const doorways = (Object.keys(doors) as Doorway[]).map((doorway) => ({ doorway, frame: doors[doorway] }));
 
   return (
     <>
-      <color attach="background" args={[ROOM_BACKGROUND]} />
-      <fog attach="fog" args={[ROOM_BACKGROUND, fogNear, fogNear + 20]} />
-      <RoomEnvironment size={size} />
-      {/* Without the area lights, a stronger fill keeps the lite room as readable. */}
-      <hemisphereLight args={['#cfe3d6', '#3b2f24', full ? 0.42 : 0.9]} />
-      {/* The key light casts the visitor's and the contents' shadows; its frustum hugs the room. */}
-      <directionalLight
-        position={[width * 0.25, height * 2 + 4, depth * 0.35]}
-        intensity={full ? 1.05 : 1.35}
-        color="#ffe6c4"
-        castShadow={full}
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0002}
-        shadow-normalBias={0.025}
-        shadow-radius={3}
-        shadow-camera-left={-reach}
-        shadow-camera-right={reach}
-        shadow-camera-top={reach}
-        shadow-camera-bottom={-reach}
-        shadow-camera-near={1}
-        shadow-camera-far={height * 2 + 4 + reach * 2}
-      />
-      {full && (
-        <>
-          {/* Area lights face down from the lamp strips and the coves (a rect light shines along its local -z). */}
-          {lampXs(size).map((x) => (
-            <rectAreaLight key={x} position={[x, height - 0.08, 0]} rotation-x={-Math.PI / 2} width={0.3} height={Math.max(depth - 3, 2)} color="#ffe6c4" intensity={3} />
-          ))}
-          {([-1, 1] as const).map((side) => (
-            <rectAreaLight key={side} position={[side * (width / 2 - 0.4), height - 0.2, 0]} rotation-x={-Math.PI / 2} width={0.5} height={depth - 1} color="#ffd9a6" intensity={2.4} />
-          ))}
-          <rectAreaLight position={[0, height - 0.2, -depth / 2 + 0.4]} rotation-x={-Math.PI / 2} width={width - 1} height={0.5} color="#ffd9a6" intensity={2.4} />
-        </>
-      )}
+      {full && <RoomLights size={size} doorways={doorways} glows={glows} joined={joined} />}
       <Block position={[0, -0.08, 0]} size={[width + 2 * T, 0.16, depth + 2 * T]} material={surfaces.floor} />
       {WALLS.map((wall) => (
         <WallWithOpenings key={wall} wall={wall} size={size} surfaces={surfaces} doors={doorways.filter(({ frame }) => frame.wall === wall).map(({ frame }) => frame)} />
       ))}
       <Ceiling size={size} />
       {doorways.map(({ doorway, frame }) => (
-        <DoorwayArt key={doorway} frame={frame} surfaces={surfaces} glow={glows[doorway]} light={full} />
+        <DoorwayArt key={doorway} frame={frame} surfaces={surfaces} glow={glows[doorway]} state={joined?.doorway === doorway ? joined.state : 'closed'} />
       ))}
     </>
   );

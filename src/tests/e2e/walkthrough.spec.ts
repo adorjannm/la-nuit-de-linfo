@@ -1,5 +1,5 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import { ROUTES, galleryRoute } from '../../domain/constants';
+import { ROUTES } from '../../domain/constants';
 
 const planet = '/rooms/planet/';
 const society = '/rooms/society/';
@@ -68,12 +68,6 @@ async function observeCameraViews(stage: Locator) {
   });
 }
 
-test('the Planet gallery links to the Planet room', async ({ page }) => {
-  await page.goto(galleryRoute('planet'));
-  const entry = page.getByRole('link', { name: 'Try the 3D walkthrough' });
-  await expect(entry).toHaveAttribute('href', planet);
-});
-
 test('without WebGL the rooms say so and stay navigable by keyboard', async ({ page }) => {
   await disableWebGL(page);
   await page.goto(planet);
@@ -83,7 +77,7 @@ test('without WebGL the rooms say so and stay navigable by keyboard', async ({ p
   await expect(page.getByRole('button', { name: /Walk to Coal power/ })).toBeVisible();
 
   const rooms = page.getByRole('navigation', { name: 'Rooms' });
-  await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', ROUTES.museum);
+  await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', ROUTES.entrance);
   const next = rooms.getByRole('link', { name: /Next room/ });
   await expect(next).toHaveAttribute('href', society);
   await next.focus();
@@ -91,9 +85,20 @@ test('without WebGL the rooms say so and stay navigable by keyboard', async ({ p
   await expect(page).toHaveURL(society);
   await expect(page.getByRole('heading', { level: 1, name: 'Society' })).toBeVisible();
   await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', planet);
+  await expect(page.getByRole('status').filter({ hasText: 'Arrived from Planet' })).toBeVisible();
 });
 
-test('the chain runs from the Atrium to the Hall of Tomorrow, and unknown rooms are not found', async ({ page }) => {
+test('the previous room is on the left and the next room on the right', async ({ page }) => {
+  await disableWebGL(page);
+  await page.goto(society);
+  const rooms = page.getByRole('navigation', { name: 'Rooms' });
+  const previous = await rooms.getByRole('link', { name: /Previous room/ }).boundingBox();
+  const next = await rooms.getByRole('link', { name: /Next room/ }).boundingBox();
+  if (!previous || !next) throw new Error('Expected both room links to render.');
+  expect(previous.x + previous.width).toBeLessThanOrEqual(next.x);
+});
+
+test('the chain runs from the entrance to the Hall of Tomorrow, and unknown rooms are not found', async ({ page }) => {
   await disableWebGL(page);
   await page.goto('/rooms/exploration/');
   const rooms = page.getByRole('navigation', { name: 'Rooms' });
@@ -163,13 +168,41 @@ test('dragging the first-person view turns the camera without walking', async ({
   await expect(page.getByRole('status').filter({ hasText: 'Exploring the room' })).toBeVisible();
 });
 
-test('with the scene animating, the next-room link walks through the doorway first', async ({ page }) => {
+test('with the scene animating, the next-room link walks on into the next room in one scene', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await openWebGLRoom(page);
+  const { stage, canvas } = await openWebGLRoom(page);
+  await canvas.evaluate((element) => { element.dataset.kept = 'planet'; });
   await page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name: /Next room/ }).click();
   await expect(page.getByText('Walking to Society')).toBeVisible();
   await expect(page).toHaveURL(society, { timeout: 15_000 });
-  await expect(page.getByTestId('walkthrough-stage')).toBeVisible();
+
+  // The same canvas carries on, in first person, just inside Society's doorway back to Planet.
+  await expect(page.getByRole('heading', { level: 1, name: 'Society' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Arrived from Planet' })).toBeVisible();
+  await expect(stage).toHaveAttribute('data-view', 'first-person');
+  await expect(page.locator('canvas[data-kept="planet"]')).toHaveCount(1);
+
+  // Back in history: the visitor stands inside Planet's doorway to Society, still in first person.
+  await page.goBack();
+  await expect(page).toHaveURL(planet);
+  await expect(page.getByRole('status').filter({ hasText: 'Arrived from Society' })).toBeVisible();
+  await expect(stage).toHaveAttribute('data-view', 'first-person');
+  await expect(page.locator('canvas[data-kept="planet"]')).toHaveCount(1);
+});
+
+test('with reduced motion, a room link arrives at the doorway without the walk', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { stage } = await openWebGLRoom(page);
+  await page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name: /Next room/ }).click();
+  await expect(page).toHaveURL(society);
+  await expect(page.getByRole('status').filter({ hasText: 'Arrived from Planet' })).toBeVisible();
+  await expect(stage).toHaveAttribute('data-view', 'first-person');
+});
+
+test('a room opened directly starts at the entrance view', async ({ page }) => {
+  const { stage } = await openWebGLRoom(page, '/rooms/health/');
+  await expect(stage).toHaveAttribute('data-view', 'third-person');
+  await expect(page.getByRole('status').filter({ hasText: 'At the entrance' })).toBeVisible();
 });
 
 test('a WebGL context lost during a walk leaves the room links working', async ({ page }) => {
