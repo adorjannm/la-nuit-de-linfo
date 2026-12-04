@@ -202,10 +202,65 @@
   box-shadow: 0 18px 44px -20px rgb(0 0 0 / 0.75);
 }
 
+.exhibitNote {
+  margin-block-start: 0.3rem;
+  color: var(--hud-soft);
+  font-size: 0.8rem;
+}
+
+/* Rooms: the doorways either side, with where the visitor stands between them. */
+.rooms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 0.2rem;
+}
+
+.roomLink {
+  display: grid;
+  justify-self: start;
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.25rem;
+  color: var(--hud-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.roomEnd {
+  justify-self: end;
+  text-align: end;
+}
+
+.roomDirection {
+  color: var(--hud-brass);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.roomLink:hover {
+  background: rgb(205 176 131 / 0.14);
+  color: var(--hud-lamp);
+}
+
+.roomLink:focus-visible {
+  outline: 2px solid var(--hud-lamp);
+  outline-offset: 2px;
+}
+
 .location {
   padding-inline: 0.35rem;
   color: var(--hud-soft);
   font-size: 0.8rem;
+  text-align: center;
+}
+
+/* The Future is a passage, not a plinth: its stop reads lighter than the two exhibits. */
+.stations .futureStop button:not([aria-pressed='true']) {
+  border-style: dashed;
+  border-color: rgb(168 245 220 / 0.35);
 }
 
 .dockRow {
@@ -337,6 +392,8 @@
 @media (max-width: 47.99rem) {
   .hud { padding-block-start: 1rem; }
   .dockRow { grid-template-columns: minmax(0, 1fr); }
+  .rooms { grid-template-columns: 1fr 1fr; }
+  .rooms .location { grid-column: 1 / -1; grid-row: 1; }
   .strategy { justify-self: stretch; }
   .stations button { padding-inline: 0.55rem; }
 }

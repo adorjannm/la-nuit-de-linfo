@@ -14,12 +14,35 @@ import {
   type Group,
   type WebGLRenderer,
 } from 'three';
-import { STATIONS } from '@/domain/constants';
-import type { Station } from '@/domain/types';
-import { PLINTH_Z, RoomArt, STATION_XS } from './room-art';
+import type { GalleryId, Station } from '@/domain/types';
+import { ARCH_Z, DOOR_SIDE, DOOR_X, DOOR_Z, PLINTH_Z, RoomArt, STATION_X, type RoomArtProps } from './room-art';
 
-const STATION_X: Record<Station, number> = { past: STATION_XS[0], present: STATION_XS[1], future: STATION_XS[2] };
+/** Where the visitor can walk: a plinth, the Future arch, or a doorway to a neighbouring room. */
+export type Waypoint = Station | Doorway;
+export type Doorway = 'previous' | 'next';
+
+interface Stop {
+  /** Where the visitor stands on arrival. */
+  x: number;
+  z: number;
+  /** What they look at from there. */
+  look: Vector3;
+}
+
+// Visitors stop in front of a plinth, at the arch, or on a doorway's threshold.
 const APPROACH_Z = -1.05;
+const EYE_LOOK = 1.56;
+function doorStop(side: -1 | 1): Stop {
+  return { x: side * (DOOR_X - 1.15), z: DOOR_Z, look: new Vector3(side * (DOOR_X + 3), 1.5, DOOR_Z) };
+}
+
+const STOPS: Record<Waypoint, Stop> = {
+  past: { x: STATION_X.past, z: APPROACH_Z, look: new Vector3(STATION_X.past, EYE_LOOK, PLINTH_Z) },
+  present: { x: STATION_X.present, z: APPROACH_Z, look: new Vector3(STATION_X.present, EYE_LOOK, PLINTH_Z) },
+  future: { x: STATION_X.future, z: ARCH_Z + 2.1, look: new Vector3(0, 1.7, ARCH_Z - 1) },
+  previous: doorStop(DOOR_SIDE.previous),
+  next: doorStop(DOOR_SIDE.next),
+};
 // Walking pace in metres per second, and the length of one step.
 const WALK_SPEED = 2.6;
 const STRIDE_LENGTH = 0.62;
@@ -31,7 +54,7 @@ const FIRST_PERSON_SECONDS = 1.4;
 const UP = new Vector3(0, 1, 0);
 const CAM_POSITION: [number, number, number] = [0, 3.45, 8.9];
 const CAM_TARGET: [number, number, number] = [0, 0.95, -2.3];
-// The camera keeps this horizontal field of view, so all three plinths stay in frame at any aspect.
+// The camera keeps this horizontal field of view, so both plinths and both doorways stay in frame at any aspect.
 const HORIZONTAL_FOV = 72;
 const CAMERA = { position: CAM_POSITION, fov: 46, near: 0.1, far: 60 };
 const START: [number, number, number] = [0, 0, 1.3];
@@ -43,11 +66,16 @@ const LITE_DPR = 0.75;
 export type WalkthroughView = 'third-person' | 'transitioning' | 'first-person';
 
 export interface WalkthroughSceneProps {
-  destination: Station | null;
-  arrived: Station | null;
+  galleryId: GalleryId;
+  /** Theme accents of this room and of the rooms beyond each doorway. */
+  accents: Pick<RoomArtProps, 'accent' | 'previousAccent' | 'nextAccent'>;
+  /** Names of the rooms beyond each doorway, shown above the doors. */
+  doorLabels: Record<Doorway, string>;
+  destination: Waypoint | null;
+  arrived: Waypoint | null;
   reducedMotion: boolean;
-  onSelectStation: (station: Station) => void;
-  onArrive: (station: Station) => void;
+  onSelectWaypoint: (waypoint: Waypoint) => void;
+  onArrive: (waypoint: Waypoint) => void;
   onViewChange: (view: WalkthroughView) => void;
   onAvailabilityChange: (available: boolean) => void;
 }
@@ -173,7 +201,7 @@ function Explorer({
   const rightArm = useRef<Group>(null);
   const firstPerson = useRef(false);
   const travel = useRef({
-    station: null as Station | null,
+    station: null as Waypoint | null,
     startedAt: 0,
     elapsed: 0,
     duration: 1,
@@ -261,7 +289,7 @@ function Explorer({
     }
 
     const walk = travel.current;
-    const stationX = STATION_X[destination];
+    const stop = STOPS[destination];
     // Travel runs on wall-clock time from the trip's first frame. Demand rendering may have been
     // idle before it, and a slow device takes bigger steps but still arrives on time.
     const now = performance.now();
@@ -270,14 +298,14 @@ function Explorer({
       walk.start.copy(player.position);
       walk.startedAt = now;
       walk.elapsed = 0;
-      const distance = Math.hypot(stationX - walk.start.x, APPROACH_Z - walk.start.z);
-      walk.duration = MathUtils.clamp(distance / WALK_SPEED, 0.6, 2.4);
+      const distance = Math.hypot(stop.x - walk.start.x, stop.z - walk.start.z);
+      walk.duration = MathUtils.clamp(distance / WALK_SPEED, 0.6, 2.8);
       // The first trip also flies the camera from the entrance down to eye level: give it time.
       if (!firstPerson.current) walk.duration = Math.max(walk.duration, FIRST_PERSON_SECONDS);
       walk.cameraStart.copy(camera.position);
       walk.rotationStart.copy(camera.quaternion);
-      walk.cameraEnd.set(stationX, EYE_HEIGHT, APPROACH_Z);
-      walk.lookTarget.set(stationX, EYE_HEIGHT, PLINTH_Z);
+      walk.cameraEnd.set(stop.x, EYE_HEIGHT, stop.z);
+      walk.lookTarget.copy(stop.look);
       walk.lookMatrix.lookAt(walk.cameraEnd, walk.lookTarget, UP);
       walk.rotationEnd.setFromRotationMatrix(walk.lookMatrix);
       if (!firstPerson.current && !reducedMotion) onViewChange('transitioning');
@@ -287,13 +315,15 @@ function Explorer({
     walk.elapsed = reducedMotion ? walk.duration : Math.min(walk.duration, (now - walk.startedAt) / 1000);
     const progress = walk.elapsed / walk.duration;
     const eased = MathUtils.smoothstep(progress, 0, 1);
-    const nextX = MathUtils.lerp(walk.start.x, stationX, eased);
-    const nextZ = MathUtils.lerp(walk.start.z, APPROACH_Z, eased);
+    const nextX = MathUtils.lerp(walk.start.x, stop.x, eased);
+    const nextZ = MathUtils.lerp(walk.start.z, stop.z, eased);
     player.position.set(nextX, 0, nextZ);
 
-    const heading = Math.atan2(stationX - walk.start.x, APPROACH_Z - walk.start.z);
-    const turnToPlinth = Math.atan2(Math.sin(Math.PI - heading), Math.cos(Math.PI - heading));
-    player.rotation.y = heading + turnToPlinth * MathUtils.smoothstep(progress, 0.76, 1);
+    // Walk facing the direction of travel, then turn to face what the stop looks at.
+    const heading = Math.atan2(stop.x - walk.start.x, stop.z - walk.start.z);
+    const facing = Math.atan2(stop.look.x - stop.x, stop.look.z - stop.z);
+    const turn = Math.atan2(Math.sin(facing - heading), Math.cos(facing - heading));
+    player.rotation.y = heading + turn * MathUtils.smoothstep(progress, 0.76, 1);
 
     // Step count follows the distance walked, so short and long trips share one cadence.
     const steps = Math.max(2, Math.round((walk.duration * WALK_SPEED) / STRIDE_LENGTH));
@@ -389,57 +419,91 @@ function Leg() {
   );
 }
 
-function StationTarget({
-  station,
+/** Invisible hit volumes, raycast only and never drawn: around each plinth, the arch and each doorway. */
+const HIT_BOXES: Record<Waypoint, { position: Vec3; size: Vec3 }> = {
+  past: { position: [STATION_X.past, 1.22, PLINTH_Z], size: [2.85, 2.5, 2.05] },
+  present: { position: [STATION_X.present, 1.22, PLINTH_Z], size: [2.85, 2.5, 2.05] },
+  future: { position: [0, 1.6, ARCH_Z - 0.3], size: [1.9, 3.2, 0.8] },
+  previous: { position: [DOOR_SIDE.previous * (DOOR_X + 0.3), 1.5, DOOR_Z], size: [0.8, 3, 1.9] },
+  next: { position: [DOOR_SIDE.next * (DOOR_X + 0.3), 1.5, DOOR_Z], size: [0.8, 3, 1.9] },
+};
+
+type Vec3 = [number, number, number];
+
+const labelStyle = {
+  pointerEvents: 'none',
+  borderRadius: '999px',
+  padding: '0.3rem 0.75rem',
+  whiteSpace: 'nowrap',
+  fontSize: '0.75rem',
+  fontWeight: 650,
+} as const;
+
+function WaypointTarget({
+  waypoint,
   active,
-  onSelectStation,
-}: { station: Station; active: boolean; onSelectStation: (station: Station) => void }) {
-  const x = STATION_X[station];
+  label,
+  onSelectWaypoint,
+}: { waypoint: Waypoint; active: boolean; label?: string; onSelectWaypoint: (waypoint: Waypoint) => void }) {
   const canvas = useThree((state) => state.gl.domElement);
+  // Portrait screens put the doorways at the very edges, where a sign would be cut off.
+  const landscape = useThree((state) => state.size.width >= state.size.height);
   const [hovered, setHovered] = useState(false);
   useCursor(hovered, 'pointer', 'grab', canvas);
+  const stop = STOPS[waypoint];
+  const box = HIT_BOXES[waypoint];
+  const exhibit = waypoint === 'past' || waypoint === 'present' || waypoint === 'future';
 
   function choose(event: ThreeEvent<MouseEvent>) {
     if (event.delta > DRAG_THRESHOLD) return;
     event.stopPropagation();
-    onSelectStation(station);
+    onSelectWaypoint(waypoint);
   }
 
   return (
     <>
-      {/* Invisible hit volume around the plinth: raycast only, never drawn. */}
       <mesh
-        position={[x, 1.22, PLINTH_Z]}
+        position={box.position}
         visible={false}
         onClick={choose}
         onPointerOver={() => setHovered(true)}
         onPointerOut={() => setHovered(false)}
       >
-        <boxGeometry args={[2.85, 2.5, 2.05]} />
+        <boxGeometry args={box.size} />
       </mesh>
-      {active && (
+      {/* Doorways carry the name of the room beyond; the HUD repeats it for assistive technology. */}
+      {label && (
+        // Hung inside the doorway, below the gallery title that overlays the top of the stage.
+        <Html center position={[box.position[0] * 0.97, 2.05, DOOR_Z]} zIndexRange={[7, 1]} style={{
+          ...labelStyle,
+          display: landscape ? 'block' : 'none',
+          color: '#f3ead6',
+          background: hovered ? 'rgb(32 48 39 / 0.95)' : 'rgb(17 26 21 / 0.82)',
+          border: '1px solid rgb(205 176 131 / 0.5)',
+        }}>
+          <span aria-hidden="true">{label}</span>
+        </Html>
+      )}
+      {exhibit && (
         <>
-          <mesh position={[x, 0.021, APPROACH_Z]} rotation-x={-Math.PI / 2}>
+          <mesh position={[stop.x, 0.021, stop.z]} rotation-x={-Math.PI / 2} visible={active}>
             <ringGeometry args={[0.46, 0.5, 48]} />
             <meshBasicMaterial color="#ffe1a8" toneMapped={false} transparent opacity={0.9} />
           </mesh>
+          {/* Always mounted and only hidden: unmounting drei's Html root during a render warns in React 19. */}
           <Html
             center
-            position={[x, 2.55, PLINTH_Z + 0.06]}
+            position={waypoint === 'future' ? [0, 3.55, ARCH_Z + 0.1] : [stop.x, 2.55, PLINTH_Z + 0.06]}
             zIndexRange={[8, 1]}
             style={{
-              pointerEvents: 'none',
+              ...labelStyle,
+              display: active ? 'block' : 'none',
               color: '#1e1d19',
               background: '#ffe1a8',
-              borderRadius: '999px',
               boxShadow: '0 0 1.6rem #ffe1a873',
-              padding: '0.3rem 0.7rem',
-              whiteSpace: 'nowrap',
-              fontSize: '0.75rem',
-              fontWeight: 650,
             }}
           >
-            <span aria-hidden="true">Exhibit ready</span>
+            <span aria-hidden="true">{waypoint === 'future' ? 'A glimpse of 2046' : 'Exhibit ready'}</span>
           </Html>
         </>
       )}
@@ -447,11 +511,16 @@ function StationTarget({
   );
 }
 
+const WAYPOINTS: Waypoint[] = ['past', 'present', 'future', 'previous', 'next'];
+
 export default function WalkthroughScene({
+  galleryId,
+  accents,
+  doorLabels,
   destination,
   arrived,
   reducedMotion,
-  onSelectStation,
+  onSelectWaypoint,
   onArrive,
   onViewChange,
   onAvailabilityChange,
@@ -476,15 +545,27 @@ export default function WalkthroughScene({
       >
         <Availability onAvailabilityChange={onAvailabilityChange} />
         <ResponsiveCamera />
-        <RoomArt quality={probe.quality} />
+        <RoomArt
+          quality={probe.quality}
+          galleryId={galleryId}
+          accent={accents.accent}
+          previousAccent={accents.previousAccent}
+          nextAccent={accents.nextAccent}
+        />
         <Explorer
           destination={destination}
           reducedMotion={reducedMotion}
           onArrive={onArrive}
           onViewChange={onViewChange}
         />
-        {STATIONS.map((station) => (
-          <StationTarget key={station} station={station} active={arrived === station} onSelectStation={onSelectStation} />
+        {WAYPOINTS.map((waypoint) => (
+          <WaypointTarget
+            key={waypoint}
+            waypoint={waypoint}
+            active={arrived === waypoint}
+            label={waypoint === 'previous' || waypoint === 'next' ? doorLabels[waypoint] : undefined}
+            onSelectWaypoint={onSelectWaypoint}
+          />
         ))}
       </Canvas>
     </SceneBoundary>

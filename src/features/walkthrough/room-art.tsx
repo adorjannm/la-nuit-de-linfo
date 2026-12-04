@@ -1,179 +1,287 @@
 import { Environment, Lightformer } from '@react-three/drei';
 import { memo, useMemo } from 'react';
 import {
-  BoxGeometry,
+  AdditiveBlending,
   Color,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
-  type Material,
 } from 'three';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import type { GalleryId } from '@/domain/types';
+import { ExhibitArt } from './exhibit-art';
+import { Block, type Vec3 } from './room-kit';
+import { contactShadowTexture, doorwayGlowTexture, roomSurfaces } from './room-textures';
 
 /*
- * The Planet room, built from original geometry. Every box shares one unit geometry scaled per
- * mesh, and every surface shares one material per finish, so the room compiles a handful of
- * programs and uploads one vertex buffer. These objects live for the page's lifetime; R3F does
- * not dispose objects passed in as props.
+ * One gallery room: Past and Present on two plinths, the Future behind a sealed arch in the back
+ * wall (its exhibits wait in the Hall of Tomorrow), and a doorway in each side wall to the
+ * previous and next rooms. All geometry is original; surfaces use procedural textures.
  */
 
-export const ROOM_BACKGROUND = '#0d1813';
-export const STATION_XS = [-3.7, 0, 3.7] as const;
+export const ROOM_BACKGROUND = '#0b1511';
+/** Plinth centres. The Future arch sits on the centre line of the back wall. */
+export const STATION_X = { past: -2.6, present: 2.6, future: 0 } as const;
 export const PLINTH_Z = -3.35;
-
-const unitBox = new BoxGeometry(1, 1, 1);
-
-function standard(color: string, roughness: number, metalness = 0, extra: Partial<MeshStandardMaterial> = {}) {
-  return Object.assign(new MeshStandardMaterial({ color, roughness, metalness }), extra);
-}
-
-function glow(color: string) {
-  // Light sources read as light: skip tone mapping so they stay bright against the darker room.
-  return new MeshBasicMaterial({ color: new Color(color), toneMapped: false });
-}
-
-export const finishes = {
-  floor: standard('#6b604c', 0.42, 0.05),
-  seam: standard('#3e3a31', 0.8),
-  wall: standard('#2c4236', 0.88),
-  wallShadow: standard('#16241e', 0.9),
-  stone: standard('#c2b394', 0.62),
-  plinth: standard('#d3c4a5', 0.5),
-  brass: standard('#b8955a', 0.32, 0.85),
-  brassDark: standard('#7c6236', 0.4, 0.8),
-  ceiling: standard('#18251f', 0.92),
-  lamp: glow('#ffe1a8'),
-  lampWarm: glow('#f2c17e'),
-  solarFrame: standard('#aa9b79', 0.45, 0.4),
-  solarGlass: standard('#0d1d2b', 0.18, 0.3),
-  solarCell: standard('#2f5b7d', 0.22, 0.45, { emissive: new Color('#0e2234'), emissiveIntensity: 0.6 }),
-  modelBase: standard('#465449', 0.7),
-  modelRoof: standard('#38596d', 0.5, 0.2),
-  modelLight: standard('#d2c4a4', 0.6),
-  modelGreen: standard('#93b9a2', 0.6),
-  turbine: standard('#e9ecdc', 0.4),
-  hologram: standard('#66dcb4', 0.3, 0, {
-    emissive: new Color('#2b9c74'),
-    emissiveIntensity: 0.9,
-    flatShading: true,
-  }),
-  hologramRing: standard('#81bfaa', 0.35, 0.3, { emissive: new Color('#1d5a46'), emissiveIntensity: 0.5 }),
-} satisfies Record<string, Material>;
-
-// Past glows amber, present green, future mint: a backlight per era behind each plinth.
-const lightboxes = [
-  { tint: '#3a2c1b', strength: 0.62 },
-  { tint: '#1d3527', strength: 0.6 },
-  { tint: '#163a35', strength: 0.7 },
-].map(({ tint, strength }) =>
-  new MeshStandardMaterial({ color: '#0a0f0c', roughness: 0.9, emissive: new Color(tint), emissiveIntensity: strength }),
-);
-
-type Finish = keyof typeof finishes;
-type Vec3 = [number, number, number];
-
-function Block({
-  position,
-  size,
-  finish,
-  rotation,
-  shadows = true,
-  cast = false,
-}: {
-  position: Vec3;
-  size: Vec3;
-  finish: Finish;
-  rotation?: Vec3;
-  shadows?: boolean;
-  /** Cast into the shadow map. Only objects whose shadows land somewhere visible do. */
-  cast?: boolean;
-}) {
-  return (
-    <mesh
-      geometry={unitBox}
-      material={finishes[finish]}
-      position={position}
-      rotation={rotation}
-      scale={size}
-      castShadow={shadows && cast}
-      receiveShadow={shadows}
-    />
-  );
-}
+/** The back wall's front face, where the Future arch opens. */
+export const ARCH_Z = -6.04;
+/** Doorways in the side walls: their centre along the room and the walls' inner face. */
+export const DOOR_Z = -3.2;
+export const DOOR_X = 6.34;
+/** Which side wall holds each doorway: the next room opens on the left, the previous on the right. */
+export const DOOR_SIDE = { next: -1, previous: 1 } as const;
+const DOOR_WIDTH = 1.6;
+const DOOR_HEIGHT = 2.9;
+const ARCH_WIDTH = 1.7;
+const ARCH_HEIGHT = 3.1;
 
 // The room runs past the camera, so the view never looks out through an open front edge.
 const ROOM_Z = 1.9;
 const ROOM_LENGTH = 16.4;
-const PILLAR_ZS = [-4.8, -1.6, 1.6, 4.8, 8];
+const ROOM_BACK = ROOM_Z - ROOM_LENGTH / 2;
+const ROOM_FRONT = ROOM_Z + ROOM_LENGTH / 2;
 const ROOM_HEIGHT = 4.4;
+const PILLAR_ZS = [-4.8, -1.6, 1.6, 4.8, 8];
 
-function GalleryArchitecture() {
+const ERA_TINT = { past: '#ffcf96', present: '#d7f2c8', future: '#a8f5dc' } as const;
+
+type Surfaces = ReturnType<typeof roomMaterials>;
+
+/** Textured materials for one room. The wall takes the gallery's accent colour. */
+function roomMaterials(lite: boolean, accent: string) {
+  const maps = roomSurfaces(lite);
+  const wallColour = new Color(accent).lerp(new Color('#1c2a22'), 0.35);
+  return {
+    floor: new MeshStandardMaterial({
+      color: '#857760',
+      map: maps.floor.map,
+      roughness: 1,
+      roughnessMap: maps.floor.detail,
+      bumpMap: maps.floor.detail,
+      bumpScale: -1.2,
+      metalness: 0.02,
+    }),
+    wall: new MeshStandardMaterial({
+      color: wallColour,
+      map: maps.plaster.map,
+      roughness: 0.92,
+      bumpMap: maps.plaster.detail,
+      bumpScale: 0.8,
+    }),
+    stone: new MeshStandardMaterial({
+      color: '#c6b593',
+      map: maps.travertine.map,
+      roughness: 0.66,
+      bumpMap: maps.travertine.detail,
+      bumpScale: 0.5,
+    }),
+    plinth: new MeshStandardMaterial({
+      color: '#ddcfb2',
+      map: maps.travertine.map,
+      roughness: 0.48,
+      bumpMap: maps.travertine.detail,
+      bumpScale: 0.35,
+    }),
+    brass: new MeshStandardMaterial({
+      color: '#c09a5c',
+      map: maps.brushed.map,
+      metalness: 0.88,
+      roughness: 1,
+      roughnessMap: maps.brushed.detail,
+    }),
+  };
+}
+
+const contactShadow = () =>
+  new MeshBasicMaterial({ color: '#000000', alphaMap: contactShadowTexture(), transparent: true, depthWrite: false });
+
+/** Light spilling out of an opening: an additive veil, bright at the floor. */
+function veil(colour: string, strength: number) {
+  return new MeshBasicMaterial({
+    color: new Color(colour).multiplyScalar(strength),
+    map: doorwayGlowTexture(),
+    blending: AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+}
+
+/** A wall with a rectangular opening, built as the three boxes around it. */
+function WallWithOpening({
+  length,
+  opening,
+  openingWidth,
+  openingHeight,
+  surface,
+  place,
+}: {
+  length: [number, number];
+  opening: number;
+  openingWidth: number;
+  openingHeight: number;
+  surface: MeshStandardMaterial;
+  place: (along: number, y: number, size: [number, number]) => { position: Vec3; size: Vec3 };
+}) {
+  const [start, end] = length;
+  const before = [start, opening - openingWidth / 2];
+  const after = [opening + openingWidth / 2, end];
+  const pieces = [
+    { span: before, y: ROOM_HEIGHT / 2, height: ROOM_HEIGHT },
+    { span: after, y: ROOM_HEIGHT / 2, height: ROOM_HEIGHT },
+    {
+      span: [opening - openingWidth / 2, opening + openingWidth / 2],
+      y: (openingHeight + ROOM_HEIGHT) / 2,
+      height: ROOM_HEIGHT - openingHeight,
+    },
+  ];
+  return (
+    <>
+      {pieces.map(({ span: [from, to], y, height }) => {
+        const { position, size } = place((from + to) / 2, y, [to - from, height]);
+        return <Block key={`${from}:${y}`} position={position} size={size} material={surface} />;
+      })}
+    </>
+  );
+}
+
+function SideWall({ side, surfaces, glow }: { side: -1 | 1; surfaces: Surfaces; glow: MeshBasicMaterial }) {
+  const x = side * 6.42;
+  const segments: [number, number][] = [
+    [ROOM_BACK, DOOR_Z - DOOR_WIDTH / 2],
+    [DOOR_Z + DOOR_WIDTH / 2, ROOM_FRONT],
+  ];
   return (
     <group>
-      {/* The floor only receives shadows; casting would just shadow its own underside. */}
-      <mesh geometry={unitBox} material={finishes.floor} position={[0, -0.08, ROOM_Z]} scale={[13, 0.16, ROOM_LENGTH]} receiveShadow />
-      {[-5.7, -4.25, -2.8, -1.35, 0.15, 1.65, 3.15, 4.65, 6.15, 7.65, 9.15].map((z) => (
-        <Block key={z} position={[0, 0.002, z]} size={[12.9, 0.006, 0.014]} finish="seam" shadows={false} />
+      <WallWithOpening
+        length={[ROOM_BACK, ROOM_FRONT]}
+        opening={DOOR_Z}
+        openingWidth={DOOR_WIDTH}
+        openingHeight={DOOR_HEIGHT}
+        surface={surfaces.wall}
+        place={(z, y, [length, height]) => ({ position: [x, y, z], size: [0.16, height, length] })}
+      />
+      {segments.map(([from, to]) => (
+        <group key={from}>
+          <Block position={[side * 6.36, 0.18, (from + to) / 2]} size={[0.26, 0.36, to - from]} finish="wallShadow" />
+          <Block position={[side * 6.29, 1.14, (from + to) / 2]} size={[0.16, 0.045, to - from]} material={surfaces.brass} />
+        </group>
       ))}
-      {[-5.7, -3.6, -1.2, 1.2, 3.6, 5.7].map((x) => (
+
+      {/* Door frame: stone jambs and lintel, a brass threshold. */}
+      {[-1, 1].map((end) => (
         <Block
-          key={x}
-          position={[x, 0.003, ROOM_Z]}
-          size={[0.014, 0.006, ROOM_LENGTH - 0.1]}
-          finish={Math.abs(x) === 5.7 ? 'brass' : 'seam'}
-          shadows={false}
+          key={end}
+          position={[side * 6.3, DOOR_HEIGHT / 2, DOOR_Z + end * (DOOR_WIDTH / 2 + 0.06)]}
+          size={[0.24, DOOR_HEIGHT, 0.12]}
+          material={surfaces.stone}
+          cast
         />
       ))}
+      <Block position={[side * 6.3, DOOR_HEIGHT + 0.07, DOOR_Z]} size={[0.24, 0.14, DOOR_WIDTH + 0.24]} material={surfaces.stone} />
+      <Block position={[side * 6.42, 0.012, DOOR_Z]} size={[0.3, 0.024, DOOR_WIDTH]} material={surfaces.brass} />
 
-      {/* Back wall with skirting, picture rail and cornice. */}
-      <Block position={[0, 2.2, -6.17]} size={[13, ROOM_HEIGHT, 0.26]} finish="wall" />
-      <Block position={[0, 0.13, -5.99]} size={[13, 0.26, 0.2]} finish="wallShadow" />
-      <Block position={[0, 3.99, -5.93]} size={[13, 0.055, 0.2]} finish="brass" />
-      <Block position={[0, 4.18, -5.9]} size={[13, 0.08, 0.22]} finish="stone" />
+      {/* The passage beyond: a short dark corridor ending in the next room's light. */}
+      <group position={[side * 7.5, 0, DOOR_Z]}>
+        <Block position={[0, -0.05, 0]} size={[2.1, 0.1, DOOR_WIDTH + 0.4]} material={surfaces.floor} />
+        <Block position={[0, DOOR_HEIGHT + 0.05, 0]} size={[2.1, 0.1, DOOR_WIDTH + 0.4]} finish="ceiling" shadows={false} />
+        {[-1, 1].map((end) => (
+          <Block key={end} position={[0, DOOR_HEIGHT / 2, end * (DOOR_WIDTH / 2 + 0.1)]} size={[2.1, DOOR_HEIGHT, 0.2]} finish="wallShadow" />
+        ))}
+        <mesh position={[side * 0.98, DOOR_HEIGHT / 2, 0]} rotation-y={-side * Math.PI / 2} material={glow}>
+          <planeGeometry args={[DOOR_WIDTH + 0.2, DOOR_HEIGHT]} />
+        </mesh>
+        <Block position={[side * 1.02, DOOR_HEIGHT / 2, 0]} size={[0.04, DOOR_HEIGHT, DOOR_WIDTH + 0.2]} finish="wallShadow" shadows={false} />
+      </group>
+
+      {PILLAR_ZS.map((z) => (
+        <group key={z}>
+          <Block position={[side * 6.22, 2.15, z]} size={[0.29, 4.3, 0.35]} material={surfaces.stone} cast />
+          <Block position={[side * 6.19, 0.18, z]} size={[0.42, 0.36, 0.56]} material={surfaces.stone} />
+          <Block position={[side * 6.2, 4.02, z]} size={[0.4, 0.12, 0.54]} material={surfaces.brass} />
+        </group>
+      ))}
+      {/* The cove: a lit strip tucked under the cornice, the visible source of the wall wash. */}
+      <Block position={[side * 6.3, 4.16, ROOM_Z - 1]} size={[0.05, 0.025, ROOM_LENGTH - 3]} finish="lampWarm" shadows={false} />
+      <Block position={[side * 6.22, 4.2, ROOM_Z]} size={[0.24, 0.06, ROOM_LENGTH]} finish="ceiling" shadows={false} />
+    </group>
+  );
+}
+
+function BackWall({ surfaces, futureVeil }: { surfaces: Surfaces; futureVeil: MeshBasicMaterial }) {
+  const lightboxes = useMemo(
+    () => (['past', 'present'] as const).map((era) => new MeshStandardMaterial({
+      color: '#070b09',
+      roughness: 0.9,
+      emissive: new Color(era === 'past' ? '#4a321a' : '#1f3d29'),
+      emissiveIntensity: 0.75,
+    })),
+    [],
+  );
+  return (
+    <group>
+      <WallWithOpening
+        length={[-6.5, 6.5]}
+        opening={0}
+        openingWidth={ARCH_WIDTH}
+        openingHeight={ARCH_HEIGHT}
+        surface={surfaces.wall}
+        place={(x, y, [length, height]) => ({ position: [x, y, -6.17], size: [length, height, 0.26] })}
+      />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <Block position={[side * 3.67, 0.13, -5.99]} size={[5.66, 0.26, 0.2]} finish="wallShadow" />
+          <Block position={[side * 3.67, 3.99, -5.93]} size={[5.66, 0.055, 0.2]} material={surfaces.brass} />
+        </group>
+      ))}
+      <Block position={[0, 4.18, -5.9]} size={[13, 0.08, 0.22]} material={surfaces.stone} />
 
       {/* A lightbox behind each plinth silhouettes the exhibit. */}
-      {STATION_XS.map((x, index) => (
-        <group key={x} position={[x, 0, -5.95]}>
+      {(['past', 'present'] as const).map((era, index) => (
+        <group key={era} position={[STATION_X[era], 0, -5.95]}>
           <Block position={[0, 1.86, 0]} size={[2.98, 3.28, 0.1]} finish="wallShadow" />
           <mesh position={[0, 1.95, 0.056]} material={lightboxes[index]}>
             <planeGeometry args={[2.72, 2.9]} />
           </mesh>
-          <Block position={[0, 3.52, 0.06]} size={[3.04, 0.1, 0.12]} finish="stone" />
-          <Block position={[0, 0.2, 0.06]} size={[3.04, 0.1, 0.12]} finish="stone" />
+          <Block position={[0, 3.52, 0.06]} size={[3.04, 0.1, 0.12]} material={surfaces.stone} />
+          <Block position={[0, 0.2, 0.06]} size={[3.04, 0.1, 0.12]} material={surfaces.stone} />
           {[-1.51, 1.51].map((edge) => (
-            <Block key={edge} position={[edge, 1.86, 0.06]} size={[0.07, 3.23, 0.12]} finish="stone" />
+            <Block key={edge} position={[edge, 1.86, 0.06]} size={[0.07, 3.23, 0.12]} material={surfaces.stone} />
           ))}
           <Block position={[0, 3.4, 0.08]} size={[2.72, 0.03, 0.03]} finish="lampWarm" shadows={false} />
         </group>
       ))}
 
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <Block position={[side * 6.42, 2.2, ROOM_Z - 0.05]} size={[0.16, ROOM_HEIGHT, ROOM_LENGTH - 0.1]} finish="wall" />
-          <Block position={[side * 6.36, 0.18, ROOM_Z]} size={[0.26, 0.36, ROOM_LENGTH - 0.2]} finish="wallShadow" />
-          <Block position={[side * 6.29, 1.14, ROOM_Z - 0.05]} size={[0.16, 0.045, ROOM_LENGTH - 0.1]} finish="brass" />
-          {PILLAR_ZS.map((z) => (
-            <group key={z}>
-              <Block position={[side * 6.22, 2.15, z]} size={[0.29, 4.3, 0.35]} finish="stone" cast />
-              <Block position={[side * 6.19, 0.18, z]} size={[0.42, 0.36, 0.56]} finish="stone" />
-              <Block position={[side * 6.2, 4.02, z]} size={[0.4, 0.12, 0.54]} finish="brass" />
-            </group>
-          ))}
-        </group>
-      ))}
-
-      <Ceiling />
+      {/* The Future arch: a sealed, glowing passage toward the Hall of Tomorrow. */}
+      <group position={[0, 0, ARCH_Z]}>
+        <Block position={[0, ARCH_HEIGHT / 2, -0.9]} size={[ARCH_WIDTH, ARCH_HEIGHT, 0.1]} finish="wallShadow" shadows={false} />
+        {[-1, 1].map((side) => (
+          <Block key={side} position={[side * (ARCH_WIDTH / 2 + 0.02), ARCH_HEIGHT / 2, -0.45]} size={[0.04, ARCH_HEIGHT, 0.9]} finish="wallShadow" />
+        ))}
+        <mesh position={[0, ARCH_HEIGHT / 2, -0.84]} material={futureVeil}>
+          <planeGeometry args={[ARCH_WIDTH, ARCH_HEIGHT]} />
+        </mesh>
+        <mesh position={[0, ARCH_HEIGHT / 2, -0.2]} material={futureVeil}>
+          <planeGeometry args={[ARCH_WIDTH, ARCH_HEIGHT]} />
+        </mesh>
+        {[-1, 1].map((side) => (
+          <Block key={side} position={[side * (ARCH_WIDTH / 2 + 0.08), ARCH_HEIGHT / 2, 0.04]} size={[0.16, ARCH_HEIGHT, 0.14]} material={surfaces.brass} cast />
+        ))}
+        <Block position={[0, ARCH_HEIGHT + 0.08, 0.04]} size={[ARCH_WIDTH + 0.32, 0.16, 0.14]} material={surfaces.brass} />
+        <Block position={[0, 0.012, -0.3]} size={[ARCH_WIDTH, 0.024, 0.7]} material={surfaces.brass} />
+      </group>
     </group>
   );
 }
 
 /*
- * Coffered ceiling: dark beams over the pillars, lamp strips running over each station. The
- * pillar beside the camera gets no beam, so the nearest beam never fills the top of the view.
+ * Coffered ceiling: dark beams over the pillars and a lamp strip over each plinth. The pillar
+ * beside the camera gets no beam, so the nearest beam never fills the top of the view.
  */
 const CEILING_BEAM_ZS = [-5.9, ...PILLAR_ZS.filter((z) => z < 6)];
-// Lamp strips run from the back wall to just past the avatar's start, never over the camera.
-const LAMP_Z = 0.15;
-const LAMP_LENGTH = 11.7;
+// Lamp strips stop well short of the camera, so their near ends never cut across the top corners.
+const LAMP_Z = -1.35;
+const LAMP_LENGTH = 8.7;
 
 function Ceiling() {
   return (
@@ -182,103 +290,35 @@ function Ceiling() {
       {CEILING_BEAM_ZS.map((z) => (
         <Block key={z} position={[0, ROOM_HEIGHT - 0.1, z]} size={[12.7, 0.2, 0.3]} finish="wallShadow" shadows={false} />
       ))}
-      {STATION_XS.map((x) => (
+      {[STATION_X.past, STATION_X.present].map((x) => (
         <group key={x}>
           <Block position={[x, ROOM_HEIGHT - 0.03, LAMP_Z]} size={[0.26, 0.05, LAMP_LENGTH]} finish="brassDark" shadows={false} />
-          <Block position={[x, ROOM_HEIGHT - 0.065, LAMP_Z]} size={[0.14, 0.02, LAMP_LENGTH]} finish="lamp" shadows={false} />
+          <Block position={[x, ROOM_HEIGHT - 0.065, LAMP_Z]} size={[0.12, 0.02, LAMP_LENGTH]} finish="lamp" shadows={false} />
         </group>
       ))}
     </group>
   );
 }
 
-function Plinth({ x }: { x: number }) {
+function Plinth({ x, surfaces, shadow }: { x: number; surfaces: Surfaces; shadow: MeshBasicMaterial }) {
   return (
     <group position={[x, 0, PLINTH_Z]}>
+      <mesh position={[0, 0.004, 0]} rotation-x={-Math.PI / 2} material={shadow} renderOrder={1}>
+        <planeGeometry args={[2.5, 1.9]} />
+      </mesh>
       <Block position={[0, 0.06, 0]} size={[1.94, 0.12, 1.33]} finish="wallShadow" cast />
-      <Block position={[0, 0.48, 0]} size={[1.78, 0.73, 1.18]} finish="plinth" cast />
-      <Block position={[0, 0.87, 0]} size={[1.88, 0.08, 1.26]} finish="brass" cast />
+      <Block position={[0, 0.48, 0]} size={[1.78, 0.73, 1.18]} material={surfaces.plinth} cast />
+      <Block position={[0, 0.87, 0]} size={[1.88, 0.08, 1.26]} material={surfaces.brass} cast />
       <Block position={[0, 0.91, 0]} size={[1.78, 0.05, 1.18]} finish="wallShadow" cast />
-      <mesh position={[0, 0.01, -1.05 - PLINTH_Z]} rotation={[-Math.PI / 2, 0, 0]} material={finishes.brass}>
+      <mesh position={[0, 0.01, -1.05 - PLINTH_Z]} rotation={[-Math.PI / 2, 0, 0]} material={surfaces.brass}>
         <ringGeometry args={[0.42, 0.45, 48]} />
       </mesh>
     </group>
   );
 }
 
-function SolarPanel() {
-  return (
-    <group position={[STATION_XS[0], 0, PLINTH_Z]}>
-      <Block position={[0, 0.98, 0.055]} size={[0.94, 0.08, 0.46]} finish="brass" cast />
-      <Block position={[0, 1.23, -0.04]} size={[0.08, 0.48, 0.18]} finish="wallShadow" cast />
-      <group position={[0, 1.53, 0.045]} rotation={[-0.24, -0.14, 0]}>
-        <Block position={[0, 0, 0]} size={[1.24, 0.92, 0.075]} finish="solarFrame" cast />
-        <Block position={[0, 0, 0.038]} size={[1.16, 0.84, 0.01]} finish="solarGlass" cast />
-        {[0, 1, 2, 3].map((column) => (
-          <group key={column} position={[(column - 1.5) * 0.284, 0, 0.05]}>
-            {[-0.273, 0, 0.273].map((y) => (
-              <Block key={y} position={[0, y, 0]} size={[0.266, 0.255, 0.012]} finish="solarCell" cast />
-            ))}
-          </group>
-        ))}
-      </group>
-    </group>
-  );
-}
-
-function TransitionModel() {
-  return (
-    <group position={[STATION_XS[1], 0, PLINTH_Z]}>
-      <Block position={[0, 0.97, 0]} size={[1.43, 0.085, 0.93]} finish="modelBase" cast />
-      <Block position={[-0.46, 1.1, 0.18]} size={[0.28, 0.18, 0.29]} finish="stone" cast />
-      <Block position={[-0.46, 1.21, 0.18]} size={[0.32, 0.05, 0.32]} finish="modelRoof" cast />
-      <Block position={[0.51, 1.12, -0.11]} size={[0.23, 0.22, 0.22]} finish="modelLight" cast />
-      <Block position={[0.56, 1.045, 0.12]} size={[0.21, 0.07, 0.23]} finish="modelGreen" cast />
-      {[-0.33, 0.38].map((x) => (
-        <Block key={x} position={[x, 1.019, 0.12]} size={[0.25, 0.021, 0.018]} finish="lampWarm" shadows={false} cast />
-      ))}
-      <group position={[-0.15, 0.99, -0.12]}>
-        <mesh position={[0, 0.355, 0]} material={finishes.turbine} castShadow>
-          <cylinderGeometry args={[0.025, 0.065, 0.71, 12]} />
-        </mesh>
-        <group position={[0, 0.73, 0.045]} rotation={[0, 0.18, -0.26]}>
-          {[0, 1, 2].map((blade) => (
-            <group key={blade} rotation={[0, 0, blade * Math.PI * 2 / 3]}>
-              <Block position={[0, 0.17, 0]} size={[0.06, 0.32, 0.023]} finish="turbine" cast />
-            </group>
-          ))}
-          <mesh material={finishes.brass} castShadow>
-            <sphereGeometry args={[0.064, 16, 12]} />
-          </mesh>
-        </group>
-      </group>
-    </group>
-  );
-}
-
-function FutureSculpture() {
-  return (
-    <group position={[STATION_XS[2], 0, PLINTH_Z]}>
-      <mesh position={[0, 0.985, 0]} material={finishes.brass} castShadow receiveShadow>
-        <cylinderGeometry args={[0.38, 0.48, 0.105, 40]} />
-      </mesh>
-      <group position={[0, 1.51, 0]} rotation={[-0.09, -0.25, 0]}>
-        <mesh material={finishes.brass} castShadow>
-          <torusGeometry args={[0.49, 0.038, 12, 64]} />
-        </mesh>
-        <mesh rotation={[0, 0.94, -0.52]} material={finishes.hologramRing}>
-          <torusGeometry args={[0.42, 0.02, 10, 56]} />
-        </mesh>
-        <mesh rotation={[0.17, 0.42, 0.2]} material={finishes.hologram} castShadow>
-          <octahedronGeometry args={[0.26]} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-/* A warm track spotlight over each plinth; no shadow maps, so they cost one light each. */
-function TrackLight({ x, color }: { x: number; color: string }) {
+/* A warm track spotlight over each plinth. In the full tier it casts the exhibit's shadow. */
+function TrackLight({ x, color, shadows }: { x: number; color: string; shadows: boolean }) {
   const target = useMemo(() => new Object3D(), []);
   return (
     <>
@@ -287,53 +327,82 @@ function TrackLight({ x, color }: { x: number; color: string }) {
         position={[x, ROOM_HEIGHT - 0.15, PLINTH_Z + 1.9]}
         target={target}
         color={color}
-        intensity={34}
+        intensity={42}
         distance={9}
-        angle={0.5}
-        penumbra={0.75}
+        angle={0.46}
+        penumbra={0.8}
         decay={2}
+        castShadow={shadows}
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+        shadow-radius={4}
+        shadow-camera-near={0.5}
+        shadow-camera-far={7}
       />
     </>
   );
 }
 
 /*
- * A procedural environment filmed once into a cube map: ceiling strips and a soft front panel.
- * It gives the brass and the polished floor something to reflect without downloading an HDR.
+ * A procedural environment filmed once into a cube map: the ceiling strips, the arch and soft
+ * side panels. It gives the brass and the floor something to reflect without downloading an HDR.
  */
 // Memoised: drei re-films the cube map and regenerates its PMREM whenever these children re-render.
 const RoomEnvironment = memo(function RoomEnvironment() {
   return (
-    <Environment frames={1} resolution={128} environmentIntensity={0.55}>
-      <color attach="background" args={['#101a15']} />
-      {STATION_XS.map((x) => (
-        <Lightformer key={x} form="rect" intensity={3} color="#ffe1a8" position={[x, 4.5, ROOM_Z]} rotation-x={Math.PI / 2} scale={[0.6, 15, 1]} />
+    <Environment frames={1} resolution={128} environmentIntensity={0.5}>
+      <color attach="background" args={['#0e1813']} />
+      {[STATION_X.past, STATION_X.present].map((x) => (
+        <Lightformer key={x} form="rect" intensity={3} color="#ffe1a8" position={[x, 4.5, LAMP_Z]} rotation-x={Math.PI / 2} scale={[0.5, LAMP_LENGTH, 1]} />
       ))}
-      <Lightformer form="rect" intensity={1.1} color="#d9e8dc" position={[0, 2.4, 9]} scale={[12, 3, 1]} />
-      <Lightformer form="rect" intensity={0.7} color="#c79c5d" position={[-7, 1.6, 0]} rotation-y={Math.PI / 2} scale={[12, 1.4, 1]} />
-      <Lightformer form="rect" intensity={0.7} color="#c79c5d" position={[7, 1.6, 0]} rotation-y={-Math.PI / 2} scale={[12, 1.4, 1]} />
+      <Lightformer form="rect" intensity={2.2} color={ERA_TINT.future} position={[0, 1.6, -7]} scale={[1.7, 3.1, 1]} />
+      <Lightformer form="rect" intensity={0.9} color="#d9e8dc" position={[0, 2.4, 9]} scale={[12, 3, 1]} />
+      <Lightformer form="rect" intensity={0.6} color="#c79c5d" position={[-7, 1.6, 0]} rotation-y={Math.PI / 2} scale={[12, 1.4, 1]} />
+      <Lightformer form="rect" intensity={0.6} color="#c79c5d" position={[7, 1.6, 0]} rotation-y={-Math.PI / 2} scale={[12, 1.4, 1]} />
     </Environment>
   );
 });
 
+// Area lights need their lookup tables once per page; the room module only ever loads in the browser.
+if (typeof window !== 'undefined') RectAreaLightUniformsLib.init();
+
+export interface RoomArtProps {
+  quality: 'full' | 'lite';
+  galleryId: GalleryId;
+  /** Theme accents of this room and of the rooms beyond each doorway. */
+  accent: string;
+  previousAccent: string;
+  nextAccent: string;
+}
+
 /**
- * `full` adds the shadow-casting key light and a track spotlight per plinth. `lite` is for
- * software renderers: the same room lit by the environment, hemisphere and key light only.
+ * `full` adds shadow-casting track spotlights, soft area lights from the lightboxes and the arch,
+ * and a light in each doorway. `lite` is for software renderers: the same room lit by the
+ * environment, hemisphere and key light only, with half-resolution textures.
  */
 // Memoised: the room is static, so station changes in the scene must not reconcile ~200 meshes.
-export const RoomArt = memo(function RoomArt({ quality }: { quality: 'full' | 'lite' }) {
+export const RoomArt = memo(function RoomArt({ quality, galleryId, accent, previousAccent, nextAccent }: RoomArtProps) {
   const full = quality === 'full';
+  const surfaces = useMemo(() => roomMaterials(!full, accent), [full, accent]);
+  const shadow = useMemo(() => contactShadow(), []);
+  const glows = useMemo(() => ({
+    previous: veil(new Color(previousAccent).lerp(new Color('#ffe1a8'), 0.55).getStyle(), 1.1),
+    next: veil(new Color(nextAccent).lerp(new Color('#ffe1a8'), 0.55).getStyle(), 1.1),
+    future: veil(ERA_TINT.future, 0.42),
+  }), [previousAccent, nextAccent]);
+
   return (
     <>
       <color attach="background" args={[ROOM_BACKGROUND]} />
-      <fog attach="fog" args={[ROOM_BACKGROUND, 13, 30]} />
+      <fog attach="fog" args={[ROOM_BACKGROUND, 14, 32]} />
       <RoomEnvironment />
-      {/* Without the spotlights, a stronger fill keeps the lite room as readable. */}
-      <hemisphereLight args={['#cfe3d6', '#3b2f24', full ? 0.42 : 0.8]} />
-      {/* One key light casts every shadow; its frustum hugs the room. */}
+      {/* Without the spotlights and area lights, a stronger fill keeps the lite room as readable. */}
+      <hemisphereLight args={['#cfe3d6', '#3b2f24', full ? 0.38 : 0.85]} />
+      {/* The key light casts the avatar's shadow across the floor; its frustum hugs the room. */}
       <directionalLight
         position={[3.2, 9, 5.5]}
-        intensity={1.35}
+        intensity={full ? 1.05 : 1.35}
         color="#ffe6c4"
         castShadow={full}
         shadow-mapSize={[2048, 2048]}
@@ -349,16 +418,65 @@ export const RoomArt = memo(function RoomArt({ quality }: { quality: 'full' | 'l
       />
       {full && (
         <>
-          <TrackLight x={STATION_XS[0]} color="#ffd6a0" />
-          <TrackLight x={STATION_XS[1]} color="#ffe4b8" />
-          <TrackLight x={STATION_XS[2]} color="#c8fbe8" />
+          <TrackLight x={STATION_X.past} color="#ffd29a" shadows />
+          <TrackLight x={STATION_X.present} color="#ffe8c2" shadows />
+          {/* Area lights face into the room (a rect light shines along its local -z). */}
+          {(['past', 'present'] as const).map((era) => (
+            <rectAreaLight
+              key={era}
+              position={[STATION_X[era], 1.95, -5.85]}
+              rotation-y={Math.PI}
+              width={2.72}
+              height={2.9}
+              color={ERA_TINT[era]}
+              intensity={1.6}
+            />
+          ))}
+          <rectAreaLight
+            position={[0, ARCH_HEIGHT / 2, ARCH_Z - 0.1]}
+            rotation-y={Math.PI}
+            width={ARCH_WIDTH}
+            height={ARCH_HEIGHT}
+            color={ERA_TINT.future}
+            intensity={5}
+          />
+          {/* Cove lights under each cornice wash the side walls from the top down. */}
+          {([-1, 1] as const).map((side) => (
+            <rectAreaLight
+              key={`cove${side}`}
+              position={[side * 5.95, 4.22, ROOM_Z - 1]}
+              rotation-x={-Math.PI / 2}
+              width={0.5}
+              height={ROOM_LENGTH - 3}
+              color="#ffd9a6"
+              intensity={2.4}
+            />
+          ))}
+          {([-1, 1] as const).map((side) => (
+            <pointLight
+              key={side}
+              position={[side * 6.9, 1.7, DOOR_Z]}
+              color={side === DOOR_SIDE.next ? glows.next.color : glows.previous.color}
+              intensity={5}
+              distance={4.5}
+              decay={2}
+            />
+          ))}
         </>
       )}
-      <GalleryArchitecture />
-      {STATION_XS.map((x) => <Plinth key={x} x={x} />)}
-      <SolarPanel />
-      <TransitionModel />
-      <FutureSculpture />
+      <Block position={[0, -0.08, ROOM_Z]} size={[13, 0.16, ROOM_LENGTH]} material={surfaces.floor} />
+      <BackWall surfaces={surfaces} futureVeil={glows.future} />
+      <SideWall side={DOOR_SIDE.next} surfaces={surfaces} glow={glows.next} />
+      <SideWall side={DOOR_SIDE.previous} surfaces={surfaces} glow={glows.previous} />
+      <Ceiling />
+      {(['past', 'present'] as const).map((station) => (
+        <group key={station}>
+          <Plinth x={STATION_X[station]} surfaces={surfaces} shadow={shadow} />
+          <group position={[STATION_X[station], 0, PLINTH_Z]}>
+            <ExhibitArt galleryId={galleryId} station={station} />
+          </group>
+        </group>
+      ))}
     </>
   );
 });

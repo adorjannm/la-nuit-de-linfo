@@ -117,8 +117,12 @@ test('the first animated walk switches to first person and subsequent walks keep
   const { stage, canvas } = await openWebGLWalkthrough(page);
   const touch = Boolean(testInfo.project.use.hasTouch);
   const firstTrip = await observeCameraViews(stage);
-  // The entrance view looks down the center aisle toward the Present plinth.
-  await activate(canvas, touch);
+  // The Present plinth sits right of the centre aisle in the entrance view.
+  const plinth = await canvas.boundingBox();
+  if (!plinth) throw new Error('Expected the walkthrough canvas to have bounds.');
+  const position = { x: plinth.width * 0.66, y: plinth.height * 0.52 };
+  if (touch) await canvas.tap({ position });
+  else await canvas.click({ position });
   await expect(page.getByText('Arrived at the Present station')).toBeVisible();
   await expect(stage).toHaveAttribute('data-view', 'first-person');
   expect(await firstTrip.evaluate((recording) => recording.finish())).toMatchObject({
@@ -133,7 +137,7 @@ test('the first animated walk switches to first person and subsequent walks keep
   await activate(page.getByRole('button', { name: 'Walk to Present' }), touch);
   await expect(page.getByText('Arrived at the Present station')).toBeVisible();
   await activate(page.getByRole('button', { name: 'Walk to Future' }), touch);
-  await expect(page.getByText('Arrived at the Future station')).toBeVisible();
+  await expect(page.getByText('At the Future arch')).toBeVisible();
   expect((await nextTrip.evaluate((recording) => recording.finish())).views).toEqual(['first-person']);
   await nextTrip.dispose();
 
@@ -151,7 +155,7 @@ test('a change of station during the camera transition uses the latest choice', 
   const { stage } = await openWebGLWalkthrough(page);
   const history = await observeCameraViews(stage, 'Future');
   await page.getByRole('button', { name: 'Walk to Past' }).press('Enter');
-  await expect(page.getByText('Arrived at the Future station')).toBeVisible();
+  await expect(page.getByText('At the Future arch')).toBeVisible();
   await expect(stage).toHaveAttribute('data-view', 'first-person');
   expect(await history.evaluate((recording) => recording.finish())).toMatchObject({
     views: ['third-person', 'transitioning', 'first-person'],
@@ -244,6 +248,32 @@ test('reduced motion explains why the visitor moves instantly', async ({ page },
     await walk.click();
   }
   await expect(page.getByText('Arrived at the Past station')).toBeVisible();
+});
+
+test('the room links lead to the neighbouring rooms, next on the left and previous on the right', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(walkthrough);
+  const rooms = page.getByRole('navigation', { name: 'Rooms' });
+  const next = rooms.getByRole('link', { name: /Next room/ });
+  const previous = rooms.getByRole('link', { name: /Previous room/ });
+  await expect(previous).toHaveAttribute('href', '/museum/');
+  const [nextBox, previousBox] = await Promise.all([next.boundingBox(), previous.boundingBox()]);
+  if (!nextBox || !previousBox) throw new Error('Room links did not render');
+  expect(nextBox.x).toBeLessThan(previousBox.x);
+
+  await next.click();
+  await expect(page).toHaveURL('/museum/essentials/walkthrough/');
+  await expect(page.getByRole('heading', { level: 1, name: 'The Essentials' })).toBeVisible();
+  await expect(rooms.getByRole('link', { name: /Previous room/ })).toHaveAttribute('href', walkthrough);
+  await expect(rooms.getByRole('link', { name: /Next room/ })).toHaveAttribute('href', '/future/');
+});
+
+test('with the scene animating, the next-room link walks through the door first', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openWebGLWalkthrough(page);
+  await page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name: /Next room/ }).click();
+  await expect(page.getByText('Walking to The Essentials')).toBeVisible();
+  await expect(page).toHaveURL('/museum/essentials/walkthrough/', { timeout: 15_000 });
 });
 
 test('the stage is the page on wide screens and stacks on narrow ones', async ({ page }, testInfo) => {
