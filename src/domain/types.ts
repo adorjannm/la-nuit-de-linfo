@@ -136,7 +136,23 @@ export type CuratorEvent =
   | { type: 'gallery-enter' | 'gallery-complete' | 'insufficient-credits'; galleryId: GalleryId }
   | { type: 'exhibit-open'; galleryId: GalleryId; station: Station }
   | { type: 'anomaly-found'; anomalyId: string }
-  | { type: 'inactivity'; galleryId?: GalleryId };
+  | { type: 'inactivity'; galleryId?: GalleryId }
+  | { type: 'tour-hint'; hint: TourHint };
+
+/**
+ * How much a tour hint matters: `key` prevents a mistake (shown from Discreet up), `tip` explains
+ * (Guided up), `chatter` is commentary on every move (Clippy mode only).
+ */
+export type TourHintLevel = 'key' | 'tip' | 'chatter';
+
+/** A curator message from the 3D tour. `actionId` names a command registered with AURA's events. */
+export interface TourHint {
+  id: string;
+  level: TourHintLevel;
+  title: string;
+  text: string;
+  action?: { label: string; actionId: string };
+}
 
 export interface SensorReading {
   timestamp: number; // epoch milliseconds

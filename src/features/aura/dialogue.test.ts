@@ -23,7 +23,7 @@ describe('AURA prompting', () => {
     expect(getAutomaticPrompt(exhibit, 'guided', undefined, 0)?.message.title).toMatch(/turning point/i);
     expect(getAutomaticPrompt(
       { type: 'insufficient-credits', galleryId: 'planet' }, 'discreet', undefined, 0,
-    )?.message.action?.href).toBe(ROUTES.council);
+    )?.message.action).toHaveProperty('href', ROUTES.council);
   });
 
   it('waits eight seconds between unsolicited tips and suppresses repeated dialogue', () => {
@@ -89,7 +89,7 @@ describe('AURA prompting', () => {
     for (const id of GALLERY_IDS) all.galleries[id] = complete;
     const five = { ...all, galleries: { ...all.galleries, planet: start.galleries.planet } };
     expect(getCompletionEvent(five, all)).toEqual({ type: 'all-complete' });
-    expect(getManualHelp(ROUTES.future, all).action?.href).toBe(ROUTES.letter);
+    expect(getManualHelp(ROUTES.future, all).action).toHaveProperty('href', ROUTES.letter);
   });
 
   it('delivers typed events and removes the listener on cleanup', () => {
@@ -99,5 +99,38 @@ describe('AURA prompting', () => {
     unsubscribe();
     emitCuratorEvent(welcome);
     expect(listener).toHaveBeenCalledExactlyOnceWith(exhibit);
+  });
+});
+
+describe('tour hints and frequency stops', () => {
+  const hint = (level: 'key' | 'tip' | 'chatter', id: string = level): CuratorEvent => ({
+    type: 'tour-hint',
+    hint: { id, level, title: `Title ${id}`, text: `Text ${id}`, action: { label: 'Take me there', actionId: 'go' } },
+  });
+
+  it('lets more through as the slider moves from quiet to chatty', () => {
+    expect(getAutomaticPrompt(hint('key'), 'silent', undefined, 0)).toBeUndefined();
+    expect(getAutomaticPrompt(hint('key'), 'discreet', undefined, 0)?.message.action).toEqual({ label: 'Take me there', actionId: 'go' });
+    expect(getAutomaticPrompt(hint('tip'), 'discreet', undefined, 0)).toBeUndefined();
+    expect(getAutomaticPrompt(hint('tip'), 'guided', undefined, 0)).toBeDefined();
+    expect(getAutomaticPrompt(hint('chatter'), 'chatty', undefined, 0)).toBeUndefined();
+    expect(getAutomaticPrompt(hint('chatter'), 'clippy', undefined, 0)).toBeDefined();
+  });
+
+  it('never makes a key warning wait, and Clippy mode never waits at all', () => {
+    const previous = getAutomaticPrompt(hint('tip', 'a'), 'guided', undefined, 0);
+    expect(getAutomaticPrompt(hint('tip', 'b'), 'guided', previous, 1)).toBeUndefined();
+    expect(getAutomaticPrompt(hint('key', 'c'), 'guided', previous, 1)).toBeDefined();
+    expect(getAutomaticPrompt(hint('tip', 'a'), 'clippy', previous, 1)).toBeDefined();
+  });
+
+  it('runs registered actions', async () => {
+    const { registerCuratorAction, runCuratorAction } = await import('./events');
+    const run = vi.fn();
+    const unregister = registerCuratorAction('go', run);
+    expect(runCuratorAction('go')).toBe(true);
+    unregister();
+    expect(runCuratorAction('go')).toBe(false);
+    expect(run).toHaveBeenCalledOnce();
   });
 });

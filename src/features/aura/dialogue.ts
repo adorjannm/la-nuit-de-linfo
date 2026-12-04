@@ -8,7 +8,8 @@ import { getAnomaly } from '@/features/challenges/archive/anomalies';
 export interface CuratorMessage {
   title: string;
   text: string;
-  action?: { label: string; href: string };
+  /** A link to another page, or a button that runs a registered action (see events.ts). */
+  action?: { label: string; href: string } | { label: string; actionId: string };
 }
 
 const galleryNames: Record<GalleryId, string> = {
@@ -90,6 +91,12 @@ export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
             action: fieldNotesAction,
           };
     }
+    case 'tour-hint':
+      return {
+        title: event.hint.title,
+        text: event.hint.text,
+        action: event.hint.action,
+      };
     case 'inactivity':
       return {
         title: 'Find your next step',
@@ -162,6 +169,8 @@ export function getCompletionEvent(
 }
 
 export const PROMPT_INTERVAL_MS = 8_000;
+/** Chatty mode lets AURA speak twice as often. */
+export const CHATTY_INTERVAL_MS = 4_000;
 
 const discreetEvents = new Set<CuratorEvent['type']>([
   'welcome',
@@ -184,17 +193,33 @@ export function getAutomaticPrompt(
   previous: PresentedPrompt | undefined,
   time: number,
 ): PresentedPrompt | undefined {
-  if (assistance === 'silent' || (assistance === 'discreet' && !discreetEvents.has(event.type))) {
-    return;
-  }
+  if (!isWanted(event, assistance)) return;
   const message = getCuratorMessage(event);
+  // Clippy mode is the deliberately insistent stop: no pause, no de-duplication.
+  if (assistance === 'clippy') return { message, time };
+  const interval = assistance === 'chatty' ? CHATTY_INTERVAL_MS : PROMPT_INTERVAL_MS;
   // Compare what the visitor would actually see, even if the event payloads differ.
+  // A key tour hint prevents a mistake, so it never waits for the pause.
+  const urgent = event.type === 'tour-hint' && event.hint.level === 'key';
   if (
     previous &&
-    (time - previous.time < PROMPT_INTERVAL_MS ||
+    ((!urgent && time - previous.time < interval) ||
       (message.title === previous.message.title && message.text === previous.message.text))
   ) {
     return;
   }
   return { message, time };
+}
+
+/** Which events each frequency stop lets through, from quiet to chatty. */
+function isWanted(event: CuratorEvent, assistance: AssistanceMode): boolean {
+  if (assistance === 'silent') return false;
+  if (event.type === 'tour-hint') {
+    const { level } = event.hint;
+    if (level === 'chatter') return assistance === 'clippy';
+    if (level === 'tip') return assistance !== 'discreet';
+    return true;
+  }
+  if (assistance === 'discreet') return discreetEvents.has(event.type);
+  return true;
 }
