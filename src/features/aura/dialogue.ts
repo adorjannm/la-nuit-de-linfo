@@ -9,7 +9,7 @@ import { countValidErasures, getMissingErasures } from '@/domain/timeline';
 import type { AssistanceMode, CuratorEvent, GalleryId, Station, VisitorState } from '@/domain/types';
 import { getAnomaly } from '@/features/challenges/archive/anomalies';
 import { TIMELINES } from '@/features/decision/timeline-registry';
-import { FIRST_ROOM_HREF, ROOM_INFO } from '@/features/walkthrough/rooms/chain';
+import { FIRST_ROOM_HREF, ROOM_INFO, roomRoute } from '@/features/walkthrough/rooms/chain';
 
 export interface CuratorMessage {
   title: string;
@@ -39,7 +39,7 @@ const stationGuidance: Record<Station, CuratorMessage> = {
 };
 
 const museumAction = { label: 'Go to the first room', href: FIRST_ROOM_HREF };
-const chamberAction = { label: 'Open the Decision Chamber', href: ROUTES.council };
+const chamberAction = { label: 'Open the Decision Chamber', href: roomRoute('chamber') };
 const fieldNotesAction = { label: 'Open your field notes', href: ROUTES.archive };
 
 export function getCuratorMessage(event: CuratorEvent): CuratorMessage {
@@ -110,7 +110,7 @@ export function getRouteEvent(path: string): CuratorEvent | undefined {
 }
 
 export function getManualHelp(path: string, state: VisitorState): CuratorMessage {
-  if (path === ROUTES.council) {
+  if (path === ROUTES.council || path === roomRoute('chamber')) {
     if (!canEnterChamber(state)) {
       return {
         title: 'Visit every gallery first',

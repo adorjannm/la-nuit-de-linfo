@@ -1,4 +1,5 @@
 import type { RoomId } from './chain';
+import { chamberRoom } from './chamber';
 import { cultureRoom } from './culture';
 import { explorationRoom } from './exploration';
 import { healthRoom } from './health';
@@ -15,4 +16,5 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
   technology: technologyRoom,
   culture: cultureRoom,
   exploration: explorationRoom,
+  chamber: chamberRoom,
 };

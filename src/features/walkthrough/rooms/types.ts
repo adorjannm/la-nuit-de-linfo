@@ -40,6 +40,18 @@ export interface RoomExhibit {
   stand?: [number, number];
   /** How far from `look` to stand when `stand` is not given. Default 2.2 m; raise it for large pieces. */
   distance?: number;
+  /**
+   * Opened in a modal dialog when the visitor arrives at the exhibit; the exhibit prompt then
+   * offers a button to open it again. For exhibits the visitor uses, not only reads.
+   */
+  dialog?: ExhibitDialog;
+}
+
+export interface ExhibitDialog {
+  title: string;
+  /** Label of the button that reopens the dialog. */
+  openLabel: string;
+  Content: ComponentType;
 }
 
 /** What an artist composes. The room's name, colour and place in the chain live in ./chain.ts. */

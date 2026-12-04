@@ -107,7 +107,7 @@ test('with the scene animating, the visitor walks in before the first room opens
   await expect(page).toHaveURL(FIRST_ROOM, { timeout: 15_000 });
 });
 
-test('a fresh visit walks from the entrance through every room into the open Decision Chamber', async ({ page }) => {
+test('a fresh visit walks from the entrance through every room to the book in the Decision Chamber', async ({ page }) => {
   await disableWebGL(page);
   await page.goto(ROUTES.entrance);
   await page.getByRole('link', { name: 'Enter the museum' }).click();
@@ -118,11 +118,13 @@ test('a fresh visit walks from the entrance through every room into the open Dec
     await next.focus();
     await page.keyboard.press('Enter');
   }
-  // Entering the six rooms opened the chamber: one radio per item, four per gallery.
-  await expect(page).toHaveURL(ROUTES.council);
-  await expect(page.getByRole('heading', { level: 1, name: 'The Decision Chamber' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Visit every gallery first' })).toHaveCount(0);
-  await expect(page.getByRole('radio')).toHaveCount(24);
+  // Entering the six rooms opened the chamber: its book holds one radio per item, four per gallery.
+  await expect(page).toHaveURL('/rooms/chamber/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Decision Chamber' })).toBeVisible();
+  await page.getByRole('group', { name: 'Exhibits' }).getByRole('button', { name: /The Book of Time/ }).click();
+  const book = page.getByRole('dialog', { name: 'The Book of Time' });
+  await expect(book.getByRole('heading', { name: 'Visit every gallery first' })).toHaveCount(0);
+  await expect(book.getByRole('radio')).toHaveCount(24);
 });
 
 test('the first room leads back out to the entrance', async ({ page }) => {

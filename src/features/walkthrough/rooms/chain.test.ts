@@ -5,6 +5,7 @@ import {
   ROOM_IDS,
   ROOM_INFO,
   doorwayBack,
+  isGalleryRoom,
   isRoomId,
   neighbourRoom,
   neighbours,
@@ -14,24 +15,29 @@ import { ROOMS } from './index';
 
 describe('room chain', () => {
   it('visits the six rooms in the agreed order', () => {
-    expect(ROOM_IDS).toEqual(['planet', 'society', 'health', 'technology', 'culture', 'exploration']);
+    expect(ROOM_IDS).toEqual(['planet', 'society', 'health', 'technology', 'culture', 'exploration', 'chamber']);
     expect(Object.keys(ROOM_INFO).sort()).toEqual([...ROOM_IDS].sort());
     expect(Object.keys(ROOMS).sort()).toEqual([...ROOM_IDS].sort());
   });
 
-  it('links each room to its neighbours, from the entrance to the Decision Chamber', () => {
+  it('links each room to its neighbours, from the entrance through the Decision Chamber to the Hall', () => {
     expect(FIRST_ROOM_HREF).toBe('/rooms/planet/');
     expect(neighbours('planet').previous).toMatchObject({ href: ROUTES.entrance, name: 'The Entrance' });
     expect(neighbours('planet').next.href).toBe('/rooms/society/');
     expect(neighbours('society').previous).toMatchObject({ href: '/rooms/planet/', name: 'Planet' });
     expect(neighbours('exploration').previous.href).toBe(roomRoute('culture'));
-    expect(neighbours('exploration').next).toMatchObject({ href: ROUTES.council, name: 'Decision Chamber' });
+    expect(neighbours('exploration').next).toMatchObject({ href: '/rooms/chamber/', name: 'Decision Chamber' });
+    expect(neighbours('chamber').previous.href).toBe(roomRoute('exploration'));
+    expect(neighbours('chamber').next).toMatchObject({ href: ROUTES.future, name: 'Hall of Tomorrow' });
+    expect(isGalleryRoom('exploration')).toBe(true);
+    expect(isGalleryRoom('chamber')).toBe(false);
   });
 
   it('names the walkable room beyond each doorway and the doorway leading back', () => {
     expect(neighbourRoom('planet', 'next')).toBe('society');
     expect(neighbourRoom('planet', 'previous')).toBeNull();
-    expect(neighbourRoom('exploration', 'next')).toBeNull();
+    expect(neighbourRoom('exploration', 'next')).toBe('chamber');
+    expect(neighbourRoom('chamber', 'next')).toBeNull();
     expect(doorwayBack('planet', 'society')).toBe('previous');
     expect(doorwayBack('society', 'planet')).toBe('next');
     expect(doorwayBack('planet', 'health')).toBeNull();

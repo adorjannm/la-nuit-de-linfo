@@ -143,7 +143,11 @@ const GalleryErasure = memo(function GalleryErasure({
   );
 });
 
-export function DecisionChamber() {
+/**
+ * The chamber form. `page` (`/council/`) carries its own heading and a link to the chamber room;
+ * `dialog` is the same form opened from the book in the chamber room, whose dialog has the title.
+ */
+export function DecisionChamber({ variant = 'page' }: { variant?: 'page' | 'dialog' }) {
   const hydrated = useIsHydrated();
   const galleries = useVisitorStore(selectGalleries);
   const erasures = useVisitorStore(selectErasures);
@@ -174,8 +178,8 @@ export function DecisionChamber() {
   return (
     <div>
       <header className="text-center">
-        <h1 className="font-serif text-5xl sm:text-6xl">The Decision Chamber</h1>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-ink-soft">
+        {variant === 'page' ? <h1 className="font-serif text-5xl sm:text-6xl">The Decision Chamber</h1> : null}
+        <p className={`mx-auto max-w-2xl text-lg text-ink-soft ${variant === 'page' ? 'mt-4' : ''}`}>
           AURA can rewrite history once in every gallery. Erase exactly one moment from each
           timeline: its benefits and its costs both disappear from your 2046.
         </p>
@@ -249,11 +253,13 @@ export function DecisionChamber() {
         </>
       )}
 
-      <nav aria-label="Decision Chamber" className="mt-14 flex justify-center">
-        <Link href={roomRoute('exploration')} className="text-link">
-          Back to the Exploration room
-        </Link>
-      </nav>
+      {variant === 'page' ? (
+        <nav aria-label="Decision Chamber" className="mt-14 flex justify-center">
+          <Link href={roomRoute('chamber')} className="text-link">
+            Walk into the chamber and open the book
+          </Link>
+        </nav>
+      ) : null}
     </div>
   );
 }
