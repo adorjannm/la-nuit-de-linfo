@@ -30,6 +30,17 @@ export interface SourceIndex {
   missing: { exhibitId: string; sourceId: string }[];
 }
 
+/** Room key for sources that no listed gallery cites. */
+export const OTHER_ROOM = 'other';
+
+/**
+ * Anchor ID of one source row. Rooms are part of the key because two rooms can cite the
+ * same report, and each of those rows must keep a unique, linkable anchor.
+ */
+export function sourceAnchor(room: Gallery['id'] | typeof OTHER_ROOM, sourceId: string): string {
+  return `source-${room}-${sourceId}`;
+}
+
 /** Every exhibit of a gallery in visit order: past, present, then futures A–C. */
 export function galleryExhibits(gallery: Gallery): Exhibit[] {
   return [gallery.past, gallery.present, ...STRATEGY_IDS.map((id) => gallery.future[id].exhibit)];
