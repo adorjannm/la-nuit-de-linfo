@@ -22,10 +22,10 @@ describe('room geometry', () => {
     expect(clampToFloor(size, [1, 2])).toEqual([1, 2]);
   });
 
-  it('places default doorways a quarter of the way back along the side walls: next left, previous right', () => {
+  it('places default doorways a quarter of the way back along the side walls: next right, previous left', () => {
     const doors = roomDoors({ size });
-    expect(doors.next).toMatchObject({ wall: 'left', x: -6, z: -4, out: [-1, 0] });
-    expect(doors.previous).toMatchObject({ wall: 'right', x: 6, z: -4, out: [1, 0] });
+    expect(doors.next).toMatchObject({ wall: 'right', x: 6, z: -4, out: [1, 0] });
+    expect(doors.previous).toMatchObject({ wall: 'left', x: -6, z: -4, out: [-1, 0] });
   });
 
   it('places a doorway on the back wall at an offset, and walks up to it from inside', () => {

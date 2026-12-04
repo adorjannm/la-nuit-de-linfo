@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { ROUTES } from '@/domain/constants';
-import { FIRST_ROOM_HREF, ROOM_IDS, ROOM_INFO, isRoomId, neighbours, roomRoute } from './chain';
+import {
+  FIRST_ROOM_HREF,
+  ROOM_IDS,
+  ROOM_INFO,
+  doorwayBack,
+  isRoomId,
+  neighbourRoom,
+  neighbours,
+  roomRoute,
+} from './chain';
 import { ROOMS } from './index';
 
 describe('room chain', () => {
@@ -17,6 +26,15 @@ describe('room chain', () => {
     expect(neighbours('society').previous).toMatchObject({ href: '/rooms/planet/', name: 'Planet' });
     expect(neighbours('exploration').previous.href).toBe(roomRoute('culture'));
     expect(neighbours('exploration').next.href).toBe(ROUTES.future);
+  });
+
+  it('names the walkable room beyond each doorway and the doorway leading back', () => {
+    expect(neighbourRoom('planet', 'next')).toBe('society');
+    expect(neighbourRoom('planet', 'previous')).toBeNull();
+    expect(neighbourRoom('exploration', 'next')).toBeNull();
+    expect(doorwayBack('planet', 'society')).toBe('previous');
+    expect(doorwayBack('society', 'planet')).toBe('next');
+    expect(doorwayBack('planet', 'health')).toBeNull();
   });
 
   it('recognises only rooms in the chain', () => {
