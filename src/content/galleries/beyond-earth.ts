@@ -14,7 +14,7 @@ export const beyondEarthGallery: Gallery = {
   id: 'beyond-earth',
   title: 'Beyond Earth',
   description:
-    'How humanity learned to fly its rockets more than once and went back to the Moon — and the choices that will decide where we explore next.',
+    'From rocket boosters that land and fly again to astronauts circling the Moon — and the choices that will decide where we explore next.',
   curatorIntro:
     'Welcome to Beyond Earth. Let your eyes adjust to the dark: in 2026, four astronauts flew around the Moon and came safely home, the first crew to make that journey in more than half a century.',
   theme: {
@@ -32,13 +32,13 @@ export const beyondEarthGallery: Gallery = {
     yearLabel: '2015–2021',
     title: 'Rockets That Fly Again',
     summary:
-      'In December 2015, while the upper stage of a SpaceX Falcon 9 rocket carried several communications satellites into low Earth orbit, its first stage did something new: it returned and set down on a landing pad not far from its Florida launch site. No controlled landing of that kind had been achieved before. Landing made reuse possible, and in April 2021, for the first time, NASA astronauts launched on a Falcon 9 rocket and in a Crew Dragon capsule that had both flown before.',
+      'In December 2015, while the upper stage of a SpaceX Falcon 9 rocket carried several communications satellites into low Earth orbit, its first stage flew back and set down on a landing pad not far from its Florida launch site. NASA’s Astronomy Picture of the Day called the landing the first of its kind, following a booster landing by Blue Origin a month earlier. Landing meant the booster itself could fly again, and in April 2021, for the first time, astronauts launched on a Falcon 9 rocket and in a Crew Dragon capsule that had both flown before.',
     detail:
-      'According to NASA, Crew-2 was the first crew mission to reuse both the Crew Dragon spacecraft and the Falcon 9 rocket: the rocket had launched the Crew-1 astronauts, and the capsule, Endeavour, had flown the Demo-2 test flight. The sources cited here record what flew and when. They do not measure how much reuse has changed the price of reaching orbit, so no savings figure is given.',
+      'According to NASA, Crew-2 was the first crew mission to reuse both the Crew Dragon spacecraft and the Falcon 9 rocket: the rocket’s first stage had launched the Crew-1 astronauts, and the capsule, Endeavour, had flown the Demo-2 test flight. The sources cited here record what flew and when. They do not measure how much reuse has changed the price of reaching orbit, so no savings figure is given.',
     whyItMatters:
       'A rocket that lands and flies again is treated less like a firework and more like an aircraft. That shift could shape how often satellites, scientists and astronauts reach space in the decades ahead.',
     connections:
-      'Rockets that return to Earth set the stage for a return to the Moon — see the present-day exhibit on lunar exploration research.',
+      'From rockets that return to Earth to astronauts returning to the Moon — see the present-day exhibit, The Return to the Moon.',
     sourceIds: ['nasa-apod-falcon-9-first-stage-landing-2015', 'nasa-crew-2-launch-reuse-2021'],
     assetIds: [],
   },
@@ -52,11 +52,11 @@ export const beyondEarthGallery: Gallery = {
     summary:
       'The Moon is busy again. In April 2026, NASA’s Artemis II mission carried four astronauts around the Moon and back — according to NASA, the first crew to make that journey in more than half a century. Robots led the way. India’s Chandrayaan-3 landed near the lunar south pole in August 2023, according to ISRO. In 2024, China’s Chang’e-6 returned 1,935.3 grams of the first samples ever collected on the Moon’s far side, and Intuitive Machines’ Odysseus made the first commercial uncrewed landing on the Moon.',
     detail:
-      'Artemis II followed Artemis I, an uncrewed test flight launched in November 2022. The Artemis II crew — NASA astronauts Reid Wiseman, Victor Glover and Christina Koch and Canadian Space Agency astronaut Jeremy Hansen — reached 252,756 miles (about 406,800 km) from Earth at their farthest point, farther than any humans before them. Odysseus and Firefly Aerospace’s Blue Ghost, which landed in March 2025 carrying 10 NASA instruments, both flew under NASA’s Commercial Lunar Payload Services initiative. According to CNSA, studies of the Chang’e-6 samples published in Nature found evidence of volcanic activity on the far side about 4.2 and 2.8 billion years ago. NASA plans the first crewed Artemis landing for 2028; plans and dates are as published at the time of writing.',
+      'Artemis II followed Artemis I, an uncrewed test flight launched in November 2022. The Artemis II crew — NASA astronauts Reid Wiseman, Victor Glover and Christina Koch and Canadian Space Agency astronaut Jeremy Hansen — reached 252,756 miles (about 406,800 km) from Earth at their farthest point, farther than any humans before them. Odysseus and Firefly Aerospace’s Blue Ghost, which landed in March 2025 carrying 10 NASA instruments, both flew under NASA’s Commercial Lunar Payload Services initiative. According to a Xinhua report published by CNSA, scientists studying the Chang’e-6 samples found evidence of volcanic activity on the far side about 4.2 and 2.8 billion years ago. NASA plans the first crewed Artemis landing for 2028; plans and dates are as published at the time of writing.',
     whyItMatters:
       'For the first time in more than half a century, people on Earth have watched astronauts travel to the Moon. The research being done there now will shape what humanity chooses to build there next.',
     connections:
-      'Built on the reusable rockets of the past exhibit. Three possible futures branch from here: watching over Earth from orbit, research facilities on the Moon, or exploration deeper into the Solar System.',
+      'Follows the rockets that fly again in the past exhibit. Three possible futures branch from here: watching over Earth from orbit, research facilities on the Moon, or exploration deeper into the Solar System.',
     sourceIds: [
       'nasa-artemis-ii-return-2026',
       'nasa-artemis-i-mission',
@@ -90,11 +90,11 @@ export const beyondEarthGallery: Gallery = {
         assetIds: [],
       },
       foundations:
-        'GCOS currently defines 55 essential climate variables, two-thirds of which (38) are measured only or mainly from space; ESA’s Climate Change Initiative addresses 27 of them (ESA).',
+        'GCOS currently defines 55 essential climate variables, two-thirds of which (38) are measured only or mainly from space; ESA’s Climate Change Initiative addresses 27 of those 38 (ESA).',
       enablingConditions:
         'Steady funding to replace ageing satellites without gaps, open data policies, careful calibration so records from different missions can be compared, and measurements on the ground to check what satellites see.',
       remainingChallenge:
-        'Climate records are only useful when they are long and unbroken: satellites wear out, and a single gap or calibration error can weaken decades of measurements.',
+        'Climate records are most valuable when they are long and unbroken: satellites wear out, and a single gap or calibration error can weaken decades of measurements.',
       byInvestment: {
         none: 'This pathway was not prioritised. Existing satellites keep observing the planet, but some ageing missions are not replaced and gaps appear in long climate records.',
         limited: 'Core climate satellites are maintained, but new measurements, such as finer maps of greenhouse gases and soil moisture, stay at the demonstration stage.',
@@ -194,7 +194,7 @@ export const beyondEarthGallery: Gallery = {
         label: 'Deep-space exploration',
         description: 'Send robotic missions, and later crews, to asteroids, planets and their moons.',
         benefit: 'Tackles fundamental questions about how planets formed and whether life exists elsewhere.',
-        tradeoff: 'Missions take many years to deliver results and offer few direct benefits on Earth.',
+        tradeoff: 'Missions take many years to deliver results, and most of their benefits on Earth come indirectly, through new knowledge and technology.',
       },
     ],
   },

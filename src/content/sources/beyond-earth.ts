@@ -9,7 +9,8 @@ export const beyondEarthSources: Source[] = [
   {
     // December 2015: Falcon 9 first stage set down on a landing pad near its Florida launch
     // site while the second stage carried communications satellites into low Earth orbit;
-    // the controlled landing was the first of its kind.
+    // the page calls the controlled landing the first of its kind, following a booster landing
+    // by Blue Origin the month before, so exhibits must not present booster landings as new.
     id: 'nasa-apod-falcon-9-first-stage-landing-2015',
     title: 'APOD: 2015 December 28 - Falcon 9 First Stage Landing',
     publisher: 'NASA Science (Astronomy Picture of the Day)',
@@ -47,11 +48,12 @@ export const beyondEarthSources: Source[] = [
     accessed: '2026-12-04',
   },
   {
-    // Studies of Chang'e-6 samples published in Nature: evidence of far-side volcanic activity
-    // about 4.2 and 2.8 billion years ago.
+    // Xinhua report republished by CNSA: research on Chang'e-6 samples found evidence of
+    // far-side volcanic activity about 4.2 and 2.8 billion years ago. The page does not say
+    // which journal reported these ages, so exhibits do not name one.
     id: 'cnsa-chang-e-6-far-side-volcanism',
     title: "China's Chang'e-6 sheds first light on evolution history of moon's far side",
-    publisher: 'China National Space Administration (CNSA)',
+    publisher: 'China National Space Administration (CNSA), from Xinhua',
     url: 'https://www.cnsa.gov.cn/english/n6465652/n6465653/c10687632/content.html',
     published: '2025-07-10',
     accessed: '2026-12-04',
@@ -98,8 +100,9 @@ export const beyondEarthSources: Source[] = [
   },
   {
     // Page last updated 2026-11-19. Moon Base near the Moon's South Pole; infrastructure for an
-    // enduring human presence on the lunar surface; first crewed Artemis landing in 2028;
-    // Mars as the horizon goal for human exploration.
+    // enduring human presence on the lunar surface; first crewed Artemis landing in 2028 (on
+    // Artemis IV; Artemis III in 2027 is a test in low Earth orbit); Mars as the horizon goal
+    // for human exploration.
     id: 'nasa-artemis-moon-to-mars',
     title: "Moon to Mars | NASA's Artemis Program",
     publisher: 'NASA',
