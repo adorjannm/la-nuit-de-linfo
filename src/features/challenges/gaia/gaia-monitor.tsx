@@ -29,12 +29,16 @@ const HINT_ID = 'gaia-trigger-hint';
 /** Real time one simulated day takes at one reading per tick: "2 min 24 s". */
 const DAY_SECONDS = (READINGS_PER_DAY * TICK_MS) / 1000;
 const DAY_DURATION = `${Math.floor(DAY_SECONDS / 60)} min ${DAY_SECONDS % 60} s`;
-const HISTORY_HOURS = (HISTORY_LIMIT * SIMULATED_MINUTES_PER_READING) / 60;
 
 // Chart geometry in SVG units. The width follows the container (1 unit = 1 CSS px), so labels
 // keep their size on a phone. Fixed value axes keep the threshold line and the scales still.
 const PAD = { top: 10, right: 14, bottom: 10, left: 44 };
-const TIME_AXIS_HEIGHT = 22;
+/** Under the last chart: a row of simulated times, then a row naming the oldest and latest readings. */
+const TIME_AXIS_HEIGHT = 40;
+const TIME_ROW_BASELINE = 16;
+const END_ROW_BASELINE = 34;
+/** Room "Oldest reading" and "Latest reading" need side by side at 12 px (about 78 + 75 px), plus a gap. */
+const END_LABELS_ROOM = 176;
 /** A time mark every three simulated hours. */
 const TIME_MARK_MINUTES = 180;
 
@@ -115,7 +119,8 @@ function TrendChart({
 }) {
   const height = trend.height + (timeAxis ? TIME_AXIS_HEIGHT : 0);
   const plotBottom = trend.height - PAD.bottom;
-  const x = (i: number) => PAD.left + (i / (HISTORY_LIMIT - 1)) * (width - PAD.left - PAD.right);
+  const plotRight = width - PAD.right;
+  const x = (i: number) => PAD.left + (i / (HISTORY_LIMIT - 1)) * (plotRight - PAD.left);
   const y = (v: number) =>
     PAD.top +
     (1 - (Math.min(trend.max, Math.max(trend.min, v)) - trend.min) / (trend.max - trend.min)) * (plotBottom - PAD.top);
@@ -128,12 +133,17 @@ function TrendChart({
       ? [{ key: r.timestamp, x: x(offset + i), label: formatSimulatedTime(r.timestamp) }]
       : [],
   );
+  // The axis ends name readings, not elapsed time: the span in real time depends on pauses and
+  // manual triggers. Until the history is full the line starts part-way across, so "Oldest
+  // reading" sits under its first point, once there is room for both labels.
+  const oldestX = x(offset);
+  const showOldest = history.length > 1 && plotRight - oldestX >= END_LABELS_ROOM;
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" aria-hidden="true" focusable="false">
       {trend.ticks.map((t) => (
         <g key={t}>
-          <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} className="stroke-line" strokeWidth={1} />
+          <line x1={PAD.left} x2={plotRight} y1={y(t)} y2={y(t)} className="stroke-line" strokeWidth={1} />
           <text x={PAD.left - 8} y={y(t) + 4} textAnchor="end" className="fill-ink-muted text-[12px]">
             {t}
             {trend.tickSuffix}
@@ -146,8 +156,8 @@ function TrendChart({
           {timeAxis && (
             <text
               x={m.x}
-              y={height - 6}
-              textAnchor={m.x > width - PAD.right - 24 ? 'end' : 'middle'}
+              y={trend.height + TIME_ROW_BASELINE}
+              textAnchor={m.x > plotRight - 24 ? 'end' : 'middle'}
               className="fill-ink-muted text-[12px] tabular-nums"
             >
               {m.label}
@@ -155,11 +165,23 @@ function TrendChart({
           )}
         </g>
       ))}
+      {timeAxis && last && (
+        <g className="fill-ink-muted text-[12px]">
+          {showOldest && (
+            <text x={oldestX} y={trend.height + END_ROW_BASELINE} textAnchor="start">
+              Oldest reading
+            </text>
+          )}
+          <text x={plotRight} y={trend.height + END_ROW_BASELINE} textAnchor="end">
+            Latest reading
+          </text>
+        </g>
+      )}
       {trend.threshold !== undefined && (
         <>
           <line
             x1={PAD.left}
-            x2={width - PAD.right}
+            x2={plotRight}
             y1={y(trend.threshold)}
             y2={y(trend.threshold)}
             stroke={ALERT_COLOR}
@@ -207,13 +229,53 @@ function Metric({ label, value, unit }: { label: string; value: string; unit?: s
   );
 }
 
+/** Readings as text, newest first. The latest-readings table and the full history share it. */
+function ReadingsTable({ caption, readings }: { caption: string; readings: readonly SensorReading[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm tabular-nums">
+        <caption className="mb-2 text-left font-semibold">{caption}</caption>
+        <thead>
+          <tr className="border-b border-line">
+            <th scope="col" className="py-2 pr-4">Simulated time</th>
+            <th scope="col" className="py-2 pr-4">Temperature (°C)</th>
+            <th scope="col" className="py-2 pr-4">Humidity (%)</th>
+            <th scope="col" className="py-2 pr-4">PM2.5 (µg/m³)</th>
+            <th scope="col" className="py-2">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {readings.length === 0 ? (
+            <tr>
+              <td colSpan={5} className="py-3 text-ink-muted">
+                Waiting for the first reading…
+              </td>
+            </tr>
+          ) : (
+            readings.map((r) => (
+              <tr key={r.timestamp} className="border-b border-line/60">
+                <td className="py-2 pr-4">{formatSimulatedTime(r.timestamp)}</td>
+                <td className="py-2 pr-4">{r.temperatureC.toFixed(1)}</td>
+                <td className="py-2 pr-4">{r.humidityPercent.toFixed(0)}</td>
+                <td className="py-2 pr-4">{r.pm25UgM3.toFixed(1)}</td>
+                <td className="py-2">{isAboveThreshold(r) ? 'Above threshold' : 'Normal'}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** Keeps a disabled-looking button focusable, so keyboard focus is not lost when it turns off. */
 const OFF_WHEN_ARIA_DISABLED = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-60';
 
 /**
  * GAIA-46 live monitor: simulated readings every 1.5 s while the page is visible, small trend
- * charts with a table alternative, the threshold alert, the « Simuler un dépassement » trigger
- * required by the Ctrl+Alt+Lab brief, reset and pause. All data is simulated in the browser.
+ * charts with the latest readings and the full history as text, the threshold alert, the
+ * « Simuler un dépassement » trigger required by the Ctrl+Alt+Lab brief, reset and pause. All
+ * data is simulated in the browser.
  */
 export function GaiaMonitor() {
   const [history, setHistory] = useState<SensorReading[]>([]);
@@ -276,7 +338,7 @@ export function GaiaMonitor() {
       : `Normal: temperature is below the illustrative ${TEMPERATURE_THRESHOLD_C} °C threshold.`;
   // The live region text changes only when the status changes, so it is not announced on every tick.
   const liveStatus = !latest ? '' : alert ? 'Alert: temperature threshold exceeded.' : 'Status normal.';
-  const rows = history.slice(-TABLE_ROWS).reverse();
+  const newestFirst = [...history].reverse();
 
   return (
     <section aria-labelledby="gaia-title" className="space-y-8">
@@ -361,46 +423,32 @@ export function GaiaMonitor() {
           ))}
         </div>
         <figcaption className="mt-2 text-sm text-ink-muted">
-          The last {HISTORY_LIMIT} simulated readings ({HISTORY_HOURS} simulated hours, newest on the
-          right), with simulated times of day under the last chart and the illustrative alert
-          threshold on the temperature chart. The same data is in the table below.
+          Up to the last {HISTORY_LIMIT} simulated readings, {SIMULATED_MINUTES_PER_READING} simulated
+          minutes apart, from the oldest reading on the left to the latest on the right. Simulated
+          times of day run under the last chart, and the illustrative alert threshold is on the
+          temperature chart. The table below lists the latest {TABLE_ROWS} readings, and the full
+          history under it lists every reading the charts show.
         </figcaption>
       </figure>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm tabular-nums">
-          <caption className="mb-2 text-left font-semibold">
-            Latest {TABLE_ROWS} simulated readings (newest first)
-          </caption>
-          <thead>
-            <tr className="border-b border-line">
-              <th scope="col" className="py-2 pr-4">Simulated time</th>
-              <th scope="col" className="py-2 pr-4">Temperature (°C)</th>
-              <th scope="col" className="py-2 pr-4">Humidity (%)</th>
-              <th scope="col" className="py-2 pr-4">PM2.5 (µg/m³)</th>
-              <th scope="col" className="py-2">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-3 text-ink-muted">
-                  Waiting for the first reading…
-                </td>
-              </tr>
-            ) : (
-              rows.map((r) => (
-                <tr key={r.timestamp} className="border-b border-line/60">
-                  <td className="py-2 pr-4">{formatSimulatedTime(r.timestamp)}</td>
-                  <td className="py-2 pr-4">{r.temperatureC.toFixed(1)}</td>
-                  <td className="py-2 pr-4">{r.humidityPercent.toFixed(0)}</td>
-                  <td className="py-2 pr-4">{r.pm25UgM3.toFixed(1)}</td>
-                  <td className="py-2">{isAboveThreshold(r) ? 'Above threshold' : 'Normal'}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+      <div className="space-y-4">
+        <ReadingsTable
+          caption={`Latest ${TABLE_ROWS} simulated readings (newest first)`}
+          readings={newestFirst.slice(0, TABLE_ROWS)}
+        />
+        {/* Every reading the charts show, so an alert that has left the latest rows stays readable
+            as text: the charts are hidden from assistive technology. */}
+        <details className="rounded-[3px] border border-line px-4 py-3">
+          <summary className="cursor-pointer font-semibold">
+            Full history: every reading the charts show (up to {HISTORY_LIMIT})
+          </summary>
+          <div className="mt-4">
+            <ReadingsTable
+              caption={`All ${history.length} simulated readings kept (newest first)`}
+              readings={newestFirst}
+            />
+          </div>
+        </details>
       </div>
 
       <p className="text-sm text-ink-muted">

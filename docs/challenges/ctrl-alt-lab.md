@@ -29,8 +29,8 @@ The device, the square, the city and the automatic response are all fictional. T
 **Time scale.**
 - A reading arrives every **1.5 s** of real time and stands for **15 simulated minutes**.
 - A simulated day is 96 readings, so it lasts **2 min 24 s**.
-- History and charts keep 60 readings, which is **15 simulated hours**.
-- The simulated clock starts at **06:00**. The page shows it in the **Simulated time** tile, in the table and under the charts.
+- The charts and the full history keep the latest **60 readings**, 15 simulated minutes apart.
+- The simulated clock starts at **06:00**. The page shows it in the **Simulated time** tile, in the tables and under the charts.
 
 **Expected level + random deviation.** Each quantity has an expected level for the time of day. A seeded, bounded, mean-reverting random deviation is added on top: mulberry32, seed 46, so the same seed always gives the same sequence. Each reading keeps (1 − pull) of the previous deviation, adds uniform noise, and is clamped to hard bounds.
 
@@ -59,7 +59,7 @@ When a reading reaches 35 °C:
 - The status box becomes **⚠ Alert since HH:MM** (simulated time), in words and colour, not colour alone.
 - The status box describes a **simulated automatic response**: the bus-stop display points people to shade and cool indoor space, and the square is flagged as a heat hotspot on the city's map.
 - The latest point on the temperature chart turns red.
-- The table's Status column says "Above threshold".
+- The Status column says "Above threshold". Once the alert has left the latest 10 rows, the **Full history** still lists it.
 - Screen readers hear one polite announcement for each crossing, never one per tick.
 
 The button **« Simuler un dépassement »** is the one the brief requires. Its label is in French and marked `lang="fr"`. An English hint is attached with `aria-describedby`: "Simulate an exceedance: the next reading goes above 35 °C at once."
@@ -73,8 +73,8 @@ The button **« Simuler un dépassement »** is the one the brief requires. Its 
 |---|---|
 | Relevance to the national subject (5) | The identity card on the page. The card inside The Planet gallery. "Why it matters" ties the sensor to the gallery's energy question and to 2046 cities. |
 | Credibility of the simulated data (4) | The daily cycle, humidity that mirrors temperature, rush-hour PM2.5 and bounded noise. See the data model above and the unit tests. |
-| Live display and readability (4) | Live values with units and the simulated time. Three small charts share one time axis, with no dual axis. A table alternative. Pause. The charts measure their container, so labels keep their size on a phone. |
-| Threshold reaction (4) | The alert box with its start time, the simulated automatic response, the red latest point, the table status, the live region, and « Simuler un dépassement ». |
+| Live display and readability (4) | Live values with units and the simulated time. Three small charts share one time axis, with no dual axis. The axis names its ends **Oldest reading** and **Latest reading**. As text, a table of the latest 10 readings and an expandable **Full history** of every reading the charts show. Pause. The charts measure their container, so labels keep their size on a phone. |
+| Threshold reaction (4) | The alert box with its start time, the simulated automatic response, the red latest point, the table status (kept in the full history), the live region, and « Simuler un dépassement ». |
 | Originality, interaction and finish (3) | The Planet card and the sensor page link to each other. The identity card. Controls keep keyboard focus. Determinism and tests. |
 
 ## Demo steps for the jury
@@ -90,9 +90,10 @@ The button **« Simuler un dépassement »** is the one the brief requires. Its 
    - the latest point on the chart turns red;
    - the table says "Above threshold".
 5. Press **Reset to normal**. The next reading is back below the threshold and the status returns to *Normal*.
-6. Press **Pause readings**: updates stop, but the trigger still acts at once. **Resume readings** continues.
-7. Switch to another browser tab and come back. No readings were generated while the page was hidden, and the simulated clock waited.
-8. Select **Back to the sensor in The Planet**. You return to the card, and keyboard focus is on it.
+6. Wait for about 11 more readings (about 17 seconds). The alert leaves the table of the latest 10 readings. Open **Full history** below it: the alert is still listed as "Above threshold".
+7. Press **Pause readings**: updates stop, but the trigger still acts at once. **Resume readings** continues.
+8. Switch to another browser tab and come back. No readings were generated while the page was hidden, and the simulated clock waited.
+9. Select **Back to the sensor in The Planet**. You return to the card, and keyboard focus is on it.
 
 ## Implementation notes
 
@@ -101,6 +102,8 @@ The button **« Simuler un dépassement »** is the one the brief requires. Its 
 - Timestamps come from the simulated clock: 15 minutes apart and strictly increasing, so table rows stay unique. The shared `SensorReading` type from `@/domain/types` is unchanged. Its `timestamp` holds simulated epoch milliseconds, read as UTC, so every visitor sees the same clock.
 - The charts are plain SVG, so no chart library is added. A `ResizeObserver` sets the viewBox to the container width, so one unit equals one CSS pixel. It is disconnected on unmount.
 - The Pause button changes its label (**Pause readings** / **Resume readings**). It has no `aria-pressed`, because a toggle button's label must not change.
+- The time axis names its ends by reading, never by elapsed time: pauses and manual triggers change how much real time the history spans. **Latest reading** sits at the right end. **Oldest reading** sits under the first point of the line, and appears once both labels fit, so it never marks an empty part of the axis.
+- The latest-readings table and the full history are one `ReadingsTable` component, so their columns match. The full history is a native `<details>` element, so the browser provides the keyboard behavior and the expanded state.
 
 ## Tests
 
@@ -108,7 +111,7 @@ The button **« Simuler un dépassement »** is the one the brief requires. Its 
 - determinism: the same seed gives the same sequence, a different seed gives a different one;
 - bounds: 2,000 steps with several seeds stay inside every range. Normal temperatures stay within 17–31 °C and never cross the threshold;
 - trigger and reset: the trigger exceeds the threshold on the next reading and stays above it. Reset is back below it on the next reading, from any of the 96 times of day;
-- the time scale: 15 minutes per reading, 96 readings per day, 2 min 24 s per day, 15 hours of history. The clock starts at 06:00, uses the `HH:MM` format and wraps at midnight;
+- the time scale: 15 minutes per reading, 96 readings per day, 2 min 24 s per day, and a history of 60 readings. The clock starts at 06:00, uses the `HH:MM` format and wraps at midnight;
 - the daily cycle: warmest mid-afternoon, coolest before dawn, more than 8 °C apart on average;
 - gradual change: no jump larger than 1.5 °C, 8 humidity points or 6 µg/m³ between two readings;
 - humidity mirrors temperature: correlation below −0.9, and afternoons more than 20 points drier than nights;
@@ -122,6 +125,8 @@ The button **« Simuler un dépassement »** is the one the brief requires. Its 
 - reset;
 - keyboard activation that keeps focus;
 - resume;
+- the full history, on Playwright's fake clock: an alert, a reset and 11 more readings. The alert has left the latest 10 rows but is still in the full history, which starts collapsed and opens from the keyboard;
+- the chart ends: **Oldest reading** and **Latest reading** once the history is full, and no elapsed-time label;
 - The Planet → sensor → back, with focus returning to the card.
 
 The smoke suite requests `ROUTES.gaia46` directly.
