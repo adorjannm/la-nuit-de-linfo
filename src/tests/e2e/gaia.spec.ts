@@ -1,11 +1,26 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ROUTES, galleryRoute } from '../../domain/constants';
+import { HISTORY_LIMIT, TICK_MS } from '../../features/challenges/gaia/simulation';
 
 // GAIA-46 (Ctrl+Alt+Lab): simulated readings on a compressed day, the brief's required
-// « Simuler un dépassement » button, reset and pause, and the way in from The Planet.
+// « Simuler un dépassement » button, reset and pause, the full history, the labelled chart ends
+// and the way in from The Planet.
 
 const ALERT = 'Alert: temperature threshold exceeded.';
 const NORMAL = 'Status normal.';
+
+function sensorParts(page: Page) {
+  const sensor = page.getByRole('region', { name: /^GAIA-46 · Street sensor/ });
+  const latest = sensor.getByRole('table', { name: /^Latest 10 simulated readings/ });
+  return {
+    sensor,
+    latest,
+    rows: latest.locator('tbody tr'),
+    status: sensor.getByRole('status'),
+    trigger: sensor.getByRole('button', { name: 'Simuler un dépassement' }),
+    reset: sensor.getByRole('button', { name: 'Reset to normal' }),
+  };
+}
 
 /** Simulated time (HH:MM) of the newest table row, in minutes since midnight. */
 async function newestMinutes(rows: Locator): Promise<number> {
@@ -24,11 +39,7 @@ test('GAIA-46 alerts at once on « Simuler un dépassement » and recovers on re
   await expect(identity).toContainText('Where it would be installed');
   await expect(identity).toContainText('Why it matters');
 
-  const sensor = page.getByRole('region', { name: /^GAIA-46 · Street sensor/ });
-  const status = sensor.getByRole('status');
-  const rows = sensor.locator('tbody tr');
-  const trigger = sensor.getByRole('button', { name: 'Simuler un dépassement' });
-  const reset = sensor.getByRole('button', { name: 'Reset to normal' });
+  const { sensor, status, rows, trigger, reset } = sensorParts(page);
 
   await expect(sensor.getByText('Simulated data · fictional device')).toBeVisible();
   await expect(status).toHaveText(NORMAL);
@@ -68,6 +79,44 @@ test('GAIA-46 alerts at once on « Simuler un dépassement » and recovers on re
   await resume.click();
   await expect(sensor.getByRole('button', { name: 'Pause readings' })).toBeVisible();
   await expect.poll(() => newestMinutes(rows), { timeout: 5000 }).not.toBe(paused);
+
+  expect(errors).toEqual([]);
+});
+
+test('The full history keeps an alert that has left the latest readings, and the chart ends are named', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  // Fake timers, so the test can let readings arrive without waiting 1.5 s for each one.
+  await page.clock.install();
+  await page.goto(ROUTES.gaia46);
+  const { sensor, latest, status, trigger, reset } = sensorParts(page);
+  await expect(status).toHaveText(NORMAL);
+
+  // A full history: the time axis names its ends by reading, never by elapsed time.
+  await page.clock.runFor(HISTORY_LIMIT * TICK_MS);
+  const axis = sensor.locator('svg').last();
+  await expect(axis.locator('text', { hasText: 'Oldest reading' })).toHaveCount(1);
+  await expect(axis.locator('text', { hasText: 'Latest reading' })).toHaveCount(1);
+  await expect(sensor.locator('svg text', { hasText: /\b(ago|now)\b/i })).toHaveCount(0);
+
+  // An alert, a reset, then 11 more readings: the alert leaves the latest 10 rows.
+  await trigger.click();
+  await expect(status).toHaveText(ALERT);
+  await reset.click();
+  await expect(status).toHaveText(NORMAL);
+  await page.clock.runFor(11 * TICK_MS);
+  await expect(latest.getByRole('cell', { name: 'Above threshold' })).toHaveCount(0);
+
+  // The full history starts collapsed, opens from the keyboard and still lists the alert.
+  const full = sensor.getByRole('table', { name: /^All \d+ simulated readings kept/ });
+  await expect(full).toBeHidden();
+  await sensor.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(full).toBeVisible();
+  await expect(full.locator('tbody tr')).toHaveCount(HISTORY_LIMIT);
+  await expect(full.getByRole('cell', { name: 'Above threshold' }).first()).toBeVisible();
 
   expect(errors).toEqual([]);
 });

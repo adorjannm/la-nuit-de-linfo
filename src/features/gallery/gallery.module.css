@@ -36,15 +36,6 @@
   min-height: 1.5rem;
 }
 
-.navigation a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--highlight);
-  text-decoration: underline;
-  text-underline-offset: .2em;
-}
-
 .preview {
   padding: 0.25rem 0.6rem;
   border: 1px solid var(--rule-strong);
@@ -79,10 +70,6 @@
   line-height: 1.6;
 }
 
-.spatialGallery {
-  padding-block-end: 3rem;
-}
-
 .spatialGallery .heading {
   padding-block: 1.25rem 1rem;
 }
@@ -109,10 +96,6 @@
   font-size: 0.95rem;
 }
 
-.spatialGallery .progress {
-  margin-block-end: 1rem;
-}
-
 .progress strong {
   color: var(--highlight);
   font-weight: 600;
@@ -128,6 +111,10 @@
 .storage {
   margin-block-end: 1.5rem;
   color: var(--ink-soft);
+}
+
+.spatialGallery .progress {
+  margin-block-end: 1rem;
 }
 
 .sectionTitle {

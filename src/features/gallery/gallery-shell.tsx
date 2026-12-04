@@ -132,13 +132,17 @@ export function GalleryShell({
   };
 
   return (
-    <main id="main" className={`surface-room ${styles.gallery}${RoomView ? ` ${styles.spatialGallery}` : ''}`}
-      data-gallery={gallery.id}>
-      {(navigationLink || preview) && (
-        <div className={styles.navigation}>
+    // The site header already links back to the Atrium, so the room adds no second link.
+    <main
+      id="main"
+      className={`surface-room ${styles.gallery}${RoomView ? ` ${styles.spatialGallery}` : ''}`}
+      data-gallery={gallery.id}
+    >
+      {(preview || navigationLink) && (
+        <nav className={styles.navigation} aria-label="Gallery navigation">
           {navigationLink && <Link href={navigationLink.href}>{navigationLink.label}</Link>}
           {preview && <span className={styles.preview}>Demo exhibits</span>}
-        </div>
+        </nav>
       )}
       <header className={styles.heading}>
         <h1>{gallery.title}</h1>
@@ -166,10 +170,10 @@ export function GalleryShell({
         <>
           <AccessibleRoom {...room} />
           <ArchiveIntake galleryId={gallery.id} />
-          <GaiaSensorEntry galleryId={gallery.id} />
         </>
       )}
 
+      <GaiaSensorEntry galleryId={gallery.id} />
       {selectedExhibit && (
         <GalleryPanel
           title={selectedExhibit.title}

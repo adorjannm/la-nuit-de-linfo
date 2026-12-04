@@ -6,7 +6,7 @@ Specs: [`PRODUCT_SPEC.md`](PRODUCT_SPEC.md) · [`TECHNICAL_SPEC.md`](TECHNICAL_S
 
 ## Jury entry points
 
-Partner challenge juries can start at [`/challenges/`](https://la-nuit-de-linfo-two.vercel.app/challenges/). It lists the five challenges we registered for. For each one it shows where to try our feature and links our notes for the jury and the official brief. The entries live in `src/features/challenges/challenge-entries.ts`, and each owner updates their own.
+Partner challenge juries can start at [`/challenges/`](https://la-nuit-de-linfo-two.vercel.app/challenges/). It lists the five challenges we registered for, each with our feature and the official brief. A ready entry also links our notes for the jury and, when the feature is on the site, where to try it. The entries live in `src/features/challenges/challenge-entries.ts`, and each owner updates their own.
 
 ## Setup
 

@@ -5,8 +5,8 @@ import { CHALLENGE_ENTRIES } from '@/features/challenges/challenge-entries';
 export const metadata: Metadata = {
   title: 'Challenges',
   description:
-    'Jury entry points for the five La Nuit de l’Info 2026 partner challenges: where to try each ' +
-    'feature of MUSEUM 2046, our notes for the jury and the official briefs.',
+    'Jury entry points for the five La Nuit de l’Info 2026 partner challenges: our feature and ' +
+    'the official brief for each, with our notes for the jury and where to try it once ready.',
 };
 
 /**
@@ -22,8 +22,8 @@ export default function ChallengesPage() {
       <h1 className="mt-2 text-4xl sm:text-5xl">Partner challenges</h1>
       <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-ink-muted">
         Team Mekk &amp; Co. registered MUSEUM 2046 for five partner challenges. Each entry names
-        our feature, shows where to try it and links our notes for the jury and the official
-        brief.
+        our feature and links the official brief. A ready entry also links our notes for the jury
+        and, when the feature is on this site, where to try it.
       </p>
       <ul className="mt-10">
         {CHALLENGE_ENTRIES.map((entry, index) => (
