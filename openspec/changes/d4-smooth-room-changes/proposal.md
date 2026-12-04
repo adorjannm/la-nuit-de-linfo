@@ -14,7 +14,7 @@ Two causes:
 - The scene keeps its light counts fixed. A light budget counts the lights in view on every drawn frame and makes up the difference with dark stand-in lights, so shaders compiled once stay valid in every room. It replaces the rig-only `SpareLights`.
 - Neighbouring rooms are prepared ahead while the visitor stands still. They are mounted hidden, one at a time, and their shaders are compiled (in parallel where the browser supports it), so a doorway walk only has to show them. The room just left stays mounted as a neighbour.
 - A doorway walk toward a room not prepared yet prepares it at once and starts when its shaders are ready, instead of stalling mid-walk.
-- A walk advances at most 0.25 s per frame, so a slow frame slows it down instead of skipping it.
+- A frame far longer than the device's usual advances a walk by at most 0.25 s (or three usual frames on a slow device), so a stall slows the walk instead of skipping it.
 - Hidden rooms do not animate or take clicks.
 
 ## Capabilities

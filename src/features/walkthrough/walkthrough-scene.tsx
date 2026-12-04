@@ -92,8 +92,9 @@ const IDENTITY: Placement = { position: [0, 0, 0], rotationY: 0 };
 // A walk advances by at most this much per frame, or three typical frames on a slower device, so
 // a stalled frame slows it instead of skipping it.
 const MAX_WALK_STEP = 0.25;
-// How long the visitor stands still before the next neighbouring room is prepared, in ms.
-const PREPARE_AFTER = 700;
+// How long the visitor stands still before the next neighbouring room is prepared, in ms: long
+// enough to stay clear of the page's own loading and of a first quick click.
+const PREPARE_AFTER = 1500;
 // The longest a room's shaders are waited for, in ms: past it a doorway walk starts anyway.
 const PREPARE_TIMEOUT = 5000;
 
